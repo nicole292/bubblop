@@ -115,7 +115,7 @@ App Store Connect has no What's New box on an app's first release (Bubblop isn't
 ```
 - 560 levels! Levels 41-60 are hand-made and hard, then 500 more that keep getting harder, with boss levels that ask for three things at once
 - Every shape brings its own colours and sky, and pops into its own little hearts, paw prints, sprinkles, stars or leaves
-- A shop with power-ups: bombs, Rainbow pop (pops every ball of a colour), Freeze (no new rows for 5 drops) and +5 drops. Pick how many to buy and use them from the bar under the board
+- A shop with power-ups: bombs, Rainbow pop (pops every ball of a colour), Freeze (no new rows for 5 drops) and +5 drops. Pick how many to buy and use them from the bar above the board
 - Bigger and sharper on iPad and other large screens
 - Undo: take back your last move (the first one each round is free, then 25 coins)
 - A clearer mission bar: every goal in words, with a bar that fills as you go
@@ -131,7 +131,8 @@ Bubblop has no hidden features, no remote switches and no content that changes a
 
 - Levels: tap "LEVEL 1" or "Levels" on the home screen. Each level unlocks the next; there are 560.
 - Bombs: in any round, popping 30 balls charges the bomb button (top right). Tap it, then a column.
-- Power-ups and the shop: the bar under the board while playing (or tap the coins on the home screen). Bought with coins earned by playing; there are no real-money purchases.
+- Power-ups and the shop: the bar at the top of the screen while playing (or tap the coins on the home screen). Bought with coins earned by playing; there are no real-money purchases.
+- Undo: the first button in that bar takes back the last move. The first undo each round is free, then it costs coins earned by playing.
 - 3D shapes: tap "Shapes" on the home screen. They cost coins earned by playing; some are gifts for finishing levels 10, 20, 30 and 40. Each shape changes the colours and sky.
 - Settings and dark mode: the gear on the home screen, or the pause button in a round.
 - Classic mode: on the home screen, under the level button.
@@ -140,7 +141,7 @@ The app runs on iPhone and iPad, in portrait.
 ```
 
 ### Keywords [100, comma-separated, no spaces needed]
-`puzzle,match 4,chain reaction,bubble,pop,balls,drop,casual,brain,offline,colour,relaxing`
+`puzzle,match 4,chain reaction,bubble,pop,balls,drop,casual,brain,offline,colour,color,relaxing`
 
 ### Screenshots (in docs/store/assets/)
 | App Store Connect field | File |
