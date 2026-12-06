@@ -56,7 +56,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a completed level offers to play again and shows its best', (tester) async {
+  testWidgets('a completed level offers to play again and shows its stars', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -77,7 +77,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Play again'), findsOneWidget);
-    expect(find.text('Best 345'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsWidgets);
   });
 
   testWidgets('back closes an open goal card before leaving the map', (tester) async {

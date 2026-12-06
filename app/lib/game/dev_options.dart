@@ -56,6 +56,10 @@ abstract final class DevOptions {
   static const showDevBar = bool.fromEnvironment('POP_DEV');
 
   /// POP_LEVEL=n opens campaign level n straight away (screenshot runs).
+  /// POP_NAME: the player's name in screenshot runs ('-' shows the welcome
+  /// screen).
+  static const playerName = String.fromEnvironment('POP_NAME', defaultValue: 'SunnyPopper');
+
   static const startLevel = int.fromEnvironment('POP_LEVEL');
 
   /// POP_STOCK=bomb:3,rainbow:2 gives phone-frame screenshot runs those

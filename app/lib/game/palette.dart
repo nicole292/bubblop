@@ -24,8 +24,8 @@ abstract final class Palette {
   static Color get card => dark ? const Color(0xFF20265E) : const Color(0xFFFFFFFF);
   static Color get well => dark ? const Color(0xFF151A47) : const Color(0xFFF1F4FF);
   static Color get laneAlt => dark ? const Color(0xFF1B2152) : const Color(0xFFE8EDFF);
-  static Color get cardShadow => dark ? const Color(0x99050320) : const Color(0x553A2D9E);
-  static Color get panelShadow => dark ? const Color(0x80050320) : const Color(0x2E3A2D9E);
+  static Color get cardShadow => dark ? const Color(0x99050320) : const Color(0x55203A6B);
+  static Color get panelShadow => dark ? const Color(0x80050320) : const Color(0x33203A6B);
   static Color get socket => dark ? const Color(0xFF2B3270) : const Color(0xFFE4E9FF);
 
   /// A faint lit rim around cards at night, so they stand off the sky.
@@ -42,14 +42,16 @@ abstract final class Palette {
   static Color get ink => dark ? const Color(0xFFF0F1FF) : const Color(0xFF26285A);
   static Color get inkSoft => dark ? const Color(0xFFAEB4E8) : const Color(0xFF7B80B0);
   static Color get pipEmpty => dark ? const Color(0xFF333B7A) : const Color(0xFFDDE2FA);
-  static const accent = Color(0xFF7B5CFF);
+  /// A clear, bright game blue: labels, the level number, selections.
+  static const accent = Color(0xFF2A7DE1);
   static const gold = Color(0xFFFFB020);
   static const danger = Color(0xFFFF4D5E);
   static const success = Color(0xFF22C55E);
   static const coin = Color(0xFFFFB020);
-  static const buttonStart = Color(0xFFFFA62B);
-  static const buttonEnd = Color(0xFFFF5C8A);
-  static const buttonBase = Color(0xFFD9406E);
+  /// The main buttons: candy green, lighter at the top, on a darker base.
+  static const buttonStart = Color(0xFF8BE04E);
+  static const buttonEnd = Color(0xFF4DB81F);
+  static const buttonBase = Color(0xFF2F8A14);
 
   /// The ball colours in colour-index order, from the chosen ball set
   /// ([apply]). Classic: cherry, sunflower, fresh green, sky blue, grape.

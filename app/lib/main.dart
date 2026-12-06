@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'dev/shot_driver.dart';
 import 'game/dev_options.dart';
 import 'game/palette.dart';
+import 'online/leaderboard_api.dart';
+import 'online/online.dart';
 import 'progress/cosmetics.dart';
 import 'progress/power_ups.dart';
 import 'progress/progress.dart';
@@ -40,12 +42,17 @@ Future<void> main() async {
       progress.select(cosmetic);
     }
   }
+  // Screenshot runs play against pretend players.
+  final online = DevPhone.enabled
+      ? Online.memory(api: DemoApi(), name: DevOptions.playerName == '-' ? null : DevOptions.playerName)
+      : await Online.load(api: LeaderboardApi.fromConfig());
+  online.watch(progress, settings);
   await PieceArt.load();
   // The chosen ball set, shape and sky style everything from the first frame.
   Palette.apply(balls: progress.balls, shape: progress.shape, sky: progress.sky);
   final sfx = Sfx(settings);
   await sfx.init();
-  final app = PopApp(settings: settings, progress: progress, sfx: sfx, haptics: Haptics(settings));
+  final app = PopApp(settings: settings, progress: progress, online: online, sfx: sfx, haptics: Haptics(settings));
   runApp(DevPhone.enabled ? DevPhone(child: app) : app);
   // Once the first frame is up (Play may show its own prompt), and only if
   // the law requires it where the player is (services/age_signals.dart).
@@ -53,10 +60,11 @@ Future<void> main() async {
 }
 
 class PopApp extends StatelessWidget {
-  const PopApp({super.key, required this.settings, required this.progress, required this.sfx, required this.haptics});
+  const PopApp({super.key, required this.settings, required this.progress, required this.online, required this.sfx, required this.haptics});
 
   final Settings settings;
   final Progress progress;
+  final Online online;
   final Sfx sfx;
   final Haptics haptics;
 
@@ -73,7 +81,7 @@ class PopApp extends StatelessWidget {
           scaffoldBackgroundColor: Palette.skyTop,
           colorScheme: ColorScheme.fromSeed(seedColor: Palette.accent),
         ),
-        home: GameScreen(settings: settings, progress: progress, sfx: sfx, haptics: haptics),
+        home: GameScreen(settings: settings, progress: progress, online: online, sfx: sfx, haptics: haptics),
         // Bigger on tablets and large windows (ui/ui_scale.dart).
         builder: (context, child) => UiScale(child: child!),
       ),

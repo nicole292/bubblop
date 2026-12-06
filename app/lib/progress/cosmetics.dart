@@ -284,9 +284,9 @@ abstract final class Cosmetics {
       shape: PieceShape.cherry, family: 'Fruits');
 
   static const day = Cosmetic('sky.day', CosmeticKind.sky, 'Day', [
-    Color(0xFF5CC8FF),
-    Color(0xFF7FA8FF),
-    Color(0xFFA98BFF),
+    Color(0xFF2EA6F2),
+    Color(0xFF5EC3F7),
+    Color(0xFF93D9FC),
   ], FreeUnlock());
 
 

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
 import '../progress/cosmetics.dart';
+import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../render/effects.dart' show BitGlyph;
 import '../render/piece_shapes.dart' show popGlyph;
 import '../services/settings.dart';
+import 'avatar.dart';
 import 'buttons.dart';
 import 'glass.dart';
 import 'swatches.dart';
@@ -63,7 +65,12 @@ class StyleScreen extends StatelessWidget {
                     children: [
                       _lookCard(),
                       const SizedBox(height: 14),
+                      _section('Shapes'),
                       _shapeCard(context),
+                      _section('Pop effects', 'What balls burst into'),
+                      _popCard(context),
+                      _section('Frames', 'Around your picture on Ranks'),
+                      _frameCard(context),
                     ],
                   ),
                 ),
@@ -73,6 +80,220 @@ class StyleScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _section(String title, [String? note]) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(title, style: PopType.of(20, 1000, color: Colors.white)),
+            if (note != null) ...[
+              const SizedBox(width: 8),
+              Flexible(child: Text(note, style: PopType.of(13, 800, color: const Color(0xD9FFFFFF)))),
+            ],
+          ],
+        ),
+      );
+
+  Widget _card(Widget Function(double tile) tiles) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: Palette.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Palette.edge, width: 1.2),
+          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final perRow = box.maxWidth >= 340 ? 4 : 3;
+            return tiles((box.maxWidth - 8 * (perRow - 1)) / perRow);
+          },
+        ),
+      );
+
+  /// A shop tile: a picture, a name, and Use / a price / a tick.
+  Widget _tile({
+    required double width,
+    required Widget picture,
+    required String name,
+    required bool owned,
+    required bool inUse,
+    int? price,
+    required VoidCallback onTap,
+  }) {
+    final status = inUse
+        ? Icon(Icons.check_circle_rounded, size: 18, color: Palette.success)
+        : owned
+            ? Text('Use', style: PopType.of(12, 900, color: Palette.accent))
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CoinIcon(size: 14),
+                  const SizedBox(width: 3),
+                  Text('$price',
+                      style: PopType.of(12, 900,
+                          color: progress.coins >= (price ?? 0) ? Palette.ink : Palette.inkSoft, numbers: true)),
+                ],
+              );
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: inUse ? Palette.success : Colors.transparent, width: 2.5),
+        ),
+        child: Column(
+          children: [
+            SizedBox(height: width * 0.5, child: Center(child: Opacity(opacity: owned ? 1 : 0.8, child: picture))),
+            const SizedBox(height: 6),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: PopType.of(13, 900))),
+            const SizedBox(height: 3),
+            SizedBox(height: 18, child: Center(child: status)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static IconData popIcon(PopFx p) => switch (p) {
+        PopFx.hearts => Icons.favorite_rounded,
+        PopFx.stars => Icons.star_rounded,
+        PopFx.leaves => Icons.eco_rounded,
+        PopFx.petals => Icons.local_florist_rounded,
+        PopFx.cubes => Icons.square_rounded,
+        PopFx.snow => Icons.ac_unit_rounded,
+        PopFx.paws => Icons.pets_rounded,
+        PopFx.sprinkles => Icons.auto_awesome_rounded,
+        PopFx.gems => Icons.diamond_rounded,
+      };
+
+  static const _popColors = [Color(0xFFFF5C8A), Color(0xFFFFB020), Color(0xFF3FA9F5)];
+
+  Widget _popPicture(IconData icon, double size) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (i, (dx, dy, k)) in const [(0.0, 0.3, 0.55), (0.42, 0.0, 0.62), (0.5, 0.52, 0.45)].indexed)
+            Positioned(
+              left: size * dx,
+              top: size * dy,
+              child: Icon(icon, size: size * k, color: _popColors[i]),
+            ),
+          SizedBox.square(dimension: size),
+        ],
+      );
+
+  Widget _popCard(BuildContext context) => _card(
+        (tile) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _tile(
+              width: tile,
+              picture: Icon(Icons.blur_on_rounded, size: tile * 0.45, color: Palette.inkSoft),
+              name: "Shape's own",
+              owned: true,
+              inUse: progress.popFx == null,
+              onTap: () {
+                progress.selectPop(null);
+                onTap();
+              },
+            ),
+            for (final p in PopFx.values)
+              _tile(
+                width: tile,
+                picture: _popPicture(popIcon(p), tile * 0.5),
+                name: p.label,
+                owned: progress.ownsPop(p),
+                inUse: progress.popFx == p,
+                price: p.price,
+                onTap: () => _buyOrUse(
+                  context,
+                  name: p.label,
+                  owned: progress.ownsPop(p),
+                  price: p.price,
+                  preview: _popPicture(popIcon(p), 60),
+                  perk: 'Popped balls burst into ${p.label.toLowerCase()}!',
+                  use: () => progress.selectPop(p),
+                  buy: () => progress.buyPop(p),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  Widget _frameCard(BuildContext context) => _card(
+        (tile) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _tile(
+              width: tile,
+              picture: PlayerAvatar(avatar: 'ball', size: tile * 0.55),
+              name: 'None',
+              owned: true,
+              inUse: progress.frame == null,
+              onTap: () {
+                progress.selectFrame(null);
+                onTap();
+              },
+            ),
+            for (final f in NameFrame.values)
+              _tile(
+                width: tile,
+                picture: PlayerAvatar(avatar: 'ball', frame: f, size: tile * 0.55),
+                name: f.label,
+                owned: progress.ownsFrame(f),
+                inUse: progress.frame == f,
+                price: f.price,
+                onTap: () => _buyOrUse(
+                  context,
+                  name: '${f.label} frame',
+                  owned: progress.ownsFrame(f),
+                  price: f.price,
+                  preview: PlayerAvatar(avatar: 'ball', frame: f, size: 80),
+                  perk: 'Everyone sees it around your picture on Ranks!',
+                  use: () => progress.selectFrame(f),
+                  buy: () => progress.buyFrame(f),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  /// Owned: use it. Otherwise ask before spending, or say how many coins
+  /// are missing.
+  Future<void> _buyOrUse(
+    BuildContext context, {
+    required String name,
+    required bool owned,
+    required int price,
+    required Widget preview,
+    required String perk,
+    required VoidCallback use,
+    required bool Function() buy,
+  }) async {
+    if (owned) {
+      use();
+      onTap();
+      return;
+    }
+    if (progress.coins < price) {
+      onDeny();
+      _say(context, 'You need ${price - progress.coins} more coins. Complete levels to earn them!');
+      return;
+    }
+    onTap();
+    final yes = await showDialog<bool>(
+      context: context,
+      barrierColor: Palette.scrim.withValues(alpha: 0.4),
+      builder: (context) => _Confirm(title: name, preview: preview, price: price, action: 'Unlock', perk: perk),
+    );
+    if (yes == true && buy()) onBought();
   }
 
   /// Every shape in one card: a small tile per shape showing a single piece.
@@ -290,14 +511,14 @@ class _Confirm extends StatelessWidget {
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Palette.edge, width: 1.2),
-          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(action.toUpperCase(), style: PopType.panelTitle),
             const SizedBox(height: 6),
-            Text(title, style: PopType.of(30, 1000, color: Palette.accent)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(title, style: PopType.of(30, 1000, color: Palette.accent))),
             const SizedBox(height: 14),
             preview,
             if (perk case final perk?) ...[

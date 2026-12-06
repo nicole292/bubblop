@@ -29,7 +29,7 @@ class _SettingsSheet extends StatelessWidget {
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Palette.edge, width: 1.2),
-          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: ListenableBuilder(
           listenable: settings,

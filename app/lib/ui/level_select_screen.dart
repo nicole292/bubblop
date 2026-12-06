@@ -4,19 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:pop_core/pop_core.dart';
 
 import '../game/palette.dart';
-import '../progress/power_ups.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
 import 'buttons.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
-import 'shop_sheet.dart';
+import 'avatar.dart';
+import 'lucky_spin.dart' show StarRow;
 import 'type.dart';
 
-/// The level map: 30 numbered bubbles in three groups of ten. Completed
-/// levels are filled with a ball colour and ticked, the next one glows,
-/// locked ones are frosted glass. Gift badges mark every third level and
-/// the special gifts at 10, 20 and 30. Tapping a level opens its goal card.
+/// The level map: one road of levels winding up the screen, level 1 at the
+/// bottom. Finished levels are candy balls with their stars, the next one
+/// is white and glows with your picture above it, locked ones are frosted
+/// glass. Gift badges mark the levels with gifts. Tapping a level opens its
+/// goal card.
 class LevelSelectScreen extends StatefulWidget {
   const LevelSelectScreen({
     super.key,
@@ -27,7 +28,11 @@ class LevelSelectScreen extends StatefulWidget {
     required this.onTap,
     required this.onDeny,
     this.openLevel,
+    this.avatar = 'ball',
   });
+
+  /// Your picture, shown above the level you're on.
+  final String avatar;
 
   final Progress progress;
   final VoidCallback onBack;
@@ -171,36 +176,33 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
                         width: width - 32,
                         node: node,
                       );
-                      return ListView.builder(
-                        controller: _scroll,
-                        padding: EdgeInsets.fromLTRB(
-                          (constraints.maxWidth - m.width) / 2,
-                          18,
-                          (constraints.maxWidth - m.width) / 2,
-                          28,
-                        ),
-                        itemCount: Campaign.count ~/ 10 * 11,
-                        // Every item has a fixed height, so a long map scrolls smoothly.
-                        itemExtentBuilder: (i, _) => i % 11 == 0
-                            ? _PathMetrics.bannerHeight
-                            : m.rowHeight,
-                        itemBuilder: (context, i) {
-                          final chapter = i ~/ 11;
-                          if (i % 11 == 0) {
-                            return _WorldBanner(
-                              chapter: chapter,
+                      return Stack(
+                        children: [
+                          // Soft clouds drifting by on both sides.
+                          Positioned.fill(child: IgnorePointer(child: _Clouds(scroll: _scroll))),
+                          ListView.builder(
+                            controller: _scroll,
+                            // Level 1 at the bottom: the road climbs up.
+                            reverse: true,
+                            padding: EdgeInsets.fromLTRB(
+                              (constraints.maxWidth - m.width) / 2,
+                              28,
+                              (constraints.maxWidth - m.width) / 2,
+                              24,
+                            ),
+                            itemCount: Campaign.count,
+                            // Every row has the same height, so a long map scrolls smoothly.
+                            itemExtent: m.rowHeight,
+                            itemBuilder: (context, i) => _PathRow(
+                              level: i + 1,
+                              metrics: m,
                               progress: progress,
-                            );
-                          }
-                          final level = chapter * 10 + i % 11;
-                          return _PathRow(
-                            level: level,
-                            metrics: m,
-                            progress: progress,
-                            pulse: _pulse,
-                            onTap: () => _tapLevel(level),
-                          );
-                        },
+                              pulse: _pulse,
+                              avatar: widget.avatar,
+                              onTap: () => _tapLevel(i + 1),
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -249,21 +251,18 @@ class _LevelNode extends StatelessWidget {
 
     Widget face;
     if (completed) {
+      // A candy ball sitting on its darker base.
+      final base = Color.lerp(color, Colors.black, 0.25)!;
       face = Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            center: const Alignment(-0.35, -0.45),
+            center: const Alignment(-0.35, -0.5),
             radius: 0.95,
-            colors: [Color.lerp(color, Colors.white, 0.35)!, color],
+            colors: [Color.lerp(color, Colors.white, 0.45)!, color],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.45),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: Colors.white, width: size * 0.05),
+          boxShadow: [BoxShadow(color: base, offset: Offset(0, size * 0.07))],
         ),
         alignment: Alignment.center,
         child: Text(
@@ -273,7 +272,7 @@ class _LevelNode extends StatelessWidget {
             1000,
             color: Colors.white,
             numbers: true,
-          ),
+          ).copyWith(shadows: [Shadow(color: base, offset: const Offset(0, 1.5))]),
         ),
       );
     } else if (current) {
@@ -285,17 +284,14 @@ class _LevelNode extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
+              border: Border.all(color: Palette.buttonEnd, width: size * 0.07),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.7 * (1 - t)),
+                  color: Colors.white.withValues(alpha: 0.75 * (1 - t)),
                   blurRadius: 4,
-                  spreadRadius: size * 0.22 * t,
+                  spreadRadius: size * 0.25 * t,
                 ),
-                BoxShadow(
-                  color: Palette.panelShadow,
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
+                BoxShadow(color: Palette.buttonBase, offset: Offset(0, size * 0.07)),
               ],
             ),
             alignment: Alignment.center,
@@ -307,7 +303,7 @@ class _LevelNode extends StatelessWidget {
           style: PopType.of(
             size * 0.4,
             1000,
-            color: Palette.accent,
+            color: Palette.buttonBase,
             numbers: true,
           ),
         ),
@@ -316,8 +312,8 @@ class _LevelNode extends StatelessWidget {
       face = Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: const Color(0x26FFFFFF),
-          border: Border.all(color: const Color(0x66FFFFFF), width: 1.5),
+          color: const Color(0x33FFFFFF),
+          border: Border.all(color: const Color(0x80FFFFFF), width: 2),
         ),
         alignment: Alignment.center,
         child: Column(
@@ -326,14 +322,14 @@ class _LevelNode extends StatelessWidget {
             Icon(
               Icons.lock_rounded,
               size: size * 0.26,
-              color: const Color(0xB3FFFFFF),
+              color: const Color(0xCCFFFFFF),
             ),
             Text(
               '$level',
               style: PopType.of(
                 size * 0.22,
                 900,
-                color: const Color(0xB3FFFFFF),
+                color: const Color(0xCCFFFFFF),
                 numbers: true,
               ),
             ),
@@ -423,9 +419,9 @@ class _Badge extends StatelessWidget {
   );
 }
 
-//// The goal card shown before a level starts: what to do, what you'll get,
-/// boosters to buy with coins, and one big Play button.
-class LevelIntro extends StatefulWidget {
+/// The goal card shown before a level starts: the level, what to do, and
+/// one big Play button. Nothing else.
+class LevelIntro extends StatelessWidget {
   const LevelIntro({
     super.key,
     required this.level,
@@ -441,18 +437,11 @@ class LevelIntro extends StatefulWidget {
   final VoidCallback onClose;
 
   @override
-  State<LevelIntro> createState() => _LevelIntroState();
-}
-
-class _LevelIntroState extends State<LevelIntro> {
-  @override
   Widget build(BuildContext context) {
-    final level = widget.level;
-    final progress = widget.progress;
-    final rewards = LevelRewards.forLevel(level.number);
     final completed = progress.isCompleted(level.number);
+    final drops = level.drops;
     return GestureDetector(
-      onTap: widget.onClose,
+      onTap: onClose,
       child: ColoredBox(
         color: Palette.scrim.withValues(alpha: 0.4),
         child: Center(
@@ -467,22 +456,17 @@ class _LevelIntroState extends State<LevelIntro> {
                   tween: Tween(begin: 0.85, end: 1),
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutBack,
-                  builder: (context, s, child) =>
-                      Transform.scale(scale: s, child: child),
+                  builder: (context, s, child) => Transform.scale(scale: s, child: child),
                   child: Container(
-                    width: 320,
+                    width: 310,
                     margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+                    padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
                     decoration: BoxDecoration(
                       color: Palette.card,
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: Palette.edge, width: 1.2),
                       boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x663A2D9E),
-                          blurRadius: 30,
-                          offset: Offset(0, 12),
-                        ),
+                        BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12)),
                       ],
                     ),
                     child: Column(
@@ -492,52 +476,38 @@ class _LevelIntroState extends State<LevelIntro> {
                           alignment: Alignment.centerRight,
                           child: IconButton(
                             tooltip: 'Close',
-                            onPressed: widget.onClose,
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: Palette.inkSoft,
-                            ),
+                            onPressed: onClose,
+                            icon: Icon(Icons.close_rounded, color: Palette.inkSoft),
                           ),
                         ),
                         Text('LEVEL', style: PopType.panelTitle),
                         Text(
                           '${level.number}',
-                          style: PopType.of(
-                            52,
-                            1000,
-                            color: Palette.accent,
-                            numbers: true,
-                          ),
+                          style: PopType.of(56, 1000, color: Palette.accent, numbers: true),
                         ),
+                        if (completed) ...[
+                          StarRow(stars: progress.starsOn(level.number), size: 28),
+                          const SizedBox(height: 4),
+                        ],
                         const SizedBox(height: 10),
-                        if (level.layout != null) ...[
-                          _BoardPreview(board: level.newGame().board),
-                          const SizedBox(height: 12),
-                        ] else
-                          const SizedBox(height: 2),
                         for (final goal in level.goals) ...[
                           _GoalRow(goal: goal),
                           const SizedBox(height: 8),
                         ],
-                        if (level.drops != null ||
-                            level.twist != null ||
-                            level.still) ...[
-                          _Twists(level: level),
-                          const SizedBox(height: 8),
-                        ],
-                        const SizedBox(height: 8),
-                        _RewardRow(
-                          rewards: rewards,
-                          completed: completed,
-                          best: progress.bestScore(level.number),
-                        ),
-                        const SizedBox(height: 14),
-                        _PowerRow(progress: progress),
-                        const SizedBox(height: 14),
+                        if (drops != null)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.water_drop_rounded, size: 18, color: Palette.accent),
+                              const SizedBox(width: 4),
+                              Text('In $drops drops', style: PopType.of(15, 900, color: Palette.inkSoft)),
+                            ],
+                          ),
+                        const SizedBox(height: 18),
                         BigButton(
                           label: completed ? 'Play again' : 'Play',
                           icon: Icons.play_arrow_rounded,
-                          onPressed: widget.onPlay,
+                          onPressed: onPlay,
                         ),
                       ],
                     ),
@@ -550,200 +520,6 @@ class _LevelIntroState extends State<LevelIntro> {
       ),
     );
   }
-}
-
-//// The power-ups you have, small, with a button into the shop, so you can
-/// stock up before a hard level.
-class _PowerRow extends StatelessWidget {
-  const _PowerRow({required this.progress});
-  final Progress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: progress,
-      builder: (context, _) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: BoxDecoration(
-          color: Palette.well,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: [
-                    for (final p in PowerUp.values) ...[
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          PowerUpBadge(
-                            item: p,
-                            size: 32,
-                            dim: progress.stock(p) == 0,
-                          ),
-                          Positioned(
-                            right: -5,
-                            top: -5,
-                            child: Container(
-                              constraints: const BoxConstraints(minWidth: 17),
-                              height: 17,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: progress.stock(p) > 0
-                                    ? Palette.danger
-                                    : Palette.inkSoft,
-                                borderRadius: BorderRadius.circular(9),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Text(
-                                '${progress.stock(p)}',
-                                style: PopType.of(
-                                  10,
-                                  1000,
-                                  color: Colors.white,
-                                  numbers: true,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            GestureDetector(
-              onTap: () => showShop(context, progress: progress),
-              child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFC23D), Color(0xFFFF8A1A)],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.storefront_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Shop',
-                      style: PopType.of(14, 1000, color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A small picture of the level's starting board: balls in their colours,
-/// shells as rings, stones grey, bombs dark.
-class _BoardPreview extends StatelessWidget {
-  const _BoardPreview({required this.board});
-  final Board board;
-
-  @override
-  Widget build(BuildContext context) {
-    var top = 0;
-    for (var c = 0; c < board.columns; c++) {
-      top = math.max(top, board.height(c));
-    }
-    const cell = 18.0;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Palette.well,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: SizedBox(
-        width: cell * board.columns,
-        height: cell * top,
-        child: CustomPaint(painter: _BoardPreviewPainter(board, top, cell)),
-      ),
-    );
-  }
-}
-
-class _BoardPreviewPainter extends CustomPainter {
-  _BoardPreviewPainter(this.board, this.rows, this.cell);
-  final Board board;
-  final int rows;
-  final double cell;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = cell * 0.42;
-    for (var row = 0; row < rows; row++) {
-      for (var col = 0; col < board.columns; col++) {
-        final c = board.at(col, row);
-        if (c == null) continue;
-        final at = Offset(
-          col * cell + cell / 2,
-          (rows - 1 - row) * cell + cell / 2,
-        );
-        switch (c.kind) {
-          case CellKind.orb:
-            canvas.drawCircle(at, r, Paint()..color = Palette.balls[c.color]);
-          case CellKind.shell:
-            canvas.drawCircle(
-              at,
-              r,
-              Paint()..color = Palette.balls[c.color].withValues(alpha: 0.45),
-            );
-            canvas.drawCircle(
-              at,
-              r * 0.86,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = r * 0.28
-                ..color = Colors.white.withValues(alpha: 0.9),
-            );
-          case CellKind.stone:
-            canvas.drawRRect(
-              RRect.fromRectAndRadius(
-                Rect.fromCircle(center: at, radius: r),
-                Radius.circular(r * 0.35),
-              ),
-              Paint()..color = const Color(0xFF9A9FB8),
-            );
-          case CellKind.bomb:
-            canvas.drawCircle(at, r, Paint()..color = const Color(0xFF22232E));
-            canvas.drawCircle(
-              at.translate(r * 0.55, -r * 0.8),
-              r * 0.28,
-              Paint()..color = const Color(0xFFFFA62B),
-            );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BoardPreviewPainter old) => old.board != board;
 }
 
 class _GoalRow extends StatelessWidget {
@@ -775,148 +551,6 @@ class _GoalRow extends StatelessWidget {
   }
 }
 
-/// The level's extra rules, as small tags: "In 45 drops", "Shell wall".
-class _Twists extends StatelessWidget {
-  const _Twists({required this.level});
-  final LevelDef level;
-
-  @override
-  Widget build(BuildContext context) {
-    final drops = level.drops;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        if (level.still)
-          _tag(Icons.extension_rounded, 'Puzzle: rows stay still'),
-        if (drops != null) _tag(Icons.water_drop_rounded, 'In $drops drops'),
-        // What the twist really does here (see LevelDef.twist).
-        if (level.twist case (_, final about))
-          _tag(_setupIcon(level.setup), about),
-      ],
-    );
-  }
-
-  static IconData _setupIcon(LevelSetup setup) => switch (setup) {
-    LevelSetup.wall => Icons.bubble_chart_rounded,
-    LevelSetup.calm => Icons.palette_rounded,
-    LevelSetup.rush => Icons.keyboard_double_arrow_up_rounded,
-    LevelSetup.bombs ||
-    LevelSetup.bombWall => Icons.local_fire_department_rounded,
-    LevelSetup.stones => Icons.landscape_rounded,
-    LevelSetup.normal => Icons.circle,
-  };
-
-  Widget _tag(IconData icon, String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    decoration: BoxDecoration(
-      color: Palette.cream,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: Palette.gold, width: 1.5),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: Palette.ink),
-        const SizedBox(width: 5),
-        // Wraps rather than overflowing the card with large text.
-        Flexible(
-          child: Text(
-            text,
-            style: PopType.of(14, 900),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _RewardRow extends StatelessWidget {
-  const _RewardRow({
-    required this.rewards,
-    required this.completed,
-    required this.best,
-  });
-  final LevelRewards rewards;
-  final bool completed;
-  final int? best;
-
-  @override
-  // Shrinks to fit rather than overflow with long numbers or large text.
-  Widget build(BuildContext context) =>
-      FittedBox(fit: BoxFit.scaleDown, child: _row());
-
-  Widget _row() {
-    if (completed) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.check_circle_rounded, size: 18, color: Palette.success),
-          const SizedBox(width: 6),
-          Text('Completed', style: PopType.of(15, 900, color: Palette.success)),
-          if (best != null) ...[
-            const SizedBox(width: 10),
-            Text(
-              'Best $best',
-              style: PopType.of(15, 800, color: Palette.inkSoft, numbers: true),
-            ),
-          ],
-        ],
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('REWARD', style: PopType.label),
-        const SizedBox(width: 10),
-        const CoinIcon(size: 22),
-        const SizedBox(width: 4),
-        Text('${rewards.coins}', style: PopType.of(17, 900, numbers: true)),
-        if (rewards.gift != GiftKind.none) ...[
-          const SizedBox(width: 12),
-          Icon(
-            rewards.gift == GiftKind.special
-                ? Icons.auto_awesome_rounded
-                : Icons.card_giftcard_rounded,
-            size: 20,
-            color: rewards.gift == GiftKind.special
-                ? Palette.accent
-                : Palette.gold,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            rewards.gift == GiftKind.special ? 'Special gift' : 'Gift box',
-            style: PopType.of(
-              15,
-              900,
-              color: rewards.gift == GiftKind.special
-                  ? Palette.accent
-                  : Palette.ink,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Every ten levels is a world of its own, with its own colour on the map.
-const _worlds = [
-  ('Sunny Meadow', Color(0xFF7ED957)),
-  ('Candy Land', Color(0xFFFF7FB8)),
-  ('Coral Reef', Color(0xFF3FC9E8)),
-  ('Jungle', Color(0xFF3FAF5A)),
-  ('Frosty Peaks', Color(0xFF8EC9FF)),
-  ('Desert Dunes', Color(0xFFF5B754)),
-  ('Starry Sky', Color(0xFF7B6CFF)),
-  ('Volcano', Color(0xFFFF6A3D)),
-  ('Crystal Caves', Color(0xFFB98BFF)),
-  ('Cloud Kingdom', Color(0xFFB3D4FF)),
-];
-
 /// Three small stars under a finished level: gold for the ones earned.
 class _NodeStars extends StatelessWidget {
   const _NodeStars({required this.stars, required this.size});
@@ -946,40 +580,34 @@ class _NodeStars extends StatelessWidget {
   }
 }
 
-/// Sizes of the path map: rows of one level each, and a banner opening each
-/// world of ten levels.
+/// Sizes of the path map: one level per row.
 class _PathMetrics {
   _PathMetrics({required this.width, required this.node});
   final double width;
   final double node;
 
-  static const bannerHeight = 76.0;
-  double get rowHeight => node * 1.32;
+  double get rowHeight => node * 1.45;
 
-  /// Where along the path (centre x) level [level] sits: it winds gently
+  /// Where along the road (centre x) level [level] sits: it winds gently
   /// from side to side.
   double xOf(int level) {
-    final amplitude = (width - node) / 2 * 0.78;
-    return width / 2 + amplitude * math.sin((level - 1) * 0.85);
+    final amplitude = (width - node) / 2 * 0.72;
+    return width / 2 + amplitude * math.sin((level - 1) * 0.8);
   }
 
-  /// Scroll offset of [level]'s row.
-  double offsetOf(int level) {
-    final chapter = (level - 1) ~/ 10;
-    return chapter * (bannerHeight + 10 * rowHeight) +
-        bannerHeight +
-        ((level - 1) % 10) * rowHeight;
-  }
+  /// Scroll offset of [level]'s row, from the bottom.
+  double offsetOf(int level) => (level - 1) * rowHeight;
 }
 
-/// One level on the path, with the trail coming in from the level before
-/// and going on to the next (a world's banner breaks the trail).
+/// One level on the road, with the road coming up from the level below and
+/// going on to the next one above.
 class _PathRow extends StatelessWidget {
   const _PathRow({
     required this.level,
     required this.metrics,
     required this.progress,
     required this.pulse,
+    required this.avatar,
     required this.onTap,
   });
 
@@ -987,178 +615,180 @@ class _PathRow extends StatelessWidget {
   final _PathMetrics metrics;
   final Progress progress;
   final Animation<double> pulse;
+  final String avatar;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final m = metrics;
     final x = m.xOf(level);
-    final first = (level - 1) % 10 == 0;
-    final last = level % 10 == 0 || level == Campaign.count;
+    final completed = progress.isCompleted(level);
+    final current = progress.isUnlocked(level) && !completed;
+    final size = current ? m.node * 1.12 : m.node;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
           child: CustomPaint(
-            painter: _TrailPainter(
-              from: first ? null : (m.xOf(level - 1) + x) / 2,
+            painter: _RoadPainter(
+              from: level == 1 ? null : (m.xOf(level - 1) + x) / 2,
               at: x,
-              to: last ? null : (x + m.xOf(level + 1)) / 2,
-              walkedIn: progress.isCompleted(level - 1) || level == 1,
-              walkedOut: progress.isCompleted(level),
+              to: level == Campaign.count ? null : (x + m.xOf(level + 1)) / 2,
+              walkedIn: level == 1 || progress.isCompleted(level - 1),
+              walkedOut: completed,
+              width: m.node * 0.2,
             ),
           ),
         ),
         Positioned(
-          left: x - m.node / 2,
-          top: (m.rowHeight - m.node) / 2 - m.node * 0.06,
+          left: x - size / 2,
+          top: (m.rowHeight - size) / 2,
           child: _LevelNode(
             level: level,
-            size: m.node,
+            size: size,
             progress: progress,
             pulse: pulse,
             onTap: onTap,
           ),
         ),
+        // You are here: your picture bobs above the next level.
+        if (current)
+          Positioned(
+            left: x - m.node * 0.36,
+            top: (m.rowHeight - size) / 2 - m.node * 0.78,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: pulse,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, -4 * math.sin(pulse.value * math.pi * 2).abs()),
+                  child: child,
+                ),
+                child: PlayerAvatar(avatar: avatar, frame: progress.frame, size: m.node * 0.72),
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-/// The dotted trail through a row: in from the top at [from], through the
-/// level at [at], out at the bottom at [to]. Walked parts are solid white.
-class _TrailPainter extends CustomPainter {
-  _TrailPainter({
+/// The road through a row: up from the bottom edge at [from], through the
+/// level at [at], out of the top edge at [to]. The part already travelled is
+/// solid white; the rest is a soft dashed line.
+class _RoadPainter extends CustomPainter {
+  _RoadPainter({
     this.from,
     required this.at,
     this.to,
     required this.walkedIn,
     required this.walkedOut,
+    required this.width,
   });
   final double? from;
   final double at;
   final double? to;
   final bool walkedIn;
   final bool walkedOut;
+  final double width;
 
   @override
   void paint(Canvas canvas, Size size) {
     final mid = Offset(at, size.height / 2);
-    void dots(Offset a, Offset control, Offset b, bool walked) {
-      final paint = Paint()
-        ..color = walked ? const Color(0xF2FFFFFF) : const Color(0x73FFFFFF);
-      const steps = 9;
-      for (var i = 0; i <= steps; i++) {
-        final t = i / steps;
-        final p = Offset(
-          (1 - t) * (1 - t) * a.dx +
-              2 * (1 - t) * t * control.dx +
-              t * t * b.dx,
-          (1 - t) * (1 - t) * a.dy +
-              2 * (1 - t) * t * control.dy +
-              t * t * b.dy,
+    void road(Path path, bool walked) {
+      if (walked) {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = width + 6
+            ..color = const Color(0x33FFFFFF),
         );
-        canvas.drawCircle(p, walked ? 4 : 3.2, paint);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = width
+            ..color = const Color(0xF2FFFFFF),
+        );
+        return;
+      }
+      // Dashes along the path.
+      final dash = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * 0.55
+        ..color = const Color(0x8CFFFFFF);
+      for (final metric in path.computeMetrics()) {
+        for (var d = 0.0; d < metric.length; d += width * 1.6) {
+          canvas.drawPath(metric.extractPath(d, math.min(d + width * 0.7, metric.length)), dash);
+        }
       }
     }
 
     final f = from;
     if (f != null) {
-      dots(Offset(f, 0), Offset(at, size.height * 0.08), mid, walkedIn);
+      road(
+        Path()
+          ..moveTo(f, size.height)
+          ..quadraticBezierTo(at, size.height * 0.92, mid.dx, mid.dy),
+        walkedIn,
+      );
     }
     final t = to;
     if (t != null) {
-      dots(
-        mid,
-        Offset(at, size.height * 0.92),
-        Offset(t, size.height),
+      road(
+        Path()
+          ..moveTo(mid.dx, mid.dy)
+          ..quadraticBezierTo(at, size.height * 0.08, t, 0),
         walkedOut,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_TrailPainter old) =>
+  bool shouldRepaint(_RoadPainter old) =>
       old.from != from ||
       old.at != at ||
       old.to != to ||
       old.walkedIn != walkedIn ||
-      old.walkedOut != walkedOut;
+      old.walkedOut != walkedOut ||
+      old.width != width;
 }
 
-/// The banner that opens each world of ten levels: its name and colour,
-/// the levels it holds, and how many are done and stars won there.
-class _WorldBanner extends StatelessWidget {
-  const _WorldBanner({required this.chapter, required this.progress});
-  final int chapter;
-  final Progress progress;
+/// Soft white clouds on both sides of the road, drifting with the map more
+/// slowly than the levels, so it feels deep.
+class _Clouds extends StatelessWidget {
+  const _Clouds({required this.scroll});
+  final ScrollController scroll;
 
   @override
-  Widget build(BuildContext context) {
-    final (name, color) = _worlds[chapter % _worlds.length];
-    final first = chapter * 10 + 1;
-    final last = first + 9;
-    var done = 0, stars = 0;
-    for (var l = first; l <= last; l++) {
-      if (progress.isCompleted(l)) done++;
-      stars += progress.starsOn(l);
+  Widget build(BuildContext context) => CustomPaint(painter: _CloudPainter(scroll));
+}
+
+class _CloudPainter extends CustomPainter {
+  _CloudPainter(this.scroll) : super(repaint: scroll);
+  final ScrollController scroll;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final offset = scroll.hasClients ? scroll.offset : 0.0;
+    final paint = Paint()..color = const Color(0x40FFFFFF);
+    const gap = 260.0;
+    // Clouds move at half the map's speed.
+    final shift = (offset * 0.5) % gap;
+    for (var i = -1; i < size.height / gap + 2; i++) {
+      final y = size.height - i * gap + shift - gap;
+      final left = (i + (offset * 0.5 ~/ gap)).isEven;
+      final x = left ? size.width * 0.08 : size.width * 0.86;
+      final w = size.width * 0.16;
+      for (final (dx, dy, r) in [(0.0, 0.0, 0.42), (0.35, -0.18, 0.5), (0.72, 0.0, 0.38)]) {
+        canvas.drawCircle(Offset(x + (dx - 0.36) * w, y + dy * w), r * w, paint);
+      }
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [color, Color.lerp(color, Colors.white, 0.25)!],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.8),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.4),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      name,
-                      style: PopType.of(18, 1000, color: Colors.white),
-                    ),
-                  ),
-                  Text(
-                    'Levels $first–$last',
-                    style: PopType.of(12, 900, color: const Color(0xE6FFFFFF)),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              '$done/10',
-              style: PopType.of(14, 1000, color: Colors.white, numbers: true),
-            ),
-            const SizedBox(width: 10),
-            const Icon(Icons.star_rounded, color: Color(0xFFFFE07A), size: 20),
-            Text(
-              '$stars',
-              style: PopType.of(14, 1000, color: Colors.white, numbers: true),
-            ),
-          ],
-        ),
-      ),
-    );
   }
+
+  @override
+  bool shouldRepaint(_CloudPainter old) => false;
 }

@@ -8,12 +8,15 @@ import '../game/palette.dart';
 import '../game/season.dart';
 import '../render/winter.dart';
 import '../progress/cosmetics.dart';
+import '../online/online.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
 import 'glass.dart';
+import 'avatar.dart';
 import 'daily_gift_sheet.dart';
+import 'lucky_spin.dart';
 import 'settings_sheet.dart';
 import 'shop_sheet.dart';
 import 'orb_icon.dart';
@@ -34,8 +37,10 @@ class HomeScreen extends StatefulWidget {
     required this.onLevels,
     required this.onMap,
     required this.onClassic,
-    required this.onDaily,
+    required this.online,
     required this.onAchievements,
+    required this.onRanks,
+    required this.onSpinWin,
     required this.onStyle,
     required this.onHowToPlay,
     required this.onTap,
@@ -50,9 +55,14 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onMap;
   final VoidCallback onClassic;
 
-  /// Plays today's daily challenge.
-  final VoidCallback onDaily;
+  final Online online;
   final VoidCallback onAchievements;
+
+  /// Opens the leaderboards.
+  final VoidCallback onRanks;
+
+  /// The weekly wheel gave a prize.
+  final VoidCallback onSpinWin;
   final VoidCallback onStyle;
   final VoidCallback onHowToPlay;
   final VoidCallback onTap;
@@ -80,9 +90,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     // (Not in developer screenshot runs.)
     if (!DevPhone.enabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showDailyGift(context, progress: widget.progress, onOpen: widget.onTap);
+        if (mounted) _greet();
       });
     }
+  }
+
+  /// Today's gift, then last week's leaderboard prize if there is one.
+  Future<void> _greet() async {
+    await showDailyGift(context, progress: widget.progress, onOpen: widget.onTap);
+    final prize = await widget.online.pendingPrize();
+    if (prize == null || !mounted) return;
+    final (rank, coins) = prize;
+    await showWeeklyPrize(context, rank: rank, coins: coins);
+    widget.online.claimPrize(widget.progress, coins);
+    widget.onSpinWin();
   }
 
   @override
@@ -127,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             Positioned.fill(child: IgnorePointer(child: _Snowfall(clock: _drift))),
           SafeArea(
             child: ListenableBuilder(
-              listenable: Listenable.merge([settings, widget.progress]),
+              listenable: Listenable.merge([settings, widget.progress, widget.online]),
               builder: (context, _) => Column(
                 children: [
                   Padding(
@@ -145,6 +166,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           child: CoinChip(coins: widget.progress.coins),
                         ),
                         const Spacer(),
+                        // The weekly lucky wheel, with a dot while it's ready.
+                        GlassIconButton(
+                          icon: Icons.casino_rounded,
+                          picture: const _MiniWheel(),
+                          dot: widget.progress.canSpin(DateTime.now()),
+                          tooltip: 'Lucky spin',
+                          onPressed: () {
+                            widget.onTap();
+                            showLuckySpin(context, progress: widget.progress, onWin: widget.onSpinWin);
+                          },
+                        ),
+                        const SizedBox(width: 10),
                         // Sound, music, vibration, faces and theme, all behind one button.
                         GlassIconButton(
                           icon: Icons.settings_rounded,
@@ -205,11 +238,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       onPressed: widget.onClassic,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 44),
-                    child: _DailyPill(progress: widget.progress, onPressed: widget.onDaily),
-                  ),
                   if (settings.best > 0) ...[
                     const SizedBox(height: 12),
                     _BestLine(
@@ -224,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         SizedBox(
-                          width: 104,
+                          width: 84,
                           child: GlassIconButton(
                             icon: Icons.map_rounded,
                             picture: _ShapeFace(
@@ -240,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ),
                         ),
                         SizedBox(
-                          width: 104,
+                          width: 84,
                           child: GlassIconButton(
                             icon: Icons.category_rounded,
                             // The shape in use, in its own colour.
@@ -256,7 +284,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ),
                         ),
                         SizedBox(
-                          width: 104,
+                          width: 84,
+                          child: GlassIconButton(
+                            icon: Icons.emoji_events_rounded,
+                            // You, as everyone else sees you.
+                            picture: PlayerAvatar(
+                              avatar: widget.online.avatar,
+                              frame: widget.progress.frame,
+                              size: 46,
+                            ),
+                            tooltip: 'Ranks',
+                            label: 'Ranks',
+                            size: 52,
+                            onPressed: widget.onRanks,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 84,
                           child: GlassIconButton(
                             icon: Icons.lightbulb_rounded,
                             picture: _ShapeFace(
@@ -687,63 +731,85 @@ class _FacePainter extends CustomPainter {
       old.t != t || old.shape != shape || old.seed != seed;
 }
 
-/// "Daily challenge": today's special level, with what it pays, or a tick
-/// once it is won. Shows the streak of days in a row.
-class _DailyPill extends StatelessWidget {
-  const _DailyPill({required this.progress, required this.onPressed});
-  final Progress progress;
-  final VoidCallback onPressed;
+/// A tiny colourful wheel for the lucky spin button.
+class _MiniWheel extends StatelessWidget {
+  const _MiniWheel();
 
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final won = progress.challengeWon(now);
-    final streak = progress.challengeStreak;
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: won
-                ? [const Color(0xFF34D399), const Color(0xFF10B981)]
-                : [const Color(0xFF8B5CF6), const Color(0xFF6366F1)],
+  Widget build(BuildContext context) => CustomPaint(size: const Size.square(28), painter: _MiniWheelPainter());
+}
+
+class _MiniWheelPainter extends CustomPainter {
+  static const _colors = [
+    Color(0xFFFF5C8A),
+    Color(0xFFFFB020),
+    Color(0xFF7ED957),
+    Color(0xFF3FA9F5),
+    Color(0xFFB04CFF),
+    Color(0xFFFF8A1A),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final sweep = math.pi * 2 / _colors.length;
+    for (var i = 0; i < _colors.length; i++) {
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2 + i * sweep, sweep, true,
+          Paint()..color = _colors[i]);
+    }
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color = Colors.white,
+    );
+    canvas.drawCircle(c, r * 0.24, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_MiniWheelPainter old) => false;
+}
+
+/// Last week's leaderboard prize: your place and the coins it won.
+Future<void> showWeeklyPrize(BuildContext context, {required int rank, required int coins}) => showDialog<void>(
+      context: context,
+      barrierColor: Palette.scrim.withValues(alpha: 0.45),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: 320,
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+          decoration: BoxDecoration(
+            color: Palette.card,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
           ),
-          borderRadius: BorderRadius.circular(25),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
-          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 10, offset: const Offset(0, 4))],
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.event_available_rounded, color: Colors.white, size: 24),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text('Daily challenge', style: PopType.of(18, 1000, color: Colors.white)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.emoji_events_rounded, size: 64, color: rank <= 3 ? Palette.gold : Palette.accent),
+              Text('LAST WEEK', style: PopType.panelTitle),
+              Text('You came #$rank!', style: PopType.of(30, 1000, color: Palette.accent)),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CoinIcon(size: 30),
+                  const SizedBox(width: 6),
+                  Text('+$coins', style: PopType.of(26, 1000, numbers: true)),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            if (won)
-              Text('Done ✓', style: PopType.of(15, 1000, color: Colors.white))
-            else ...[
-              const CoinIcon(size: 20),
-              const SizedBox(width: 3),
-              Text('${progress.challengeCoins(now)}', style: PopType.of(16, 1000, color: Colors.white, numbers: true)),
+              const SizedBox(height: 16),
+              BigButton(label: 'Collect', icon: Icons.check_rounded, onPressed: () => Navigator.pop(context)),
             ],
-            if (streak > 1) ...[
-              const SizedBox(width: 8),
-              Icon(Icons.local_fire_department_rounded, color: const Color(0xFFFFD27A), size: 18),
-              Text('$streak', style: PopType.of(14, 1000, color: Colors.white, numbers: true)),
-            ],
-          ],
+          ),
         ),
       ),
     );
-  }
-}
 
 /// Snow drifting down the home screen during the winter event.
 class _Snowfall extends StatelessWidget {

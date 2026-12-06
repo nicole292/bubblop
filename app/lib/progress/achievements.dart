@@ -58,8 +58,6 @@ abstract final class Achievements {
     Achievement(AchievementId.fever5, 'On fire', 'Reach Fever 5 times', 100, metric: Metric.fevers, target: 5),
     Achievement(AchievementId.giftStreak7, 'Every day', 'Open the daily gift 7 days in a row', 150,
         metric: Metric.giftStreak, target: 7),
-    Achievement(AchievementId.challenges7, 'Challenger', 'Win 7 daily challenges', 150,
-        metric: Metric.challenges, target: 7),
     Achievement(AchievementId.cleanWins10, 'No help needed', 'Win 10 levels without power-ups or undo', 150,
         metric: Metric.cleanWins, target: 10),
     Achievement(AchievementId.personalBest, 'Personal best', 'Set a new best score in Classic', 30),

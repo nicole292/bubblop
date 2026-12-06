@@ -44,7 +44,6 @@ class HudState {
     this.feverDrops = 0,
     this.freeRainbow = 0,
     this.freeLightning = 0,
-    this.daily = false,
   });
 
   /// Fever meter (0–1), and drops of double points left (0 = not in Fever).
@@ -54,9 +53,6 @@ class HudState {
   /// Special balls earned this round.
   final int freeRainbow;
   final int freeLightning;
-
-  /// Today's daily challenge, not a campaign level.
-  final bool daily;
 
   /// Displayed score: grows as each chain step finishes animating.
   final int score;
@@ -155,7 +151,6 @@ class HudState {
     int? feverDrops,
     int? freeRainbow,
     int? freeLightning,
-    bool? daily,
   }) {
     return HudState(
       score: score ?? this.score,
@@ -188,7 +183,6 @@ class HudState {
       feverDrops: feverDrops ?? this.feverDrops,
       freeRainbow: freeRainbow ?? this.freeRainbow,
       freeLightning: freeLightning ?? this.freeLightning,
-      daily: daily ?? this.daily,
     );
   }
 }

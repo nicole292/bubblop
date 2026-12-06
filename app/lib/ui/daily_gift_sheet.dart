@@ -54,7 +54,7 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
         decoration: BoxDecoration(
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
-          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

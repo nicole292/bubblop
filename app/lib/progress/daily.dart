@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:pop_core/pop_core.dart';
-
 import 'cosmetics.dart';
 import 'power_ups.dart';
 
 /// Days counted from 1 January 2026 in the phone's own time zone, so "today"
 /// changes at the player's midnight.
 int dayNumber(DateTime now) => DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(2026)).inDays;
+
+/// Weeks counted from Monday 29 December 2025: a new week starts every
+/// Monday at the player's midnight.
+int weekNumber(DateTime now) => (dayNumber(now) + 3) ~/ 7;
 
 /// One day's present in the daily gift: coins and sometimes a power-up.
 class DailyGift {
@@ -32,23 +34,7 @@ class DailyGift {
   static DailyGift forStreak(int streak) => week[(streak - 1) % week.length];
 }
 
-/// The daily challenge: one of the harder generated levels, the same for
-/// every player on a given day.
-abstract final class DailyChallenge {
-  /// Coins for winning today's challenge, plus [streakBonus] for each day in
-  /// a row before it (up to [maxStreakBonus]).
-  static const coins = 50;
-  static const streakBonus = 10;
-  static const maxStreakBonus = 70;
-
-  static LevelDef forDay(int day) {
-    final pick = GeneratedLevels.first + (day * 37) % GeneratedLevels.count;
-    return Campaign.level(pick);
-  }
-}
-
-/// A prize on the lucky wheel, spun after the first clear of every 5th
-/// level.
+/// A prize on the weekly lucky wheel.
 class SpinPrize {
   const SpinPrize(this.label, {this.coins = 0, this.powerUp, this.count = 1, this.weight = 1, this.shape = false});
 
@@ -64,14 +50,14 @@ class SpinPrize {
   final bool shape;
 
   static const wheel = [
-    SpinPrize('25 coins', coins: 25, weight: 6),
-    SpinPrize('Bomb', powerUp: PowerUp.bomb, weight: 4),
-    SpinPrize('50 coins', coins: 50, weight: 4),
-    SpinPrize('Freeze', powerUp: PowerUp.freeze, weight: 4),
-    SpinPrize('100 coins', coins: 100, weight: 2),
-    SpinPrize('Rainbow pop', powerUp: PowerUp.rainbow, weight: 3),
-    SpinPrize('2 bombs', powerUp: PowerUp.bomb, count: 2, weight: 2),
-    SpinPrize('New shape!', shape: true, weight: 1),
+    SpinPrize('100 coins', coins: 100, weight: 6),
+    SpinPrize('3 bombs', powerUp: PowerUp.bomb, count: 3, weight: 4),
+    SpinPrize('200 coins', coins: 200, weight: 4),
+    SpinPrize('2 rainbows', powerUp: PowerUp.rainbow, count: 2, weight: 4),
+    SpinPrize('400 coins', coins: 400, weight: 2),
+    SpinPrize('2 lightning', powerUp: PowerUp.lightning, count: 2, weight: 3),
+    SpinPrize('1000 coins', coins: 1000, weight: 1),
+    SpinPrize('New shape!', shape: true, weight: 2),
   ];
 
   /// Picks a slot on [wheel], weighted.

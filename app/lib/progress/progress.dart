@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'achievements.dart';
 import 'cosmetics.dart';
 import 'daily.dart';
+import 'extras.dart';
 import 'power_ups.dart';
 import 'rewards.dart';
 
@@ -25,8 +26,6 @@ class LevelClear {
     this.achievements = const [],
     this.stars = 1,
     this.starsBefore = 0,
-    this.spin = false,
-    this.daily = false,
   });
 
   final int level;
@@ -34,12 +33,6 @@ class LevelClear {
   /// Stars for this win (1–3), and the level's best before it (0 if new).
   final int stars;
   final int starsBefore;
-
-  /// This clear earned a lucky spin (first clear of every 5th level).
-  final bool spin;
-
-  /// The daily challenge, not a campaign level.
-  final bool daily;
 
   /// Only the first clear pays out; replays just update the best score.
   final bool firstTime;
@@ -105,9 +98,11 @@ class Progress extends ChangeNotifier {
     }
     _giftDay = prefs.getInt(_giftDayKey);
     _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
-    _challengeDay = prefs.getInt(_challengeDayKey);
-    _challengeStreak = prefs.getInt(_challengeStreakKey) ?? 0;
-    _spun.addAll((prefs.getStringList(_spunKey) ?? const []).map(int.tryParse).whereType<int>());
+    _spinWeek = prefs.getInt(_spinWeekKey);
+    _popFx = PopFx.byName(prefs.getString(_popFxKey));
+    _frame = NameFrame.byName(prefs.getString(_frameKey));
+    _week = prefs.getInt(_weekKey) ?? 0;
+    _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
     // A retired set gives back the coins it cost.
     var refunded = false;
     for (final (id, price) in Cosmetics.retired) {
@@ -135,9 +130,11 @@ class Progress extends ChangeNotifier {
   static const _statsKey = 'progress.stats';
   static const _giftDayKey = 'daily.giftDay';
   static const _giftStreakKey = 'daily.giftStreak';
-  static const _challengeDayKey = 'daily.challengeDay';
-  static const _challengeStreakKey = 'daily.challengeStreak';
-  static const _spunKey = 'progress.spun';
+  static const _spinWeekKey = 'spin.week';
+  static const _popFxKey = 'style.popFx';
+  static const _frameKey = 'style.frame';
+  static const _weekKey = 'board.week';
+  static const _weekPointsKey = 'board.weekPoints';
   static const _ownedKey = 'style.owned';
   static const _ballsKey = 'style.balls';
   static const _shapeKey = 'style.shape';
@@ -174,9 +171,11 @@ class Progress extends ChangeNotifier {
   final _stats = <Metric, int>{};
   int? _giftDay;
   int _giftStreak = 0;
-  int? _challengeDay;
-  int _challengeStreak = 0;
-  final _spun = <int>{};
+  int? _spinWeek;
+  PopFx? _popFx;
+  NameFrame? _frame;
+  int _week = 0;
+  int _weekPoints = 0;
   final _owned = <String>{};
   Cosmetic _balls = Cosmetics.defaultBalls;
   Cosmetic _shape = Cosmetics.defaultShape;
@@ -217,7 +216,7 @@ class Progress extends ChangeNotifier {
     final starsBefore = _stars[level] ?? 0;
     _stars[level] = math.max(starsBefore, stars.clamp(1, 3));
     if (clean) _stats[Metric.cleanWins] = stat(Metric.cleanWins) + 1;
-    final spin = firstTime && level % 5 == 0 && !_spun.contains(level);
+    addWeekPoints(score, DateTime.now());
     var coins = 0;
     var gift = GiftKind.none;
     GiftContents? contents;
@@ -260,7 +259,6 @@ class Progress extends ChangeNotifier {
       achievements: achievements,
       stars: _stars[level]!,
       starsBefore: starsBefore,
-      spin: spin,
     );
   }
 
@@ -336,60 +334,34 @@ class Progress extends ChangeNotifier {
     return (gift, unlocked);
   }
 
-  // --- Daily challenge --------------------------------------------------------
+  // --- This week's points (the weekly leaderboard) --------------------------
 
-  /// Today's challenge level.
-  LevelDef challengeFor(DateTime now) => DailyChallenge.forDay(dayNumber(now));
+  /// Points scored in won levels this week; 0 again every Monday.
+  int weekPoints(DateTime now) => _week == weekNumber(now) ? _weekPoints : 0;
 
-  /// Today's challenge was already won.
-  bool challengeWon(DateTime now) => _challengeDay == dayNumber(now);
-
-  /// Daily challenges won in a row, as it stands.
-  int get challengeStreak => _challengeStreak;
-
-  /// What winning today's challenge pays: the base plus the streak bonus.
-  int challengeCoins(DateTime now) {
-    final today = dayNumber(now);
-    final streak = _challengeDay == today - 1 ? _challengeStreak : 0;
-    return DailyChallenge.coins + math.min(streak * DailyChallenge.streakBonus, DailyChallenge.maxStreakBonus);
-  }
-
-  /// Records a won daily challenge. Pays once a day; replays the same day
-  /// just show the result.
-  LevelClear completeChallenge(DateTime now, {required int score, int stars = 1}) {
-    final today = dayNumber(now);
-    final firstTime = _challengeDay != today;
-    var coins = 0;
-    final achievements = <Achievement>[];
-    if (firstTime) {
-      coins = challengeCoins(now);
-      _challengeStreak = _challengeDay == today - 1 ? _challengeStreak + 1 : 1;
-      _challengeDay = today;
-      _coins += coins;
-      _stats[Metric.challenges] = stat(Metric.challenges) + 1;
-      achievements.addAll(_checkAchievements());
-      _save();
-      notifyListeners();
+  /// Adds a won level's points to this week's total.
+  void addWeekPoints(int points, DateTime now) {
+    final week = weekNumber(now);
+    if (_week != week) {
+      _week = week;
+      _weekPoints = 0;
     }
-    return LevelClear(
-      level: challengeFor(now).number,
-      firstTime: firstTime,
-      score: score,
-      bestScore: score,
-      coins: coins,
-      gift: GiftKind.none,
-      achievements: achievements,
-      stars: stars,
-      daily: true,
-    );
+    _weekPoints += math.max(0, points);
   }
 
   // --- Lucky spin -------------------------------------------------------------
 
-  /// Spins the wheel earned on [level]: returns the slot it lands on and
-  /// what was given (already added), or null if that spin was used.
-  (int, String)? spin(int level, math.Random random) {
-    if (!_spun.add(level)) return null;
+  /// The wheel can be spun once a week (weeks start on Monday).
+  bool canSpin(DateTime now) => _spinWeek != weekNumber(now);
+
+  /// Days until next week's spin (1–7).
+  int daysToNextSpin(DateTime now) => 7 - (dayNumber(now) + 3) % 7;
+
+  /// Spins this week's wheel: returns the slot it lands on and what was
+  /// given (already added), or null if this week's spin was used.
+  (int, String)? spin(DateTime now, math.Random random) {
+    if (!canSpin(now)) return null;
+    _spinWeek = weekNumber(now);
     final slot = SpinPrize.pick(random);
     final prize = SpinPrize.wheel[slot];
     var given = prize.label;
@@ -475,6 +447,14 @@ class Progress extends ChangeNotifier {
     assert(_prefs == null, 'only for in-memory saves');
     if (_prefs != null) return;
     _coins += amount;
+    notifyListeners();
+  }
+
+  /// Adds coins the player won (the weekly leaderboard prize).
+  void earn(int amount) {
+    if (amount <= 0) return;
+    _coins += amount;
+    _save();
     notifyListeners();
   }
 
@@ -573,6 +553,58 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
+  // --- Pop effects and frames ------------------------------------------------
+
+  bool ownsPop(PopFx p) => _owned.contains(p.id);
+  bool ownsFrame(NameFrame f) => _owned.contains(f.id);
+
+  /// The pop effect in use (null: the shape's own).
+  PopFx? get popFx => _popFx;
+
+  /// The leaderboard frame in use (null: none).
+  NameFrame? get frame => _frame;
+
+  /// Buys an extra by its id and price. Returns false, and pays nothing, if
+  /// already owned or the coins don't cover it.
+  bool _buyExtra(String id, int price) {
+    if (_owned.contains(id) || _coins < price) return false;
+    _coins -= price;
+    _owned.add(id);
+    return true;
+  }
+
+  bool buyPop(PopFx p) {
+    if (!_buyExtra(p.id, p.price)) return false;
+    _popFx = p;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  bool buyFrame(NameFrame f) {
+    if (!_buyExtra(f.id, f.price)) return false;
+    _frame = f;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  /// Uses an owned pop effect, or the shape's own with null.
+  void selectPop(PopFx? p) {
+    if (p != null && !ownsPop(p)) return;
+    _popFx = p;
+    _save();
+    notifyListeners();
+  }
+
+  /// Uses an owned frame, or none with null.
+  void selectFrame(NameFrame? f) {
+    if (f != null && !ownsFrame(f)) return;
+    _frame = f;
+    _save();
+    notifyListeners();
+  }
+
   void _save() {
     final prefs = _prefs;
     if (prefs == null) return;
@@ -587,9 +619,11 @@ class Progress extends ChangeNotifier {
     prefs.setStringList(_statsKey, [for (final e in _stats.entries) '${e.key.name}:${e.value}']);
     if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
     prefs.setInt(_giftStreakKey, _giftStreak);
-    if (_challengeDay case final d?) prefs.setInt(_challengeDayKey, d);
-    prefs.setInt(_challengeStreakKey, _challengeStreak);
-    prefs.setStringList(_spunKey, [for (final l in _spun) '$l']);
+    if (_spinWeek case final w?) prefs.setInt(_spinWeekKey, w);
+    prefs.setString(_popFxKey, _popFx?.name ?? '');
+    prefs.setString(_frameKey, _frame?.name ?? '');
+    prefs.setInt(_weekKey, _week);
+    prefs.setInt(_weekPointsKey, _weekPoints);
     prefs.setString(_ballsKey, _balls.id);
     prefs.setString(_shapeKey, _shape.id);
     prefs.setString(_skyKey, _sky.id);

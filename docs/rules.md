@@ -213,17 +213,23 @@ unchanged (101 moves, against 103).
   shows them and the total.
 - **Daily gift:** opens once a day on the home screen; a 7-day streak of coins and power-ups
   (`app/lib/progress/daily.dart`). Missing a day starts the streak again.
-- **Daily challenge:** one generated level a day, the same for everyone; pays 50 coins plus
-  10 per day in a row (up to +70), once a day. It doesn't count as that campaign level.
 - **Fever:** chains fill the meter (×2 chain a third, ×3 two thirds); full, every move scores
   double (`Game.pointsMultiplier`) for the next 6 drops.
 - **Special balls** earned in a round: a ×3 chain gives a rainbow ball (pops every ball of
   the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
   bottom row). Used from the power-up bar; undo gives them back.
-- **Lucky spin:** the first clear of every 5th level spins a wheel of coins, power-ups and,
-  rarely, a shape not owned yet.
-- **Winter event** in December: snow, snowflake pops for plain balls, a sign on the home
-  screen (`app/lib/game/season.dart`).
+- **Lucky spin:** once a week (weeks start on Monday) from the wheel button on the home
+  screen: coins, power-ups and, sometimes, a shape not owned yet.
+- **Winter** in December: snow on the board, buttons and home screen, festive ball colours
+  and an icy sky, snowflake pops for plain balls (`app/lib/game/season.dart`).
 - **More awards**, counted from lifetime stats (stars, balls popped, ×3 chains, Fever, gift
-  streak, challenges won, wins without power-ups or undo).
-- **Worlds:** every 10 levels has a name and colour on the map.
+  streak, wins without power-ups or undo).
+- **Map:** one road of levels climbing up the screen, level 1 at the bottom, with the
+  player's picture above the next level.
+- **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3–14
+  letters, numbers or _, rude words refused) and a picture chosen on first launch. Boards:
+  this week's points (points from won levels, reset every Monday; top 10 win 500/300/200/100
+  coins the next week), all stars, and the Classic best. Names can be reported (3 reports hide
+  one) and deleted by their owner.
+- **Shop extras:** pop effects (what balls burst into) and frames for the leaderboard picture,
+  bought with coins on the Shapes screen (`app/lib/progress/extras.dart`).

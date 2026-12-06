@@ -5,6 +5,7 @@ import 'package:pop_core/pop_core.dart';
 import 'package:project_pop/game/pop_game.dart';
 import 'package:project_pop/progress/achievements.dart';
 import 'package:project_pop/progress/daily.dart';
+import 'package:project_pop/progress/extras.dart';
 import 'package:project_pop/progress/power_ups.dart';
 import 'package:project_pop/progress/progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,54 +81,20 @@ void main() {
     });
   });
 
-  group('daily challenge', () {
-    final today = DateTime(2026, 12, 6, 14);
-    test('is a generated level, the same all day, different the next day', () {
-      final p = Progress.memory();
-      final level = p.challengeFor(today);
-      expect(level.number, greaterThanOrEqualTo(GeneratedLevels.first));
-      expect(p.challengeFor(today.add(const Duration(hours: 3))).number, level.number);
-      expect(p.challengeFor(today.add(const Duration(days: 1))).number, isNot(level.number));
-    });
-
-    test('pays once a day, with a streak bonus', () {
-      final p = Progress.memory();
-      final first = p.completeChallenge(today, score: 500, stars: 2);
-      expect(first.firstTime, isTrue);
-      expect(first.daily, isTrue);
-      expect(first.coins, DailyChallenge.coins);
-      expect(p.challengeWon(today), isTrue);
-      expect(p.completeChallenge(today, score: 900).coins, 0, reason: 'only once a day');
-      final next = p.completeChallenge(today.add(const Duration(days: 1)), score: 500);
-      expect(next.coins, DailyChallenge.coins + DailyChallenge.streakBonus);
-    });
-
-    test('playing it in the game pays the challenge, not the campaign level', () {
-      final progress = Progress.memory();
-      final game = makeGame(progress: progress);
-      final level = progress.challengeFor(DateTime.now());
-      game.restart(level: level, daily: true);
-      expect(game.hud.value.daily, isTrue);
-      expect(game.daily, isTrue);
-    });
-  });
-
   group('lucky spin', () {
-    test('every 5th level earns one spin, which pays once', () {
+    final monday = DateTime(2026, 12, 7, 10);
+    test('one spin a week, which pays once', () {
       final p = Progress.memory();
-      for (var l = 1; l <= 4; l++) {
-        expect(p.completeLevel(l, score: 1)!.spin, isFalse);
-      }
-      final clear = p.completeLevel(5, score: 1)!;
-      expect(clear.spin, isTrue);
+      expect(p.canSpin(monday), isTrue);
       final coins = p.coins;
       final stock = PowerUp.values.fold(0, (n, x) => n + p.stock(x));
-      final result = p.spin(5, math.Random(1));
+      final result = p.spin(monday, math.Random(1));
       expect(result, isNotNull);
       final changed = p.coins != coins || PowerUp.values.fold(0, (n, x) => n + p.stock(x)) != stock;
       expect(changed || result!.$2.startsWith('New shape'), isTrue, reason: 'something was given');
-      expect(p.spin(5, math.Random(2)), isNull, reason: 'one spin per level');
-      expect(p.completeLevel(5, score: 1)!.spin, isFalse, reason: 'a replay earns no spin');
+      expect(p.spin(monday.add(const Duration(days: 6)), math.Random(2)), isNull, reason: 'same week (Sunday)');
+      expect(p.daysToNextSpin(monday), 7);
+      expect(p.canSpin(monday.add(const Duration(days: 7))), isTrue, reason: 'next Monday');
     });
 
     test('every prize on the wheel can come up', () {
@@ -137,6 +104,43 @@ void main() {
         seen.add(SpinPrize.pick(random));
       }
       expect(seen.length, SpinPrize.wheel.length);
+    });
+  });
+
+  group('shop extras', () {
+    test('pop effects and frames are bought once, then used', () {
+      final p = Progress.memory()..grantCoinsForScreenshots(2000);
+      expect(p.buyPop(PopFx.hearts), isTrue);
+      expect(p.popFx, PopFx.hearts);
+      expect(p.coins, 2000 - PopFx.hearts.price);
+      expect(p.buyPop(PopFx.hearts), isFalse, reason: 'already owned');
+      p.selectPop(null);
+      expect(p.popFx, isNull);
+      p.selectPop(PopFx.gems);
+      expect(p.popFx, isNull, reason: 'not owned');
+      expect(p.buyFrame(NameFrame.crown), isTrue);
+      expect(p.frame, NameFrame.crown);
+    });
+
+    test('they are saved', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await Progress.load();
+      p.earn(1000);
+      expect(p.buyFrame(NameFrame.gold), isTrue);
+      final again = await Progress.load();
+      expect(again.frame, NameFrame.gold);
+      expect(again.ownsFrame(NameFrame.gold), isTrue);
+    });
+  });
+
+  group('weekly points', () {
+    test('won levels add up this week and start again on Monday', () {
+      final p = Progress.memory();
+      final now = DateTime.now();
+      p.completeLevel(1, score: 300);
+      p.completeLevel(1, score: 200);
+      expect(p.weekPoints(now), 500, reason: 'replays count too');
+      expect(p.weekPoints(now.add(const Duration(days: 7))), 0);
     });
   });
 

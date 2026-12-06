@@ -51,7 +51,7 @@ class _ShopSheet extends StatelessWidget {
             color: Palette.card,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: Palette.edge, width: 1.2),
-            boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+            boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
           ),
           child: ListenableBuilder(
             listenable: progress,
@@ -63,7 +63,11 @@ class _ShopSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
                   decoration: const BoxDecoration(
                     // Warm orange, lit from above.
-                    gradient: LinearGradient(colors: [Color(0xFFFFA62B), Color(0xFFFF5C8A)]),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFFFB347), Color(0xFFFF8A1A)],
+                    ),
                     borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
                   ),
                   child: Row(

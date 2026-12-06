@@ -101,9 +101,6 @@ class PopGame extends FlameGame {
   /// The armed bomb is a bought one.
   bool get stockBombArmed => bombArmed && _stockBomb;
 
-  /// This round is today's daily challenge ([restart]).
-  bool daily = false;
-
   /// A power-up or undo was used this round (a win without is "clean").
   bool _usedHelp = false;
 
@@ -342,9 +339,7 @@ class PopGame extends FlameGame {
   /// first round on a new install is the tutorial (level 1 plays on the
   /// tutorial board then).
   ///
-  /// [daily] plays [level] as today's daily challenge: it pays the daily
-  /// reward instead of counting as that campaign level.
-  void restart({RulesConfig? config, bool? tutorial, LevelDef? level, bool daily = false}) {
+  void restart({RulesConfig? config, bool? tutorial, LevelDef? level}) {
     if (config != null) {
       _config = config;
       _relayout(force: true);
@@ -353,7 +348,6 @@ class PopGame extends FlameGame {
     effects.clear();
     final missionsChanged = (this.level == null) != (level == null);
     this.level = level;
-    this.daily = daily && level != null;
     // A level has a mission bar under the header; Classic doesn't.
     if (missionsChanged) _relayout();
     final firstTime = !settings.tutorialDone;
@@ -726,7 +720,10 @@ class PopGame extends FlameGame {
         columns: _config.columns, rows: _config.rows, offset: area.topLeft, missions: level != null, tools: true);
     final radius = next.ballRadius;
     if (_programLoaded && (force || sprites == null || (sprites!.radius - radius).abs() > 0.5)) {
-      sprites?.dispose();
+      // Widgets may still paint the old images until they rebuild with the
+      // new ones, so they are freed a little later.
+      final old = sprites;
+      if (old != null) Future.delayed(const Duration(seconds: 2), old.dispose);
       final ratio = DevOptions.pixelRatio;
       sprites = OrbSprites.bake(radius, ratio, _orbProgram, shape: Palette.shape, finish: Palette.finish);
       // New sprites: let the HUD redraw its ball icons with them.
@@ -819,9 +816,7 @@ class PopGame extends FlameGame {
     final tracker = _tracker;
     if (level == null || tracker == null) return;
     final stars = Campaign.starsFor(level.number, rules.moves);
-    final clear = daily
-        ? progress.completeChallenge(DateTime.now(), score: tracker.score, stars: stars)
-        : progress.completeLevel(level.number, score: tracker.score, stars: stars, clean: !_usedHelp);
+    final clear = progress.completeLevel(level.number, score: tracker.score, stars: stars, clean: !_usedHelp);
     if (clear == null) return;
     _roundAchievements.addAll(clear.achievements);
     sfx.levelUp();
@@ -975,7 +970,7 @@ class PopGame extends FlameGame {
           ..star(at, size: 0.3, color: Color.lerp(color, const Color(0xFFFFFFFF), 0.4)!, life: 0.4)
           ..sparkles(at, count: 2, spread: 0.45, color: color);
         // Shaped pieces burst into their own little shapes too.
-        final glyph = popGlyph(Palette.shape);
+        final glyph = progress.popFx?.glyph ?? popGlyph(Palette.shape);
         if (glyph != null) effects.bits(at, color, glyph, count: (2 + 0.8 * intensity).round(), power: intensity);
       }
       final center = sum / n.toDouble();
@@ -1100,7 +1095,6 @@ class PopGame extends FlameGame {
       feverDrops: _feverDrops,
       freeRainbow: freeRainbow,
       freeLightning: freeLightning,
-      daily: daily,
     );
   }
 

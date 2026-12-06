@@ -50,15 +50,15 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 
 ★ 1,000 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 ★ Boss levels with three goals at once, and easier breather levels in between
-★ Earn up to 3 stars on every level, and travel through ten colourful worlds
-★ Daily gift and a new daily challenge every day
+★ Earn up to 3 stars on every level on a map that winds up to the sky
+★ Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 ★ Fever mode: chain reactions fill it up, then every pop scores double
 ★ Earn rainbow and lightning balls with big moves
-★ Lucky spin every 5 levels
-★ Winter event with snow in December
+★ A free lucky spin every week, and a daily gift
+★ Winter look all December: snow on everything, festive colours and snowflake pops
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
 ★ A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
-★ Unlock 3D shapes with the coins you earn: kitties, bunnies, donuts, planets, gems, strawberries…
+★ Spend your coins on pop effects, picture frames and 3D shapes: kitties, bunnies, donuts, planets, gems, strawberries…
 ★ Every shape brings its own colours and sky, and pops into its own little hearts, paw prints, sprinkles or stars
 ★ Undo button: take back a move, the first one each round is free
 ★ Gift boxes and special rewards as you go
@@ -99,11 +99,11 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 
 - 1,000 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 - Boss levels with three goals at once, and easier breather levels in between
-- Earn up to 3 stars on every level, and travel through ten colourful worlds
-- Daily gift and a new daily challenge every day
+- Earn up to 3 stars on every level on a map that winds up to the sky
+- Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 - Fever mode: chain reactions fill it up, then every pop scores double
 - Earn rainbow and lightning balls with big moves
-- Lucky spin every 5 levels
+- A free lucky spin every week, and a daily gift
 - Winter event with snow in December
 - Pop balls to charge your bomb, then blast your way out of a tight spot
 - A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
@@ -119,16 +119,18 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Big, juicy chain reactions with sound and vibration
 - Relaxing background music (turn it off any time)
 - Bigger and sharper on tablets and iPad
-- Plays offline, no account needed, no ads, no data collected
+- No ads, no account or email needed: just a made-up player name
 ```
 
 ### What's New in 1.5.0 (Google Play release notes, App Store What's New after launch)
 ```
-- Stars! Earn up to 3 on every level, and travel through ten colourful worlds
-- Daily gift with a 7-day streak, and a new daily challenge every day
+- Leaderboards! Pick a player name and compete with everyone. The top 10 win coins every week
+- Stars! Earn up to 3 on every level, on a new map that climbs up the screen
+- Daily gift with a 7-day streak, and a free lucky spin every week
+- New in the shop: pop effects and frames for your picture
 - Fever mode: chains fill it, then every pop scores double
 - Big moves earn rainbow and lightning balls
-- Lucky spin every 5 levels
+- A free lucky spin every week, and a daily gift
 - Winter event: snow and snowflake pops all December
 - 11 new awards to collect
 ```

@@ -10,6 +10,7 @@ import '../dev/shot_driver.dart';
 import '../game/dev_options.dart';
 import '../game/hud_state.dart';
 import '../game/pop_game.dart';
+import '../online/online.dart';
 import '../progress/progress.dart';
 import '../services/haptics.dart';
 import '../services/settings.dart';
@@ -22,14 +23,15 @@ import 'hint_bubble.dart';
 import 'home_screen.dart';
 import 'hud_bar.dart';
 import 'level_result_panel.dart';
+import 'leaderboard_screen.dart';
 import 'level_select_screen.dart';
-import 'lucky_spin.dart';
 import 'pause_menu.dart';
 import 'power_bar.dart';
 import 'shop_sheet.dart';
 import 'style_screen.dart';
+import 'welcome_screen.dart';
 
-enum _Mode { home, levels, achievements, style, playing, paused }
+enum _Mode { welcome, home, levels, achievements, style, ranks, playing, paused }
 
 /// The app's single screen. The game canvas fills it (background, board,
 /// effects); the HUD, menus and hints are laid out on top. An invisible
@@ -39,12 +41,14 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.settings,
     required this.progress,
+    required this.online,
     required this.sfx,
     required this.haptics,
   });
 
   final Settings settings;
   final Progress progress;
+  final Online online;
   final Sfx sfx;
   final Haptics haptics;
 
@@ -60,9 +64,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     haptics: widget.haptics,
   );
   final _stackKey = GlobalKey();
-  _Mode _mode = DevOptions.demo.isNotEmpty || DevOptions.isBench || DevOptions.startPlaying || DevOptions.startLevel > 0
+  late _Mode _mode = DevOptions.demo.isNotEmpty || DevOptions.isBench || DevOptions.startPlaying || DevOptions.startLevel > 0
       ? _Mode.playing
-      : _Mode.home;
+      : widget.online.hasName
+          ? _Mode.home
+          : _Mode.welcome;
 
   /// A level whose goal card should open when the level map appears.
   int? _openLevel;
@@ -106,15 +112,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   /// Starts a round: Endless, or the campaign [level].
-  void _play({bool? tutorial, LevelDef? level, bool daily = false}) {
+  void _play({bool? tutorial, LevelDef? level}) {
     _tap();
-    game.restart(tutorial: tutorial, level: level, daily: daily);
+    game.restart(tutorial: tutorial, level: level);
     game.resumeEngine();
     setState(() => _mode = _Mode.playing);
   }
-
-  /// Today's daily challenge.
-  void _playDaily() => _play(tutorial: false, level: widget.progress.challengeFor(DateTime.now()), daily: true);
 
   void _deny() {
     widget.sfx.deny();
@@ -163,9 +166,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _resume();
       case _Mode.levels:
         if (!(_levelsKey.currentState?.closeIntro() ?? false)) _show(_Mode.home);
-      case _Mode.achievements || _Mode.style:
+      case _Mode.achievements || _Mode.style || _Mode.ranks:
         _show(_Mode.home);
-      case _Mode.home:
+      case _Mode.home || _Mode.welcome:
         break;
     }
   }
@@ -173,7 +176,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _mode == _Mode.home,
+      canPop: _mode == _Mode.home || _mode == _Mode.welcome,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
@@ -220,20 +223,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 return LevelResultPanel(
                   hud: hud,
                   onNext: () => _show(_Mode.levels, openLevel: level + 1),
-                  onReplay: hud.daily
-                      ? _playDaily
-                      : () => _play(tutorial: false, level: Campaign.level(level)),
-                  onSpin: hud.levelClear?.spin ?? false
-                      ? () => showLuckySpin(
-                            context,
-                            progress: widget.progress,
-                            level: level,
-                            onWin: () {
-                              widget.sfx.newBest();
-                              widget.haptics.big();
-                            },
-                          )
-                      : null,
+                  onReplay: () => _play(tutorial: false, level: Campaign.level(level)),
                   // "LEVEL n" opens that level's goal card, with the map behind it.
                   onLevels: () => _show(
                     _Mode.levels,
@@ -260,9 +250,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             PauseMenu(
               settings: widget.settings,
               onResume: _resume,
-              onRestart: () => game.daily
-                  ? _playDaily()
-                  : _play(tutorial: false, level: game.level == null ? null : Campaign.level(game.level!.number)),
+              onRestart: () => _play(tutorial: false, level: game.level == null ? null : Campaign.level(game.level!.number)),
               onHowToPlay: () => _play(tutorial: true),
               onHome: _home,
             ),
@@ -282,12 +270,39 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ),
                   onMap: () => _show(_Mode.levels),
                   onClassic: () => _play(),
-                  onDaily: _playDaily,
+                  online: widget.online,
                   onAchievements: () => _show(_Mode.achievements),
+                  onRanks: () => _show(_Mode.ranks),
+                  onSpinWin: () {
+                    widget.sfx.newBest();
+                    widget.haptics.big();
+                  },
                   onStyle: () => _show(_Mode.style),
                   onHowToPlay: () => _play(tutorial: true),
                   onTap: _tap,
                 ),
+              ),
+            ),
+          if (_mode == _Mode.welcome)
+            Positioned.fill(
+              child: WelcomeScreen(
+                online: widget.online,
+                progress: widget.progress,
+                onTap: _tap,
+                onDone: () {
+                  widget.sfx.newBest();
+                  widget.haptics.big();
+                  setState(() => _mode = _Mode.home);
+                },
+              ),
+            ),
+          if (_mode == _Mode.ranks)
+            Positioned.fill(
+              child: LeaderboardScreen(
+                online: widget.online,
+                progress: widget.progress,
+                onBack: () => _show(_Mode.home),
+                onTap: _tap,
               ),
             ),
           if (_mode == _Mode.levels || _mode == _Mode.achievements || _mode == _Mode.style)
@@ -299,6 +314,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       key: _levelsKey,
                       progress: widget.progress,
                       openLevel: _openLevel,
+                      avatar: widget.online.avatar,
                       onBack: () => _show(_Mode.home),
                       onPlay: (level) => _play(level: level),
                       onAwards: () => _show(_Mode.achievements),

@@ -41,25 +41,23 @@ class StarRow extends StatelessWidget {
   }
 }
 
-/// The lucky wheel: eight prizes, a pointer at the top. Spinning lands on
-/// one (chosen and given by [Progress.spin]) and shows what was won.
+/// The weekly lucky wheel: eight prizes, a pointer at the top. Spinning
+/// lands on one (chosen and given by [Progress.spin]) and shows what was won.
 Future<void> showLuckySpin(
   BuildContext context, {
   required Progress progress,
-  required int level,
   VoidCallback? onWin,
 }) =>
     showDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       barrierColor: Palette.scrim.withValues(alpha: 0.5),
-      builder: (context) => _LuckySpin(progress: progress, level: level, onWin: onWin),
+      builder: (context) => _LuckySpin(progress: progress, onWin: onWin),
     );
 
 class _LuckySpin extends StatefulWidget {
-  const _LuckySpin({required this.progress, required this.level, this.onWin});
+  const _LuckySpin({required this.progress, this.onWin});
   final Progress progress;
-  final int level;
   final VoidCallback? onWin;
 
   @override
@@ -80,7 +78,7 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
     Color(0xFFB04CFF),
     Color(0xFFFF8A1A),
     Color(0xFF2EC9A0),
-    Color(0xFF7B5CFF),
+    Color(0xFF2A7DE1),
   ];
 
   @override
@@ -91,7 +89,7 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
 
   Future<void> _spin() async {
     if (_spinning) return;
-    final result = widget.progress.spin(widget.level, math.Random());
+    final result = widget.progress.spin(DateTime.now(), math.Random());
     if (result == null) {
       Navigator.pop(context);
       return;
@@ -109,6 +107,8 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
     setState(() => _won = given);
   }
 
+  static String _days(int n) => n == 1 ? '1 day' : '$n days';
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -120,12 +120,13 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
         decoration: BoxDecoration(
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
-          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('LUCKY SPIN', style: PopType.panelTitle),
+            Text('One free spin every week', style: PopType.of(13, 800, color: Palette.inkSoft)),
             const SizedBox(height: 12),
             SizedBox.square(
               dimension: 260,
@@ -160,7 +161,12 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
               ),
             ),
             const SizedBox(height: 14),
-            if (_won case final won?) ...[
+            if (!_spinning && !widget.progress.canSpin(DateTime.now())) ...[
+              Text('Come back in ${_days(widget.progress.daysToNextSpin(DateTime.now()))}!',
+                  textAlign: TextAlign.center, style: PopType.of(20, 1000, color: Palette.accent)),
+              const SizedBox(height: 14),
+              SoftButton(label: 'OK', onPressed: () => Navigator.pop(context)),
+            ] else if (_won case final won?) ...[
               Text('You won', style: PopType.of(14, 900, color: Palette.inkSoft)),
               Text(won, textAlign: TextAlign.center, style: PopType.of(24, 1000, color: Palette.accent)),
               const SizedBox(height: 14),

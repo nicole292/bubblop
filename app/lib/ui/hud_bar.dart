@@ -70,7 +70,7 @@ class HudBar extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            hud.daily ? 'DAILY' : 'LEVEL ${hud.levelNumber}',
+                            'LEVEL ${hud.levelNumber}',
                             style: PopType.of(
                               13,
                               1000,

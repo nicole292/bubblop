@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../game/hud_state.dart';
 import '../game/palette.dart';
 import 'buttons.dart';
-import 'level_result_panel.dart';
 import 'type.dart';
 import 'undo_button.dart';
 
@@ -49,7 +48,7 @@ class GameOverPanel extends StatelessWidget {
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Palette.edge, width: 1.2),
-          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -78,29 +77,6 @@ class GameOverPanel extends StatelessWidget {
               )
             else
               Text('Best ${hud.best}', style: PopType.of(15, 800, color: Palette.inkSoft)),
-            const SizedBox(height: 6),
-            hud.newBestLevel
-                ? Text('New best level!', style: PopType.of(15, 900, color: Palette.gold))
-                : Text('Best level ${hud.bestLevel}', style: PopType.of(15, 800, color: Palette.inkSoft)),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(18)),
-              child: Row(
-                children: [
-                  Expanded(child: _Stat(label: 'LEVEL', value: '${hud.level}')),
-                  Container(width: 1.5, height: 30, color: Palette.laneAlt),
-                  Expanded(
-                      child: _Stat(label: 'BEST CHAIN', value: hud.longestChain > 1 ? '×${hud.longestChain}' : '—')),
-                  Container(width: 1.5, height: 30, color: Palette.laneAlt),
-                  Expanded(child: _Stat(label: 'MOVES', value: '${hud.moves}')),
-                ],
-              ),
-            ),
-            if (hud.achievements.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              AchievementChips(achievements: hud.achievements),
-            ],
             const SizedBox(height: 22),
             if (undoCost case final cost? when onUndo != null) ...[
               UndoPill(cost: cost, onPressed: onUndo!),
@@ -114,19 +90,4 @@ class GameOverPanel extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          Text(label, style: PopType.label),
-          const SizedBox(height: 4),
-          Text(value, style: PopType.of(20, 900, numbers: true)),
-        ],
-      );
 }
