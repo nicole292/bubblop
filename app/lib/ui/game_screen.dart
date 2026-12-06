@@ -23,6 +23,7 @@ import 'home_screen.dart';
 import 'hud_bar.dart';
 import 'level_result_panel.dart';
 import 'level_select_screen.dart';
+import 'lucky_spin.dart';
 import 'pause_menu.dart';
 import 'power_bar.dart';
 import 'shop_sheet.dart';
@@ -105,12 +106,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   /// Starts a round: Endless, or the campaign [level].
-  void _play({bool? tutorial, LevelDef? level}) {
+  void _play({bool? tutorial, LevelDef? level, bool daily = false}) {
     _tap();
-    game.restart(tutorial: tutorial, level: level);
+    game.restart(tutorial: tutorial, level: level, daily: daily);
     game.resumeEngine();
     setState(() => _mode = _Mode.playing);
   }
+
+  /// Today's daily challenge.
+  void _playDaily() => _play(tutorial: false, level: widget.progress.challengeFor(DateTime.now()), daily: true);
 
   void _deny() {
     widget.sfx.deny();
@@ -216,7 +220,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 return LevelResultPanel(
                   hud: hud,
                   onNext: () => _show(_Mode.levels, openLevel: level + 1),
-                  onReplay: () => _play(tutorial: false, level: Campaign.level(level)),
+                  onReplay: hud.daily
+                      ? _playDaily
+                      : () => _play(tutorial: false, level: Campaign.level(level)),
+                  onSpin: hud.levelClear?.spin ?? false
+                      ? () => showLuckySpin(
+                            context,
+                            progress: widget.progress,
+                            level: level,
+                            onWin: () {
+                              widget.sfx.newBest();
+                              widget.haptics.big();
+                            },
+                          )
+                      : null,
                   // "LEVEL n" opens that level's goal card, with the map behind it.
                   onLevels: () => _show(
                     _Mode.levels,
@@ -243,7 +260,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             PauseMenu(
               settings: widget.settings,
               onResume: _resume,
-              onRestart: () => _play(tutorial: false, level: game.level == null ? null : Campaign.level(game.level!.number)),
+              onRestart: () => game.daily
+                  ? _playDaily()
+                  : _play(tutorial: false, level: game.level == null ? null : Campaign.level(game.level!.number)),
               onHowToPlay: () => _play(tutorial: true),
               onHome: _home,
             ),
@@ -263,6 +282,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ),
                   onMap: () => _show(_Mode.levels),
                   onClassic: () => _play(),
+                  onDaily: _playDaily,
                   onAchievements: () => _show(_Mode.achievements),
                   onStyle: () => _show(_Mode.style),
                   onHowToPlay: () => _play(tutorial: true),
@@ -379,6 +399,9 @@ class _BoardSlot extends StatelessWidget {
                       armedBomb: game.stockBombArmed,
                       undoCost: game.canUndo ? game.undoCost : null,
                       onUndo: game.undo,
+                      freeRainbow: hud.freeRainbow,
+                      freeLightning: hud.freeLightning,
+                      onSpecial: ({required bool lightning}) => game.useSpecial(lightning: lightning),
                       onUse: game.usePowerUp,
                       onShop: (item) {
                         game.sfx.tap();

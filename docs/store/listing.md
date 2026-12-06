@@ -50,6 +50,12 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 
 ★ 560 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 ★ Boss levels with three goals at once, and easier breather levels in between
+★ Earn up to 3 stars on every level, and travel through ten colourful worlds
+★ Daily gift and a new daily challenge every day
+★ Fever mode: chain reactions fill it up, then every pop scores double
+★ Earn rainbow and lightning balls with big moves
+★ Lucky spin every 5 levels
+★ Winter event with snow in December
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
 ★ A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 ★ Unlock 3D shapes with the coins you earn: kitties, bunnies, donuts, planets, gems, strawberries…
@@ -93,6 +99,12 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 
 - 560 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 - Boss levels with three goals at once, and easier breather levels in between
+- Earn up to 3 stars on every level, and travel through ten colourful worlds
+- Daily gift and a new daily challenge every day
+- Fever mode: chain reactions fill it up, then every pop scores double
+- Earn rainbow and lightning balls with big moves
+- Lucky spin every 5 levels
+- Winter event with snow in December
 - Pop balls to charge your bomb, then blast your way out of a tight spot
 - A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 - Unlock 3D shapes with the coins you earn: kitties, bunnies, donuts, planets, gems, strawberries and more
@@ -108,6 +120,17 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Relaxing background music (turn it off any time)
 - Bigger and sharper on tablets and iPad
 - Plays offline, no account needed, no ads, no data collected
+```
+
+### What's New in 1.5.0 (Google Play release notes, App Store What's New after launch)
+```
+- Stars! Earn up to 3 on every level, and travel through ten colourful worlds
+- Daily gift with a 7-day streak, and a new daily challenge every day
+- Fever mode: chains fill it, then every pop scores double
+- Big moves earn rainbow and lightning balls
+- Lucky spin every 5 levels
+- Winter event: snow and snowflake pops all December
+- 11 new awards to collect
 ```
 
 ### What's New in This Version (1.4.0) [4000]

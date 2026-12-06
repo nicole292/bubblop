@@ -10,6 +10,7 @@ import 'buttons.dart';
 import 'gift_box.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
+import 'lucky_spin.dart';
 import 'type.dart';
 import 'undo_button.dart';
 
@@ -26,7 +27,11 @@ class LevelResultPanel extends StatelessWidget {
     required this.onGiftOpen,
     this.undoCost,
     this.onUndo,
+    this.onSpin,
   });
+
+  /// Opens the lucky wheel, when this clear earned a spin.
+  final Future<void> Function()? onSpin;
 
   /// What taking back the losing move costs (0 = free), or null when it
   /// can't be undone.
@@ -83,13 +88,17 @@ class LevelResultPanel extends StatelessWidget {
           _CoinBadge(coins: clear.coins),
           const SizedBox(height: 12),
         ],
-        Text('LEVEL ${clear.level}', style: PopType.panelTitle),
+        Text(clear.daily ? 'DAILY CHALLENGE' : 'LEVEL ${clear.level}', style: PopType.panelTitle),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text('Complete!', style: PopType.of(34, 1000, color: Palette.success)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
+        StarRow(stars: clear.stars),
+        if (clear.stars > clear.starsBefore && clear.starsBefore > 0)
+          Text('New star record!', style: PopType.of(13, 900, color: Palette.gold)),
+        const SizedBox(height: 10),
         for (final g in hud.goals) ...[
           _GoalResult(view: g),
           const SizedBox(height: 6),
@@ -112,13 +121,18 @@ class LevelResultPanel extends StatelessWidget {
             ),
           ],
         ] else
-          Text('Rewards already collected', style: PopType.of(13, 800, color: Palette.inkSoft)),
+          Text(clear.daily ? "Today's reward already collected" : 'Rewards already collected',
+              style: PopType.of(13, 800, color: Palette.inkSoft)),
+        if (clear.spin && onSpin != null) ...[
+          const SizedBox(height: 10),
+          _SpinButton(onSpin: onSpin!),
+        ],
         if (hud.achievements.isNotEmpty) ...[
           const SizedBox(height: 12),
           AchievementChips(achievements: hud.achievements),
         ],
         const SizedBox(height: 18),
-        if (!last) ...[
+        if (!last && !clear.daily) ...[
           BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
           const SizedBox(height: 10),
         ],
@@ -323,6 +337,52 @@ class _Points extends StatelessWidget {
         Text(note == null ? 'POINTS' : 'POINTS  ·  ${note!.toUpperCase()}',
             style: PopType.of(12, 900, color: Palette.inkSoft, spacing: 1.5)),
       ],
+    );
+  }
+}
+
+/// "Lucky spin!": opens the wheel once, then says it's been spun.
+class _SpinButton extends StatefulWidget {
+  const _SpinButton({required this.onSpin});
+  final Future<void> Function() onSpin;
+
+  @override
+  State<_SpinButton> createState() => _SpinButtonState();
+}
+
+class _SpinButtonState extends State<_SpinButton> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return Text('Prize collected!', style: PopType.of(14, 900, color: Palette.success));
+    return GestureDetector(
+      onTap: () async {
+        await widget.onSpin();
+        if (mounted) setState(() => _done = true);
+      },
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.9, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.elasticOut,
+        builder: (context, s, child) => Transform.scale(scale: s, child: child),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF7B5CFF), Color(0xFFFF5C8A)]),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [BoxShadow(color: Color(0x557B5CFF), blurRadius: 10, offset: Offset(0, 4))],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.casino_rounded, color: Colors.white, size: 22),
+              const SizedBox(width: 8),
+              Text('Lucky spin!', style: PopType.of(17, 1000, color: Colors.white)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

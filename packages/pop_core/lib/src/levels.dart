@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'events.dart';
 import 'generated_levels.dart';
+import 'level_stars.dart';
 import 'game.dart';
 import 'rules_config.dart';
 
@@ -369,6 +370,14 @@ abstract final class Campaign {
   ];
 
   static int get count => levels.length;
+
+  /// Stars for winning [level] in [drops] drops: 3 when quick, 2 when about
+  /// as quick as usual, otherwise 1 (lib/src/level_stars.dart).
+  static int starsFor(int level, int drops) {
+    if (level < 1 || level > levelStarDrops.length) return 1;
+    final (three, two) = levelStarDrops[level - 1];
+    return drops <= three ? 3 : drops <= two ? 2 : 1;
+  }
 
   static LevelDef level(int number) => levels[number - 1];
 }

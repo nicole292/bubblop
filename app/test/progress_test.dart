@@ -111,8 +111,10 @@ void main() {
         final r = LevelRewards.forLevel(level);
         expected += r.coins + (r.contents?.coins ?? 0);
       }
+      // Finishing every level reaches every level and star award (each win
+      // is at least 1 star); the other counts stay at zero.
       for (final a in Achievements.all) {
-        if (a.target != null) expected += a.coins;
+        if (a.metric == Metric.levels || a.metric == Metric.stars) expected += a.coins;
       }
       expect(p.coins, expected);
     });

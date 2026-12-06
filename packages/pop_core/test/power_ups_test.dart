@@ -43,5 +43,28 @@ void main() {
       expect(limited.dropsLeft, 15);
       expect(Game(seed: 5).addDrops(5), isFalse);
     });
+
+    test('lightning pops the balls in the bottom row', () {
+      final game = Game(seed: 3, board: Board.parse('''
+        G.....
+        RBr#GY
+      '''), scriptedQueue: const [0, 1, 2]);
+      final result = game.lightning();
+      expect(result.accepted, isTrue);
+      final first = result.events.whereType<ChainStep>().first;
+      expect(first.orbsPopped, 4, reason: 'R, B, G, Y; the shell and stone stay');
+      expect(game.moves, 0);
+    });
+
+    test('a points multiplier doubles what a move scores', () {
+      Game make() => Game(seed: 3, board: Board.parse('''
+        RRR...
+      '''), scriptedQueue: const [0, 1, 2]);
+      final normal = make()..drop(3);
+      final doubled = make()..pointsMultiplier = 2;
+      doubled.drop(3);
+      expect(normal.score, greaterThan(0));
+      expect(doubled.score, normal.score * 2);
+    });
   });
 }

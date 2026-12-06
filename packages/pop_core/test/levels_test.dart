@@ -241,4 +241,12 @@ void main() {
     });
   });
 
+  test('every level has star thresholds, and its winning line earns at least 1 star', () {
+    for (final level in Campaign.levels) {
+      final moves = (levelSolutions[level.number] ?? generatedSolutions[level.number])!.length;
+      expect(Campaign.starsFor(level.number, moves), greaterThanOrEqualTo(1));
+      expect(Campaign.starsFor(level.number, 1), 3, reason: 'level ${level.number}: a very quick win is 3 stars');
+      expect(Campaign.starsFor(level.number, 100000), 1);
+    }
+  });
 }

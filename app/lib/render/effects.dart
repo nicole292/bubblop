@@ -9,7 +9,7 @@ enum _Kind { confetti, star, ring, puff, flash, label, bit }
 /// The little pieces a shaped piece bursts into (see [Effects.bits]), so
 /// every shape pops in its own way: hearts into hearts, treats into
 /// sprinkles, animals into paw prints.
-enum BitGlyph { heart, star, petal, paw, sprinkle, diamond, leaf, cube }
+enum BitGlyph { heart, star, petal, paw, sprinkle, diamond, leaf, cube, snowflake }
 
 class _Fx {
   _Kind kind = _Kind.confetti;
@@ -125,6 +125,7 @@ class Effects {
         ..color = switch (glyph) {
           BitGlyph.sprinkle => candy[_random.nextInt(candy.length)],
           BitGlyph.leaf => i.isEven ? const Color(0xFF5BC236) : const Color(0xFF8BE05E),
+          BitGlyph.snowflake => i.isEven ? const Color(0xFFFFFFFF) : const Color(0xFFCFE8FF),
           BitGlyph.star when i.isOdd => const Color(0xFFFFD84D),
           _ => i.isEven ? color : light,
         };
@@ -174,6 +175,33 @@ class Effects {
       ..quadraticBezierTo(-0.7, -0.9, 0.95, -0.75)
       ..quadraticBezierTo(0.7, 0.85, -0.9, 0.6)
       ..close(),
+    BitGlyph.snowflake: () {
+      // Six arms, each a thin bar with a small V near its tip.
+      final p = Path();
+      for (var i = 0; i < 6; i++) {
+        final a = i * math.pi / 3;
+        final d = Offset(math.cos(a), math.sin(a));
+        final n = Offset(-d.dy, d.dx) * 0.12;
+        p
+          ..moveTo(n.dx, n.dy)
+          ..lineTo(d.dx + n.dx, d.dy + n.dy)
+          ..lineTo(d.dx - n.dx, d.dy - n.dy)
+          ..lineTo(-n.dx, -n.dy)
+          ..close();
+        final m = d * 0.62;
+        for (final s in [-1.0, 1.0]) {
+          final b = Offset(math.cos(a + s * 0.7), math.sin(a + s * 0.7)) * 0.32;
+          final bn = Offset(-b.dy, b.dx) / b.distance * 0.09;
+          p
+            ..moveTo(m.dx + bn.dx, m.dy + bn.dy)
+            ..lineTo(m.dx + b.dx + bn.dx, m.dy + b.dy + bn.dy)
+            ..lineTo(m.dx + b.dx - bn.dx, m.dy + b.dy - bn.dy)
+            ..lineTo(m.dx - bn.dx, m.dy - bn.dy)
+            ..close();
+        }
+      }
+      return p;
+    }(),
     BitGlyph.cube: Path()
       ..addRRect(RRect.fromRectAndRadius(
           Rect.fromCenter(center: Offset.zero, width: 1.4, height: 1.4), const Radius.circular(0.4))),

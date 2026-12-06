@@ -68,6 +68,7 @@ class BoardComponent extends Component {
         _imagePaint,
       );
       _paintPulse(canvas, layout);
+      _paintFever(canvas, layout);
       _paintDanger(canvas, layout, board);
     }
 
@@ -179,6 +180,24 @@ class BoardComponent extends Component {
       if ((orb.row.round() - row).abs() <= 1) return Mood.scared;
     }
     return Mood.idle;
+  }
+
+  /// During Fever the card's edge glows orange and flickers like a flame.
+  void _paintFever(Canvas canvas, BoardLayout layout) {
+    if (!game.inFever) return;
+    final card = _cardRRect(layout);
+    final t = game.time;
+    final glow = 0.55 + 0.25 * math.sin(t * 9) + 0.2 * math.sin(t * 23);
+    _stroke
+      ..strokeWidth = layout.cell * 0.16
+      ..color = const Color(0xFFFF6A1A).withValues(alpha: 0.35 * glow)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, layout.cell * 0.18);
+    canvas.drawRRect(card, _stroke);
+    _stroke
+      ..maskFilter = null
+      ..strokeWidth = layout.cell * 0.05
+      ..color = const Color(0xFFFFA62B).withValues(alpha: 0.85 * glow);
+    canvas.drawRRect(card.deflate(layout.cell * 0.03), _stroke);
   }
 
   /// The board's border lights up in the colour of a pop, stronger in chains.

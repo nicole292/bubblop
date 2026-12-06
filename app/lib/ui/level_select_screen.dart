@@ -126,12 +126,17 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
                               'Levels',
                               style: PopType.of(26, 1000, color: Colors.white),
                             ),
-                            Text(
-                              '${progress.completedCount} of ${Campaign.count} complete',
-                              style: PopType.of(
-                                13,
-                                800,
-                                color: const Color(0xD9FFFFFF),
+                            // One line that shrinks to fit, stars included.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${progress.completedCount} of ${Campaign.count} complete  ·  ★ ${progress.totalStars}',
+                                maxLines: 1,
+                                style: PopType.of(
+                                  13,
+                                  800,
+                                  color: const Color(0xD9FFFFFF),
+                                ),
                               ),
                             ),
                           ],
@@ -205,15 +210,33 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-        decoration: glass(28),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+        decoration: glass(28).copyWith(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              _worlds[chapter % _worlds.length].$2.withValues(alpha: 0.45),
+              _worlds[chapter % _worlds.length].$2.withValues(alpha: 0.15),
+            ],
+          ),
+        ),
         child: Column(
           children: [
             Row(
               children: [
-                Text(
-                  'Levels $first–$last',
-                  style: PopType.of(15, 900, color: Colors.white),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _worlds[chapter % _worlds.length].$1,
+                      style: PopType.of(17, 1000, color: Colors.white),
+                    ),
+                    Text(
+                      'Levels $first–$last',
+                      style: PopType.of(12, 900, color: const Color(0xD9FFFFFF)),
+                    ),
+                  ],
                 ),
                 const Spacer(),
                 Text(
@@ -230,7 +253,8 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
             const SizedBox(height: 12),
             Wrap(
               spacing: _gap,
-              runSpacing: _gap,
+              // Room for the stars under each level.
+              runSpacing: _gap + 10,
               alignment: WrapAlignment.center,
               children: [
                 for (var level = first; level <= last; level++)
@@ -389,15 +413,13 @@ class _LevelNode extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: face),
+              // Stars earned, along the bottom edge.
               if (completed)
                 Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: _Badge(
-                    size: size * 0.36,
-                    color: Palette.success,
-                    icon: Icons.check_rounded,
-                  ),
+                  left: 0,
+                  right: 0,
+                  bottom: -size * 0.14,
+                  child: _NodeStars(stars: progress.starsOn(level), size: size * 0.28),
                 ),
               if (gift != GiftKind.none)
                 Positioned(
@@ -927,6 +949,43 @@ class _RewardRow extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Every ten levels is a world of its own, with its own colour on the map.
+const _worlds = [
+  ('Sunny Meadow', Color(0xFF7ED957)),
+  ('Candy Land', Color(0xFFFF7FB8)),
+  ('Coral Reef', Color(0xFF3FC9E8)),
+  ('Jungle', Color(0xFF3FAF5A)),
+  ('Frosty Peaks', Color(0xFF8EC9FF)),
+  ('Desert Dunes', Color(0xFFF5B754)),
+  ('Starry Sky', Color(0xFF7B6CFF)),
+  ('Volcano', Color(0xFFFF6A3D)),
+  ('Crystal Caves', Color(0xFFB98BFF)),
+  ('Cloud Kingdom', Color(0xFFB3D4FF)),
+];
+
+/// Three small stars under a finished level: gold for the ones earned.
+class _NodeStars extends StatelessWidget {
+  const _NodeStars({required this.stars, required this.size});
+  final int stars;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Icon(
+            Icons.star_rounded,
+            size: i == 1 ? size * 1.2 : size,
+            color: i < stars ? Palette.gold : const Color(0xCCFFFFFF),
+            shadows: const [Shadow(color: Color(0x66000000), blurRadius: 3, offset: Offset(0, 1))],
+          ),
       ],
     );
   }

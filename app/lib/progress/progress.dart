@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'achievements.dart';
 import 'cosmetics.dart';
+import 'daily.dart';
 import 'power_ups.dart';
 import 'rewards.dart';
 
@@ -22,9 +23,23 @@ class LevelClear {
     this.giftContents,
     this.duplicateCosmetic = false,
     this.achievements = const [],
+    this.stars = 1,
+    this.starsBefore = 0,
+    this.spin = false,
+    this.daily = false,
   });
 
   final int level;
+
+  /// Stars for this win (1–3), and the level's best before it (0 if new).
+  final int stars;
+  final int starsBefore;
+
+  /// This clear earned a lucky spin (first clear of every 5th level).
+  final bool spin;
+
+  /// The daily challenge, not a campaign level.
+  final bool daily;
 
   /// Only the first clear pays out; replays just update the best score.
   final bool firstTime;
@@ -77,6 +92,22 @@ class Progress extends ChangeNotifier {
       if (id != null) _achievements.add(id);
     }
     _owned.addAll(prefs.getStringList(_ownedKey) ?? const []);
+    for (final entry in prefs.getStringList(_starsKey) ?? const <String>[]) {
+      final [level, stars] = entry.split(':');
+      final l = int.tryParse(level), n = int.tryParse(stars);
+      if (l != null && n != null) _stars[l] = n.clamp(1, 3);
+    }
+    for (final entry in prefs.getStringList(_statsKey) ?? const <String>[]) {
+      final [name, count] = entry.split(':');
+      final m = Metric.values.where((m) => m.name == name).firstOrNull;
+      final n = int.tryParse(count);
+      if (m != null && n != null) _stats[m] = n;
+    }
+    _giftDay = prefs.getInt(_giftDayKey);
+    _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
+    _challengeDay = prefs.getInt(_challengeDayKey);
+    _challengeStreak = prefs.getInt(_challengeStreakKey) ?? 0;
+    _spun.addAll((prefs.getStringList(_spunKey) ?? const []).map(int.tryParse).whereType<int>());
     // A retired set gives back the coins it cost.
     var refunded = false;
     for (final (id, price) in Cosmetics.retired) {
@@ -100,6 +131,13 @@ class Progress extends ChangeNotifier {
   static const _coinsKey = 'progress.coins';
   static const _stockKey = 'progress.stock';
   static const _achievementsKey = 'progress.achievements';
+  static const _starsKey = 'progress.stars';
+  static const _statsKey = 'progress.stats';
+  static const _giftDayKey = 'daily.giftDay';
+  static const _giftStreakKey = 'daily.giftStreak';
+  static const _challengeDayKey = 'daily.challengeDay';
+  static const _challengeStreakKey = 'daily.challengeStreak';
+  static const _spunKey = 'progress.spun';
   static const _ownedKey = 'style.owned';
   static const _ballsKey = 'style.balls';
   static const _shapeKey = 'style.shape';
@@ -132,6 +170,13 @@ class Progress extends ChangeNotifier {
   int _coins = 0;
   final _stock = <PowerUp, int>{};
   final _achievements = <AchievementId>{};
+  final _stars = <int, int>{};
+  final _stats = <Metric, int>{};
+  int? _giftDay;
+  int _giftStreak = 0;
+  int? _challengeDay;
+  int _challengeStreak = 0;
+  final _spun = <int>{};
   final _owned = <String>{};
   Cosmetic _balls = Cosmetics.defaultBalls;
   Cosmetic _shape = Cosmetics.defaultShape;
@@ -161,11 +206,18 @@ class Progress extends ChangeNotifier {
   /// Records a won level. The first clear pays coins and its gift and
   /// unlocks the next level; replays only keep the best score. Ignored for
   /// levels that are not unlocked.
-  LevelClear? completeLevel(int level, {required int score}) {
+  ///
+  /// [stars] (1–3) keeps the level's best; [clean] (no power-ups or undo)
+  /// counts towards the "No help needed" award.
+  LevelClear? completeLevel(int level, {required int score, int stars = 1, bool clean = false}) {
     if (!isUnlocked(level) || level > Campaign.count) return null;
     final firstTime = !_rewarded.contains(level);
     final previousBest = _best[level];
     _best[level] = math.max(_best[level] ?? 0, score);
+    final starsBefore = _stars[level] ?? 0;
+    _stars[level] = math.max(starsBefore, stars.clamp(1, 3));
+    if (clean) _stats[Metric.cleanWins] = stat(Metric.cleanWins) + 1;
+    final spin = firstTime && level % 5 == 0 && !_spun.contains(level);
     var coins = 0;
     var gift = GiftKind.none;
     GiftContents? contents;
@@ -191,14 +243,8 @@ class Progress extends ChangeNotifier {
         }
       }
       _unlocked = math.max(_unlocked, math.min(level + 1, Campaign.count));
-      for (final a in Achievements.all) {
-        final target = a.target;
-        if (target != null && completedCount >= target) {
-          final unlocked = _unlockAchievement(a.id);
-          if (unlocked != null) achievements.add(unlocked);
-        }
-      }
     }
+    achievements.addAll(_checkAchievements());
     _save();
     notifyListeners();
     return LevelClear(
@@ -212,7 +258,157 @@ class Progress extends ChangeNotifier {
       giftContents: contents,
       duplicateCosmetic: duplicate,
       achievements: achievements,
+      stars: _stars[level]!,
+      starsBefore: starsBefore,
+      spin: spin,
     );
+  }
+
+  /// Stars earned on [level] (0 when not completed).
+  int starsOn(int level) => _stars[level] ?? 0;
+
+  /// All stars earned.
+  int get totalStars => _stars.values.fold(0, (a, b) => a + b);
+
+  // --- Lifetime counts ------------------------------------------------------
+
+  /// What [m] counts so far.
+  int stat(Metric m) => switch (m) {
+        Metric.levels => completedCount,
+        Metric.stars => totalStars,
+        _ => _stats[m] ?? 0,
+      };
+
+  /// Counts what one move did (balls popped, a ×3+ chain, Fever reached)
+  /// and returns any awards it unlocked.
+  List<Achievement> recordPlay({int popped = 0, bool bigChain = false, bool fever = false}) {
+    if (popped <= 0 && !bigChain && !fever) return const [];
+    if (popped > 0) _stats[Metric.popped] = stat(Metric.popped) + popped;
+    if (bigChain) _stats[Metric.bigChains] = stat(Metric.bigChains) + 1;
+    if (fever) _stats[Metric.fevers] = stat(Metric.fevers) + 1;
+    final unlocked = _checkAchievements();
+    _save();
+    if (unlocked.isNotEmpty) notifyListeners();
+    return unlocked;
+  }
+
+  /// Unlocks every counted award whose target is reached.
+  List<Achievement> _checkAchievements() {
+    final unlocked = <Achievement>[];
+    for (final a in Achievements.all) {
+      final target = a.target;
+      if (target == null || a.metric == Metric.event || stat(a.metric) < target) continue;
+      final got = _unlockAchievement(a.id);
+      if (got != null) unlocked.add(got);
+    }
+    return unlocked;
+  }
+
+  // --- Daily gift -------------------------------------------------------------
+
+  /// Today's gift, or null when it was already opened today. The streak
+  /// carries on when yesterday's was opened, otherwise it starts again.
+  DailyGift? pendingGift(DateTime now) {
+    final today = dayNumber(now);
+    if (_giftDay == today) return null;
+    final streak = _giftDay == today - 1 ? _giftStreak + 1 : 1;
+    return DailyGift.forStreak(streak);
+  }
+
+  /// The gift streak, as it stands (days in a row opened).
+  int get giftStreak => _giftStreak;
+
+  /// Opens today's gift: pays it and returns it with any awards, or null if
+  /// it was already opened.
+  (DailyGift, List<Achievement>)? claimGift(DateTime now) {
+    final gift = pendingGift(now);
+    if (gift == null) return null;
+    final today = dayNumber(now);
+    _giftStreak = _giftDay == today - 1 ? _giftStreak + 1 : 1;
+    _giftDay = today;
+    _coins += gift.coins;
+    final p = gift.powerUp;
+    if (p != null) _stock[p] = (stock(p) + 1).clamp(0, PowerUp.maxStock);
+    if (_giftStreak > stat(Metric.giftStreak)) _stats[Metric.giftStreak] = _giftStreak;
+    final unlocked = _checkAchievements();
+    _save();
+    notifyListeners();
+    return (gift, unlocked);
+  }
+
+  // --- Daily challenge --------------------------------------------------------
+
+  /// Today's challenge level.
+  LevelDef challengeFor(DateTime now) => DailyChallenge.forDay(dayNumber(now));
+
+  /// Today's challenge was already won.
+  bool challengeWon(DateTime now) => _challengeDay == dayNumber(now);
+
+  /// Daily challenges won in a row, as it stands.
+  int get challengeStreak => _challengeStreak;
+
+  /// What winning today's challenge pays: the base plus the streak bonus.
+  int challengeCoins(DateTime now) {
+    final today = dayNumber(now);
+    final streak = _challengeDay == today - 1 ? _challengeStreak : 0;
+    return DailyChallenge.coins + math.min(streak * DailyChallenge.streakBonus, DailyChallenge.maxStreakBonus);
+  }
+
+  /// Records a won daily challenge. Pays once a day; replays the same day
+  /// just show the result.
+  LevelClear completeChallenge(DateTime now, {required int score, int stars = 1}) {
+    final today = dayNumber(now);
+    final firstTime = _challengeDay != today;
+    var coins = 0;
+    final achievements = <Achievement>[];
+    if (firstTime) {
+      coins = challengeCoins(now);
+      _challengeStreak = _challengeDay == today - 1 ? _challengeStreak + 1 : 1;
+      _challengeDay = today;
+      _coins += coins;
+      _stats[Metric.challenges] = stat(Metric.challenges) + 1;
+      achievements.addAll(_checkAchievements());
+      _save();
+      notifyListeners();
+    }
+    return LevelClear(
+      level: challengeFor(now).number,
+      firstTime: firstTime,
+      score: score,
+      bestScore: score,
+      coins: coins,
+      gift: GiftKind.none,
+      achievements: achievements,
+      stars: stars,
+      daily: true,
+    );
+  }
+
+  // --- Lucky spin -------------------------------------------------------------
+
+  /// Spins the wheel earned on [level]: returns the slot it lands on and
+  /// what was given (already added), or null if that spin was used.
+  (int, String)? spin(int level, math.Random random) {
+    if (!_spun.add(level)) return null;
+    final slot = SpinPrize.pick(random);
+    final prize = SpinPrize.wheel[slot];
+    var given = prize.label;
+    if (prize.shape) {
+      final shape = unownedShape(owns, random);
+      if (shape != null) {
+        _owned.add(shape.id);
+        given = 'New shape: ${shape.name}!';
+      } else {
+        _coins += SpinPrize.allShapesCoins;
+        given = '${SpinPrize.allShapesCoins} coins';
+      }
+    }
+    _coins += prize.coins;
+    final p = prize.powerUp;
+    if (p != null) _stock[p] = (stock(p) + prize.count).clamp(0, PowerUp.maxStock);
+    _save();
+    notifyListeners();
+    return (slot, given);
   }
 
   // --- Coins and achievements ----------------------------------------------
@@ -254,7 +450,9 @@ class Progress extends ChangeNotifier {
   /// Progress towards an achievement, as (have, need).
   (int, int) achievementProgress(Achievement a) {
     final target = a.target;
-    if (target != null) return (math.min(completedCount, target), target);
+    if (target != null && a.metric != Metric.event) {
+      return (hasAchievement(a.id) ? target : math.min(stat(a.metric), target), target);
+    }
     return (hasAchievement(a.id) ? 1 : 0, 1);
   }
 
@@ -372,6 +570,13 @@ class Progress extends ChangeNotifier {
     prefs.setStringList(_stockKey, [for (final e in _stock.entries) '${e.key.name}:${e.value}']);
     prefs.setStringList(_achievementsKey, [for (final a in _achievements) a.name]);
     prefs.setStringList(_ownedKey, _owned.toList());
+    prefs.setStringList(_starsKey, [for (final e in _stars.entries) '${e.key}:${e.value}']);
+    prefs.setStringList(_statsKey, [for (final e in _stats.entries) '${e.key.name}:${e.value}']);
+    if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
+    prefs.setInt(_giftStreakKey, _giftStreak);
+    if (_challengeDay case final d?) prefs.setInt(_challengeDayKey, d);
+    prefs.setInt(_challengeStreakKey, _challengeStreak);
+    prefs.setStringList(_spunKey, [for (final l in _spun) '$l']);
     prefs.setString(_ballsKey, _balls.id);
     prefs.setString(_shapeKey, _shape.id);
     prefs.setString(_skyKey, _sky.id);

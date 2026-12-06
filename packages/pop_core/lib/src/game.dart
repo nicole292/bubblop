@@ -127,6 +127,10 @@ class Game {
   final List<int> _queue = [];
 
   int _score = 0;
+
+  /// Points of every move are multiplied by this (2 during Fever in the
+  /// app). Always 1 in the levels' recorded winning lines.
+  int pointsMultiplier = 1;
   int _level = 1;
   int _orbsCleared = 0;
   int _moves = 0;
@@ -271,6 +275,7 @@ class Game {
       events.add(const GameOver(GameOverReason.outOfDrops));
     }
 
+    points *= pointsMultiplier;
     _score += points;
     return MoveResult(events, points);
   }
@@ -339,18 +344,44 @@ class Game {
       }
     }
     if (cells.isEmpty) return const MoveResult.rejected();
-    for (final p in cells) {
-      _board.set(p.col, p.row, null);
+    return _popAndSettle([PoppedGroup(color: color, cells: cells)]);
+  }
+
+  /// A lightning ball: pops every ball in the bottom row (shells, stones and
+  /// bombs stay), then everything falls and chains as usual. Doesn't use a
+  /// drop. Rejected when the round is over or the bottom row has no balls.
+  MoveResult lightning() {
+    if (_isOver) return const MoveResult.rejected();
+    final byColor = <int, List<CellPos>>{};
+    for (var col = 0; col < config.columns; col++) {
+      final cell = _board.at(col, 0);
+      if (cell != null && cell.isOrb) (byColor[cell.color] ??= []).add((col: col, row: 0));
+    }
+    if (byColor.isEmpty) return const MoveResult.rejected();
+    return _popAndSettle([for (final e in byColor.entries) PoppedGroup(color: e.key, cells: e.value)]);
+  }
+
+  /// Removes [groups] as the first step of a chain, then lets everything fall
+  /// and chain. Scores like a move but doesn't use a drop or raise a row.
+  MoveResult _popAndSettle(List<PoppedGroup> groups) {
+    for (final g in groups) {
+      for (final p in g.cells) {
+        _board.set(p.col, p.row, null);
+      }
     }
     final falls = applyGravity(_board);
     final steps = [
       ChainStep(
         step: 1,
-        groups: [PoppedGroup(color: color, cells: cells)],
+        groups: groups,
         cracked: const {},
         falls: falls,
         points: chainStepPoints(
-            groupSizes: [cells.length], distinctColors: 1, cracked: 0, step: 1, blasted: 0),
+            groupSizes: [for (final g in groups) g.cells.length],
+            distinctColors: groups.map((g) => g.color).toSet().length,
+            cracked: 0,
+            step: 1,
+            blasted: 0),
       ),
       ...resolveChains(_board, config, firstStep: 2),
     ];
@@ -371,6 +402,7 @@ class Game {
       _level = newLevel;
       events.add(LevelUp(_level));
     }
+    points *= pointsMultiplier;
     _score += points;
     return MoveResult(events, points);
   }

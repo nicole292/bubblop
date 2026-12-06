@@ -3,13 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../game/faces.dart';
+import '../dev/shot_driver.dart';
 import '../game/palette.dart';
+import '../game/season.dart';
 import '../progress/cosmetics.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
 import 'glass.dart';
+import 'daily_gift_sheet.dart';
 import 'settings_sheet.dart';
 import 'shop_sheet.dart';
 import 'orb_icon.dart';
@@ -30,6 +33,7 @@ class HomeScreen extends StatefulWidget {
     required this.onLevels,
     required this.onMap,
     required this.onClassic,
+    required this.onDaily,
     required this.onAchievements,
     required this.onStyle,
     required this.onHowToPlay,
@@ -44,6 +48,9 @@ class HomeScreen extends StatefulWidget {
   /// Opens the level map (no level card).
   final VoidCallback onMap;
   final VoidCallback onClassic;
+
+  /// Plays today's daily challenge.
+  final VoidCallback onDaily;
   final VoidCallback onAchievements;
   final VoidCallback onStyle;
   final VoidCallback onHowToPlay;
@@ -64,6 +71,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(minutes: 1),
   )..repeat();
+
+  @override
+  void initState() {
+    super.initState();
+    // Today's gift pops up once, when the game opens to the home screen.
+    // (Not in developer screenshot runs.)
+    if (!DevPhone.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showDailyGift(context, progress: widget.progress, onOpen: widget.onTap);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -103,6 +122,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           Positioned.fill(
             child: _FloatingBalls(clock: _drift, sprites: widget.sprites),
           ),
+          if (Season.winter)
+            Positioned.fill(child: IgnorePointer(child: _Snowfall(clock: _drift))),
           SafeArea(
             child: ListenableBuilder(
               listenable: Listenable.merge([settings, widget.progress]),
@@ -147,6 +168,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       spacing: 2.5,
                     ),
                   ),
+                  if (Season.winter) ...[
+                    const SizedBox(height: 10),
+                    const _WinterSign(),
+                  ],
                   const Spacer(flex: 3),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 44),
@@ -182,6 +207,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       wide: true,
                       onPressed: widget.onClassic,
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 44),
+                    child: _DailyPill(progress: widget.progress, onPressed: widget.onDaily),
                   ),
                   if (settings.best > 0) ...[
                     const SizedBox(height: 12),
@@ -658,4 +688,124 @@ class _FacePainter extends CustomPainter {
   @override
   bool shouldRepaint(_FacePainter old) =>
       old.t != t || old.shape != shape || old.seed != seed;
+}
+
+/// "Daily challenge": today's special level, with what it pays, or a tick
+/// once it is won. Shows the streak of days in a row.
+class _DailyPill extends StatelessWidget {
+  const _DailyPill({required this.progress, required this.onPressed});
+  final Progress progress;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final won = progress.challengeWon(now);
+    final streak = progress.challengeStreak;
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: won
+                ? [const Color(0xFF34D399), const Color(0xFF10B981)]
+                : [const Color(0xFF8B5CF6), const Color(0xFF6366F1)],
+          ),
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
+          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 10, offset: const Offset(0, 4))],
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.event_available_rounded, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('Daily challenge', style: PopType.of(18, 1000, color: Colors.white)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (won)
+              Text('Done ✓', style: PopType.of(15, 1000, color: Colors.white))
+            else ...[
+              const CoinIcon(size: 20),
+              const SizedBox(width: 3),
+              Text('${progress.challengeCoins(now)}', style: PopType.of(16, 1000, color: Colors.white, numbers: true)),
+            ],
+            if (streak > 1) ...[
+              const SizedBox(width: 8),
+              Icon(Icons.local_fire_department_rounded, color: const Color(0xFFFFD27A), size: 18),
+              Text('$streak', style: PopType.of(14, 1000, color: Colors.white, numbers: true)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The winter event's sign under the logo.
+class _WinterSign extends StatelessWidget {
+  const _WinterSign();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF3FA9F5)),
+          const SizedBox(width: 6),
+          Text('Winter event', style: PopType.of(14, 1000, color: const Color(0xFF2E6FBF))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Snow drifting down the home screen during the winter event.
+class _Snowfall extends StatelessWidget {
+  const _Snowfall({required this.clock});
+  final Animation<double> clock;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _SnowPainter(clock), size: Size.infinite);
+}
+
+class _SnowPainter extends CustomPainter {
+  _SnowPainter(this.clock) : super(repaint: clock);
+  final Animation<double> clock;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The clock loops once a minute; every flake keeps its own speed and
+    // place, so the snow falls smoothly and never jumps.
+    final t = clock.value * 60;
+    final random = math.Random(5);
+    final paint = Paint();
+    for (var i = 0; i < 46; i++) {
+      final x0 = random.nextDouble() * size.width;
+      final speed = 20 + random.nextDouble() * 34;
+      final r = 1.5 + random.nextDouble() * 3;
+      final start = random.nextDouble() * (size.height + 20);
+      final y = (start + t * speed) % (size.height + 20) - 10;
+      final x = x0 + math.sin(t * 0.8 + i) * 10;
+      paint.color = Color.fromRGBO(255, 255, 255, 0.55 + r * 0.1);
+      canvas.drawCircle(Offset(x, y), r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SnowPainter old) => false;
 }

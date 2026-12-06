@@ -225,6 +225,7 @@ String? shapePerk(PieceShape shape) {
     BitGlyph.diamond => 'tiny gems',
     BitGlyph.leaf => 'leaves',
     BitGlyph.cube => 'jelly cubes',
+    BitGlyph.snowflake => 'snowflakes',
   };
   return 'Its own colours, sparkles on the board, and pops into $bits!';
 }

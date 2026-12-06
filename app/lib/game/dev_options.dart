@@ -62,6 +62,9 @@ abstract final class DevOptions {
   /// power-ups (in memory only).
   static const stock = String.fromEnvironment('POP_STOCK');
 
+  /// POP_WINTER=true shows the winter event outside December.
+  static const winter = bool.fromEnvironment('POP_WINTER');
+
   /// POP_SKIP=bg,board,fx,orbs,dock,hud : turns layers off to find what costs
   /// raster time (profiling only).
   static const _skip = String.fromEnvironment('POP_SKIP');

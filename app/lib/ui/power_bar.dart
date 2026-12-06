@@ -23,7 +23,15 @@ class PowerBar extends StatelessWidget {
     this.armedBomb = false,
     required this.undoCost,
     required this.onUndo,
+    this.freeRainbow = 0,
+    this.freeLightning = 0,
+    this.onSpecial,
   });
+
+  /// Special balls earned this round, and using one ([lightning] or not).
+  final int freeRainbow;
+  final int freeLightning;
+  final void Function({required bool lightning})? onSpecial;
 
   /// What an undo costs now (0 = the round's free one), or null when there
   /// is nothing to undo.
@@ -71,6 +79,22 @@ class PowerBar extends StatelessWidget {
                   builder: (context, _) => Row(
                     children: [
                       Expanded(child: UndoBadgeButton(cost: undoCost, onPressed: onUndo)),
+                      if (freeRainbow > 0)
+                        Expanded(
+                          child: _SpecialButton(
+                            lightning: false,
+                            count: freeRainbow,
+                            onTap: () => onSpecial?.call(lightning: false),
+                          ),
+                        ),
+                      if (freeLightning > 0)
+                        Expanded(
+                          child: _SpecialButton(
+                            lightning: true,
+                            count: freeLightning,
+                            onTap: () => onSpecial?.call(lightning: true),
+                          ),
+                        ),
                       for (final p in items)
                         Expanded(
                           child: _PowerButton(
@@ -237,6 +261,108 @@ class _ShopButton extends StatelessWidget {
               const SizedBox(width: 5),
               Text('Shop', style: PopType.of(15, 1000, color: Colors.white)),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An earned special ball: a rainbow ball (pops every ball of the next
+/// colour) or a lightning ball (pops the bottom row). It glows and turns
+/// slowly so it is noticed, with how many you have.
+class _SpecialButton extends StatefulWidget {
+  const _SpecialButton({required this.lightning, required this.count, required this.onTap});
+  final bool lightning;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  State<_SpecialButton> createState() => _SpecialButtonState();
+}
+
+class _SpecialButtonState extends State<_SpecialButton> with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lightning = widget.lightning;
+    return Tooltip(
+      message: lightning ? 'Lightning ball: pop every ball in the bottom row' : 'Rainbow ball: pop every ball of your next colour',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Center(
+          child: SizedBox.square(
+            dimension: 54,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                AnimatedBuilder(
+                  animation: _spin,
+                  builder: (context, _) => Transform.rotate(
+                    angle: _spin.value * math.pi * 2,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: lightning
+                            ? const SweepGradient(colors: [Color(0xFFFFE14D), Color(0xFFFFA62B), Color(0xFFFFE14D)])
+                            : const SweepGradient(colors: [
+                                Color(0xFFFF4D6D),
+                                Color(0xFFFFB020),
+                                Color(0xFF7ED957),
+                                Color(0xFF3FA9F5),
+                                Color(0xFFB04CFF),
+                                Color(0xFFFF4D6D),
+                              ]),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (lightning ? const Color(0xFFFFB020) : const Color(0xFFB04CFF)).withValues(alpha: 0.5),
+                            blurRadius: 12,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: lightning ? const Color(0xFF3A2D9E) : Colors.white,
+                  ),
+                  child: lightning
+                      ? const Icon(Icons.bolt_rounded, color: Color(0xFFFFE14D), size: 30)
+                      : const Icon(Icons.auto_awesome_rounded, color: Color(0xFFB04CFF), size: 24),
+                ),
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 22),
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Palette.danger,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Text('${widget.count}', style: PopType.of(12, 1000, color: Colors.white, numbers: true)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

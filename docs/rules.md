@@ -205,3 +205,25 @@ Starting with an empty board, **0%** of simulated games popped anything within t
 balls** gave a pop within 5 moves in **66%** of games and the most chains (2.0 per
 100 moves). With the first countdown raised from 8 to 9, the median game length is
 unchanged (101 moves, against 103).
+
+## Added in 1.5.0
+- **Stars:** every win is 1–3 stars by how few drops it took
+  (`Campaign.starsFor`, thresholds in `packages/pop_core/lib/src/level_stars.dart`, made by
+  `tool/star_thresholds.dart` from the bot's win lengths). A level keeps its best; the map
+  shows them and the total.
+- **Daily gift:** opens once a day on the home screen; a 7-day streak of coins and power-ups
+  (`app/lib/progress/daily.dart`). Missing a day starts the streak again.
+- **Daily challenge:** one generated level a day, the same for everyone; pays 50 coins plus
+  10 per day in a row (up to +70), once a day. It doesn't count as that campaign level.
+- **Fever:** chains fill the meter (×2 chain a third, ×3 two thirds); full, every move scores
+  double (`Game.pointsMultiplier`) for the next 6 drops.
+- **Special balls** earned in a round: a ×3 chain gives a rainbow ball (pops every ball of
+  the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
+  bottom row). Used from the power-up bar; undo gives them back.
+- **Lucky spin:** the first clear of every 5th level spins a wheel of coins, power-ups and,
+  rarely, a shape not owned yet.
+- **Winter event** in December: snow, snowflake pops for plain balls, a sign on the home
+  screen (`app/lib/game/season.dart`).
+- **More awards**, counted from lifetime stats (stars, balls popped, ×3 chains, Fever, gift
+  streak, challenges won, wins without power-ups or undo).
+- **Worlds:** every 10 levels has a name and colour on the map.

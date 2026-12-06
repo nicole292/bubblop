@@ -70,7 +70,7 @@ class HudBar extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'LEVEL ${hud.levelNumber}',
+                            hud.daily ? 'DAILY' : 'LEVEL ${hud.levelNumber}',
                             style: PopType.of(
                               13,
                               1000,
@@ -100,6 +100,8 @@ class HudBar extends StatelessWidget {
                         ],
                       ),
                     ),
+                  const SizedBox(width: 6),
+                  _FeverMeter(fever: hud.fever, drops: hud.feverDrops),
                   if (onBomb != null) ...[
                     // Room for the ready bomb's glow and badge.
                     const SizedBox(width: 12),
@@ -887,6 +889,98 @@ class _Ball extends StatelessWidget {
           color: color,
           size: size,
         ),
+      ),
+    );
+  }
+}
+
+/// Fever: a flame with a bar that fills with chains; when full, it lights
+/// up with "×2" and the drops of double points left.
+class _FeverMeter extends StatefulWidget {
+  const _FeverMeter({required this.fever, required this.drops});
+  final double fever;
+  final int drops;
+
+  @override
+  State<_FeverMeter> createState() => _FeverMeterState();
+}
+
+class _FeverMeterState extends State<_FeverMeter> with SingleTickerProviderStateMixin {
+  late final _flicker = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+
+  bool get _on => widget.drops > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_on) _flicker.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_FeverMeter old) {
+    super.didUpdateWidget(old);
+    if (_on && !_flicker.isAnimating) _flicker.repeat(reverse: true);
+    if (!_on && _flicker.isAnimating) _flicker.reset();
+  }
+
+  @override
+  void dispose() {
+    _flicker.dispose();
+    super.dispose();
+  }
+
+  static const _fire = Color(0xFFFF6A1A);
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: _on ? 'Fever! Points ×2 for ${widget.drops} more drops' : 'Set off chains to fill Fever (points ×2)',
+      child: AnimatedBuilder(
+        animation: _flicker,
+        builder: (context, _) {
+          final f = _flicker.value;
+          return Container(
+            height: 34,
+            padding: const EdgeInsets.fromLTRB(4, 0, 8, 0),
+            decoration: BoxDecoration(
+              color: _on ? Color.lerp(const Color(0xFFFFE0B8), const Color(0xFFFFC98A), f) : Palette.well,
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: _on ? [BoxShadow(color: _fire.withValues(alpha: 0.35 + 0.25 * f), blurRadius: 10)] : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.local_fire_department_rounded,
+                    size: 22, color: _on || widget.fever > 0 ? _fire : Palette.inkSoft.withValues(alpha: 0.6)),
+                const SizedBox(width: 2),
+                if (_on)
+                  Text('×2 · ${widget.drops}', style: PopType.of(13, 1000, color: _fire, numbers: true))
+                else
+                  SizedBox(
+                    width: 30,
+                    height: 6,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(child: ColoredBox(color: Palette.pipEmpty)),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(end: widget.fever.clamp(0.0, 1.0)),
+                            duration: const Duration(milliseconds: 400),
+                            builder: (context, v, _) => FractionallySizedBox(
+                              widthFactor: v,
+                              heightFactor: 1,
+                              child: const ColoredBox(color: _fire),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

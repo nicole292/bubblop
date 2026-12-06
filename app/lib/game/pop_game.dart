@@ -101,6 +101,65 @@ class PopGame extends FlameGame {
   /// The armed bomb is a bought one.
   bool get stockBombArmed => bombArmed && _stockBomb;
 
+  /// This round is today's daily challenge ([restart]).
+  bool daily = false;
+
+  /// A power-up or undo was used this round (a win without is "clean").
+  bool _usedHelp = false;
+
+  // --- Fever ------------------------------------------------------------------
+
+  /// Chains fill the Fever meter (0–1). Full: points are doubled for the
+  /// next [feverLength] drops.
+  double _fever = 0;
+
+  /// Points are doubled right now.
+  bool get inFever => _feverDrops > 0;
+  int _feverDrops = 0;
+  static const feverLength = 6;
+
+  /// How much one chain of [steps] steps fills the meter.
+  static double feverFill(int steps) => steps < 2 ? 0 : 0.34 * (steps - 1);
+
+  // --- Special balls ---------------------------------------------------------
+
+  /// Earned this round and used from the power-up bar: a ×3 chain earns a
+  /// rainbow ball (pops every ball of the next colour), popping 6 or more at
+  /// once earns a lightning ball (pops the bottom row).
+  int freeRainbow = 0;
+  int freeLightning = 0;
+
+  /// Uses an earned rainbow ([lightning] false) or lightning ball.
+  bool useSpecial({required bool lightning}) {
+    if (rules.isOver || _levelWon || (lightning ? freeLightning : freeRainbow) <= 0) {
+      sfx.deny();
+      haptics.deny();
+      return false;
+    }
+    if (!phases.isIdle) phases.speed = Timings.fastForward;
+    final before = _capture(usedSpecial: lightning ? 'lightning' : 'rainbow');
+    final result = lightning ? rules.lightning() : rules.rainbowPop();
+    if (!result.accepted) {
+      sfx.deny();
+      haptics.deny();
+      _banner(lightning ? 'No balls in the bottom row!' : 'No balls of that colour!');
+      return false;
+    }
+    _remember(before);
+    if (lightning) {
+      freeLightning--;
+    } else {
+      freeRainbow--;
+    }
+    sfx.praise();
+    haptics.big();
+    for (final step in result.events.whereType<ChainStep>()) {
+      _charge = math.min(popsPerBomb, _charge + step.orbsPopped + step.orbsBlasted);
+    }
+    _playOut(result);
+    return true;
+  }
+
   /// The power-ups that make sense in this round: Freeze needs rising rows,
   /// +5 drops a drop limit.
   List<PowerUp> get powerUpsHere => [
@@ -268,7 +327,10 @@ class PopGame extends FlameGame {
   /// Starts a fresh round: Endless, or the campaign [level] when given. The
   /// first round on a new install is the tutorial (level 1 plays on the
   /// tutorial board then).
-  void restart({RulesConfig? config, bool? tutorial, LevelDef? level}) {
+  ///
+  /// [daily] plays [level] as today's daily challenge: it pays the daily
+  /// reward instead of counting as that campaign level.
+  void restart({RulesConfig? config, bool? tutorial, LevelDef? level, bool daily = false}) {
     if (config != null) {
       _config = config;
       _relayout(force: true);
@@ -277,6 +339,7 @@ class PopGame extends FlameGame {
     effects.clear();
     final missionsChanged = (this.level == null) != (level == null);
     this.level = level;
+    this.daily = daily && level != null;
     // A level has a mission bar under the header; Classic doesn't.
     if (missionsChanged) _relayout();
     final firstTime = !settings.tutorialDone;
@@ -348,6 +411,10 @@ class PopGame extends FlameGame {
       }
     }
     final charged = !wasReady && bombReady;
+    if (result.accepted && _feverDrops > 0) {
+      _feverDrops--;
+      if (_feverDrops == 0) rules.pointsMultiplier = 1;
+    }
     if (!result.accepted) {
       if (!rules.isOver) {
         scene.shake(column);
@@ -366,6 +433,26 @@ class PopGame extends FlameGame {
     final chain = result.events.whereType<ChainStep>().where((s) => s.groups.isNotEmpty).length;
     final chainAchievement = progress.recordChain(chain);
     if (chainAchievement != null) _roundAchievements.add(chainAchievement);
+    // Fever: chains fill the meter; full, the next drops score double.
+    var feverStarted = false;
+    if (_feverDrops == 0 && chain >= 2) {
+      _fever += feverFill(chain);
+      if (_fever >= 1) {
+        _fever = 0;
+        _feverDrops = feverLength;
+        rules.pointsMultiplier = 2;
+        feverStarted = true;
+      }
+    }
+    // Special balls for big moves.
+    final groups = result.events.whereType<ChainStep>().expand((s) => s.groups);
+    final biggest = groups.isEmpty ? 0 : groups.map((g) => g.cells.length).reduce(math.max);
+    final earnedRainbow = chain >= 3;
+    final earnedLightning = biggest >= 6;
+    if (earnedRainbow) freeRainbow++;
+    if (earnedLightning) freeLightning++;
+    final poppedBalls = result.events.whereType<ChainStep>().fold(0, (n, s) => n + s.orbsPopped + s.orbsBlasted);
+    _roundAchievements.addAll(progress.recordPlay(popped: poppedBalls, bigChain: chain >= 3, fever: feverStarted));
     final tracker = _tracker;
     tracker?.record(result);
     final won = tracker != null && tracker.complete;
@@ -398,6 +485,14 @@ class PopGame extends FlameGame {
             sfx.praise();
             haptics.big();
           }
+          if (feverStarted) {
+            _banner('FEVER! ×2 points');
+            sfx.levelUp();
+            haptics.big();
+          } else if (earnedRainbow || earnedLightning) {
+            _banner(earnedRainbow ? 'Rainbow ball!' : 'Lightning ball!');
+            sfx.praise();
+          }
           // The button fills as the pops play out.
           hud.value = hud.value.copyWith(bombCharge: _charge / popsPerBomb);
         },
@@ -427,10 +522,12 @@ class PopGame extends FlameGame {
   /// What the next undo costs: 0 for the round's free one.
   int get undoCost => _freeUndo ? 0 : undoPrice;
 
-  _Saved _capture({PowerUp? usedPowerUp}) {
+  _Saved _capture({PowerUp? usedPowerUp, String? usedSpecial}) {
     final t = _tracker;
     return _Saved(
       rules.snapshot(),
+      fever: (_fever, _feverDrops, rules.pointsMultiplier),
+      specials: (freeRainbow, freeLightning),
       charge: _charge,
       tracker: t == null ? null : (t.score, t.popped, t.bestChain, t.cracked, t.blasted),
       usedPowerUp: usedPowerUp,
@@ -460,10 +557,16 @@ class PopGame extends FlameGame {
       return false;
     }
     _freeUndo = false;
+    _usedHelp = true;
     final saved = _history.removeLast();
     phases.clear();
     effects.clear();
     rules.restore(saved.game);
+    _fever = saved.fever.$1;
+    _feverDrops = saved.fever.$2;
+    rules.pointsMultiplier = saved.fever.$3;
+    freeRainbow = saved.specials.$1;
+    freeLightning = saved.specials.$2;
     _charge = saved.charge;
     bombArmed = false;
     _stockBomb = false;
@@ -515,6 +618,7 @@ class PopGame extends FlameGame {
       haptics.deny();
       return false;
     }
+    _usedHelp = true;
     switch (p) {
       case PowerUp.bomb:
         // Arms a bought bomb (tap it again, or the bomb button, to put it back).
@@ -643,6 +747,11 @@ class PopGame extends FlameGame {
     bombArmed = false;
     _charge = 0;
     _stockBomb = false;
+    _fever = 0;
+    _feverDrops = 0;
+    freeRainbow = 0;
+    freeLightning = 0;
+    _usedHelp = false;
     cheer = 0;
     sad = false;
     boardLight = 0;
@@ -678,7 +787,10 @@ class PopGame extends FlameGame {
     final level = this.level;
     final tracker = _tracker;
     if (level == null || tracker == null) return;
-    final clear = progress.completeLevel(level.number, score: tracker.score);
+    final stars = Campaign.starsFor(level.number, rules.moves);
+    final clear = daily
+        ? progress.completeChallenge(DateTime.now(), score: tracker.score, stars: stars)
+        : progress.completeLevel(level.number, score: tracker.score, stars: stars, clean: !_usedHelp);
     if (clear == null) return;
     _roundAchievements.addAll(clear.achievements);
     sfx.levelUp();
@@ -953,6 +1065,11 @@ class PopGame extends FlameGame {
       dropsLeft: rules.dropsLeft,
       best: _shownBest,
       bombArmed: bombArmed,
+      fever: _fever,
+      feverDrops: _feverDrops,
+      freeRainbow: freeRainbow,
+      freeLightning: freeLightning,
+      daily: daily,
     );
   }
 
@@ -1000,8 +1117,15 @@ class PopGame extends FlameGame {
 
 /// The round as it was before one move, for undo.
 class _Saved {
-  _Saved(this.game, {required this.charge, required this.tracker, this.usedPowerUp});
+  _Saved(this.game,
+      {required this.fever, required this.specials, required this.charge, required this.tracker, this.usedPowerUp});
   final GameSnapshot game;
+
+  /// Fever meter, drops left and the points multiplier.
+  final (double, int, int) fever;
+
+  /// Earned rainbow and lightning balls.
+  final (int, int) specials;
   final int charge;
   final (int, int, int, int, int)? tracker;
 
