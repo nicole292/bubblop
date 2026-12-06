@@ -126,8 +126,8 @@ void main() {
   });
 
   group('Campaign', () {
-    test('1000 levels (60 hand-made, 940 generated), numbered in order, each with one to three goals', () {
-      expect(Campaign.count, 1000);
+    test('1500 levels (60 hand-made, 1440 generated), numbered in order, each with one to three goals', () {
+      expect(Campaign.count, 1500);
       expect(Campaign.handmade.length, 60);
       for (var i = 0; i < Campaign.count; i++) {
         final level = Campaign.levels[i];

@@ -1,26 +1,23 @@
-import '../render/effects.dart' show BitGlyph;
+/// What fills the screen when you win a level or beat your best, bought
+/// with coins. Confetti is free and the default.
+enum Celebration {
+  confetti('Confetti', 0),
+  hearts('Heart shower', 250),
+  stars('Star shower', 250),
+  balloons('Balloons', 300),
+  snow('Snowstorm', 350),
+  fireworks('Fireworks', 400),
+  gems('Gem rain', 500),
+  rainbow('Rainbow party', 700);
 
-/// What popped balls burst into, bought with coins. When none is chosen the
-/// shape's own bits are used (render/piece_shapes.dart, popGlyph).
-enum PopFx {
-  hearts('Hearts', BitGlyph.heart, 250),
-  stars('Stars', BitGlyph.star, 250),
-  leaves('Leaves', BitGlyph.leaf, 300),
-  petals('Petals', BitGlyph.petal, 300),
-  cubes('Jelly cubes', BitGlyph.cube, 300),
-  snow('Snowflakes', BitGlyph.snowflake, 350),
-  paws('Paw prints', BitGlyph.paw, 400),
-  sprinkles('Sprinkles', BitGlyph.sprinkle, 400),
-  gems('Gems', BitGlyph.diamond, 500);
-
-  const PopFx(this.label, this.glyph, this.price);
+  const Celebration(this.label, this.price);
   final String label;
-  final BitGlyph glyph;
   final int price;
 
-  String get id => 'pop.$name';
+  bool get free => price == 0;
+  String get id => 'party.$name';
 
-  static PopFx? byName(String? name) => values.where((p) => p.name == name).firstOrNull;
+  static Celebration byName(String? name) => values.where((c) => c.name == name).firstOrNull ?? confetti;
 }
 
 /// A frame around your picture on the leaderboard, bought with coins.

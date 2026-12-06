@@ -4,9 +4,12 @@ import 'package:pop_core/pop_core.dart';
 import '../game/hud_state.dart';
 import '../game/palette.dart';
 import '../progress/achievements.dart';
+import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
+import 'avatar.dart';
 import 'buttons.dart';
+import 'characters.dart';
 import 'gift_box.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
@@ -25,9 +28,15 @@ class LevelResultPanel extends StatelessWidget {
     required this.onReplay,
     required this.onLevels,
     required this.onGiftOpen,
+    this.avatar = 'cat',
+    this.frame,
     this.undoCost,
     this.onUndo,
   });
+
+  /// Your character, peeking over the card, and its frame.
+  final String avatar;
+  final NameFrame? frame;
 
   /// What taking back the losing move costs (0 = free), or null when it
   /// can't be undone.
@@ -57,17 +66,21 @@ class LevelResultPanel extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 330),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-          decoration: BoxDecoration(
-            color: Palette.card,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Palette.edge, width: 1.2),
-            boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
-          ),
-          child: SingleChildScrollView(
-            child: clear != null ? _won(clear) : _lost(),
+        child: BuddyCard(
+          avatar: avatar,
+          frame: frame,
+          size: 84,
+          expression: clear == null ? Expression.sad : (clear.stars == 3 ? Expression.wow : Expression.happy),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(22, 48, 22, 20),
+            decoration: BoxDecoration(
+              color: Palette.card,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Palette.edge, width: 1.2),
+              boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+            ),
+            child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
           ),
         ),
       ),
@@ -130,16 +143,13 @@ class LevelResultPanel extends StatelessWidget {
             close
                 ? 'So close!'
                 : hud.dropsLeft == 0
-                    ? 'Out of drops!'
-                    : 'Out of room!',
+                ? 'Out of drops!'
+                : 'Out of room!',
             style: PopType.of(32, 1000, color: Palette.ink),
           ),
         ),
         const SizedBox(height: 14),
-        for (final g in hud.goals) ...[
-          _GoalResult(view: g, showBar: true),
-          const SizedBox(height: 8),
-        ],
+        for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
         if (undoCost case final cost? when onUndo != null) ...[
           UndoPill(cost: cost, onPressed: onUndo!),
@@ -162,25 +172,22 @@ class _SmallActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget round(IconData icon, String tip, VoidCallback onTap) => Semantics(
-          button: true,
-          label: tip,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(color: Palette.well, shape: BoxShape.circle),
-              child: Icon(icon, color: Palette.ink, size: 26),
-            ),
-          ),
-        );
+      button: true,
+      label: tip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: Palette.well, shape: BoxShape.circle),
+          child: Icon(icon, color: Palette.ink, size: 26),
+        ),
+      ),
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (onReplay != null) ...[
-          round(Icons.replay_rounded, 'Replay', onReplay!),
-          const SizedBox(width: 18),
-        ],
+        if (onReplay != null) ...[round(Icons.replay_rounded, 'Replay', onReplay!), const SizedBox(width: 18)],
         round(Icons.map_rounded, 'Levels', onLevels),
       ],
     );

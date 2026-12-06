@@ -22,7 +22,7 @@ class Online extends ChangeNotifier {
     final prefs = _prefs;
     if (prefs == null) return;
     _name = prefs.getString(_nameKey);
-    _avatar = prefs.getString(_avatarKey) ?? 'ball';
+    _avatar = prefs.getString(_avatarKey) ?? 'cat';
     _id = prefs.getString(_idKey);
     _secret = prefs.getString(_secretKey);
     _prizeWeek = prefs.getInt(_prizeWeekKey);
@@ -52,7 +52,7 @@ class Online extends ChangeNotifier {
   factory Online.memory({LeaderboardApi? api, String? name}) => Online._(null, api).._name = name;
 
   String? _name;
-  String _avatar = 'ball';
+  String _avatar = 'cat';
   String? _id;
   String? _secret;
   int? _prizeWeek;

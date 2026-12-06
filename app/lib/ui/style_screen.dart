@@ -4,11 +4,13 @@ import '../game/palette.dart';
 import '../progress/cosmetics.dart';
 import '../progress/extras.dart';
 import '../progress/progress.dart';
+import '../online/online.dart';
 import '../render/effects.dart' show BitGlyph;
 import '../render/piece_shapes.dart' show popGlyph;
 import '../services/settings.dart';
 import 'avatar.dart';
 import 'buttons.dart';
+import 'characters.dart';
 import 'glass.dart';
 import 'swatches.dart';
 import 'type.dart';
@@ -21,6 +23,7 @@ class StyleScreen extends StatelessWidget {
     super.key,
     required this.progress,
     required this.settings,
+    this.online,
     required this.onBack,
     required this.onTap,
     required this.onBought,
@@ -29,6 +32,9 @@ class StyleScreen extends StatelessWidget {
 
   final Progress progress;
   final Settings settings;
+
+  /// For the characters: which one you are. Null hides that section.
+  final Online? online;
   final VoidCallback onBack;
   final VoidCallback onTap;
   final VoidCallback onBought;
@@ -67,8 +73,12 @@ class StyleScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       _section('Shapes'),
                       _shapeCard(context),
-                      _section('Pop effects', 'What balls burst into'),
-                      _popCard(context),
+                      if (online != null) ...[
+                        _section('Characters', 'Who you are'),
+                        _characterCard(context, online!),
+                      ],
+                      _section('Celebrations', 'When you win'),
+                      _partyCard(context),
                       _section('Frames', 'Around your picture on Ranks'),
                       _frameCard(context),
                     ],
@@ -160,66 +170,63 @@ class StyleScreen extends StatelessWidget {
     );
   }
 
-  static IconData popIcon(PopFx p) => switch (p) {
-        PopFx.hearts => Icons.favorite_rounded,
-        PopFx.stars => Icons.star_rounded,
-        PopFx.leaves => Icons.eco_rounded,
-        PopFx.petals => Icons.local_florist_rounded,
-        PopFx.cubes => Icons.square_rounded,
-        PopFx.snow => Icons.ac_unit_rounded,
-        PopFx.paws => Icons.pets_rounded,
-        PopFx.sprinkles => Icons.auto_awesome_rounded,
-        PopFx.gems => Icons.diamond_rounded,
-      };
-
-  static const _popColors = [Color(0xFFFF5C8A), Color(0xFFFFB020), Color(0xFF3FA9F5)];
-
-  Widget _popPicture(IconData icon, double size) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (i, (dx, dy, k)) in const [(0.0, 0.3, 0.55), (0.42, 0.0, 0.62), (0.5, 0.52, 0.45)].indexed)
-            Positioned(
-              left: size * dx,
-              top: size * dy,
-              child: Icon(icon, size: size * k, color: _popColors[i]),
-            ),
-          SizedBox.square(dimension: size),
-        ],
+  Widget _characterCard(BuildContext context, Online online) => ListenableBuilder(
+        listenable: online,
+        builder: (context, _) => _card(
+          (tile) => Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in Character.values)
+                _tile(
+                  width: tile,
+                  picture: CharacterFace(character: c, size: tile * 0.62),
+                  name: c.label,
+                  owned: c.free || progress.ownsItem(c.id),
+                  inUse: online.avatar == c.name,
+                  price: c.price,
+                  onTap: () => _buyOrUse(
+                    context,
+                    name: c.label,
+                    owned: c.free || progress.ownsItem(c.id),
+                    price: c.price,
+                    preview: CharacterFace(character: c, size: 90, expression: Expression.wow),
+                    perk: 'Be the ${c.label.toLowerCase()} on Ranks and the level map!',
+                    use: () => online.setAvatar(c.name),
+                    buy: () {
+                      if (!progress.buyItem(c.id, c.price)) return false;
+                      online.setAvatar(c.name);
+                      return true;
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
       );
 
-  Widget _popCard(BuildContext context) => _card(
+  Widget _partyCard(BuildContext context) => _card(
         (tile) => Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            _tile(
-              width: tile,
-              picture: Icon(Icons.blur_on_rounded, size: tile * 0.45, color: Palette.inkSoft),
-              name: "Shape's own",
-              owned: true,
-              inUse: progress.popFx == null,
-              onTap: () {
-                progress.selectPop(null);
-                onTap();
-              },
-            ),
-            for (final p in PopFx.values)
+            for (final c in Celebration.values)
               _tile(
                 width: tile,
-                picture: _popPicture(popIcon(p), tile * 0.5),
-                name: p.label,
-                owned: progress.ownsPop(p),
-                inUse: progress.popFx == p,
-                price: p.price,
+                picture: PartyPicture(party: c, size: tile * 0.55),
+                name: c.label,
+                owned: progress.ownsParty(c),
+                inUse: progress.party == c,
+                price: c.price,
                 onTap: () => _buyOrUse(
                   context,
-                  name: p.label,
-                  owned: progress.ownsPop(p),
-                  price: p.price,
-                  preview: _popPicture(popIcon(p), 60),
-                  perk: 'Popped balls burst into ${p.label.toLowerCase()}!',
-                  use: () => progress.selectPop(p),
-                  buy: () => progress.buyPop(p),
+                  name: c.label,
+                  owned: progress.ownsParty(c),
+                  price: c.price,
+                  preview: PartyPicture(party: c, size: 70),
+                  perk: 'Plays every time you win a level or beat your best!',
+                  use: () => progress.selectParty(c),
+                  buy: () => progress.buyParty(c),
                 ),
               ),
           ],
@@ -483,6 +490,7 @@ String? shapePerk(PieceShape shape) {
     BitGlyph.leaf => 'leaves',
     BitGlyph.cube => 'jelly cubes',
     BitGlyph.snowflake => 'snowflakes',
+    BitGlyph.balloon => 'balloons',
   };
   return 'Its own colours, sparkles on the board, and pops into $bits!';
 }
@@ -558,4 +566,70 @@ class _Confirm extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small picture of a celebration for the shop: a few of its pieces.
+class PartyPicture extends StatelessWidget {
+  const PartyPicture({super.key, required this.party, required this.size});
+  final Celebration party;
+  final double size;
+
+  static const _mix = [Color(0xFFFF5C8A), Color(0xFFFFB020), Color(0xFF3FA9F5)];
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData? icon, List<Color> colors) = switch (party) {
+      Celebration.confetti => (Icons.celebration_rounded, _mix),
+      Celebration.hearts => (Icons.favorite_rounded, const [Color(0xFFFF5C8A), Color(0xFFE8344E), Color(0xFFFF8FB1)]),
+      Celebration.stars => (Icons.star_rounded, const [Color(0xFFFFB020), Color(0xFFFFD23F), Color(0xFFFFE27A)]),
+      Celebration.balloons => (null, _mix),
+      Celebration.snow => (Icons.ac_unit_rounded, const [Color(0xFF7FD0FF), Color(0xFF4FB6F0), Color(0xFFA8DFFF)]),
+      Celebration.fireworks => (Icons.auto_awesome_rounded, const [Color(0xFF9B59F6), Color(0xFFFF4757), Color(0xFFFFB020)]),
+      Celebration.gems => (Icons.diamond_rounded, const [Color(0xFF4CD6F0), Color(0xFF9B59F6), Color(0xFF2ED573)]),
+      Celebration.rainbow => (Icons.looks_rounded, const [Color(0xFFFF4757), Color(0xFF2ED573), Color(0xFF1E90FF)]),
+    };
+    Widget piece(int i, double k) => icon != null
+        ? Icon(icon, size: size * k, color: colors[i])
+        : _Balloon(color: colors[i], size: size * k);
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(left: 0, top: size * 0.3, child: piece(0, 0.55)),
+          Positioned(left: size * 0.42, top: 0, child: piece(1, 0.62)),
+          Positioned(left: size * 0.5, top: size * 0.52, child: piece(2, 0.45)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Balloon extends StatelessWidget {
+  const _Balloon({required this.color, required this.size});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: Column(
+          children: [
+            Container(
+              width: size * 0.7,
+              height: size * 0.8,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.all(Radius.elliptical(size * 0.35, size * 0.4)),
+                gradient: RadialGradient(
+                  center: const Alignment(-0.4, -0.5),
+                  colors: [Color.lerp(color, Colors.white, 0.5)!, color],
+                ),
+              ),
+            ),
+            Container(width: 1.5, height: size * 0.2, color: Palette.inkSoft),
+          ],
+        ),
+      );
 }

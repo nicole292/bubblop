@@ -35,7 +35,7 @@ class BoardEntry {
   factory BoardEntry.fromJson(Map<String, dynamic> j) => BoardEntry(
         rank: (j['rank'] as num).toInt(),
         name: j['name'] as String,
-        avatar: (j['avatar'] as String?) ?? 'ball',
+        avatar: (j['avatar'] as String?) ?? 'cat',
         frame: (j['frame'] as String?) ?? '',
         value: (j['value'] as num).toInt(),
       );
@@ -242,7 +242,7 @@ class DemoApi implements LeaderboardApi {
       'ZippyGecko41', 'SunnyPanda', 'Bubbleboy', 'CosmicDuck', 'PeachyBee', 'TurboSeal', 'MellowOwl',
       'SnowyPuffin', 'LuckyLlama', 'PixelHippo', 'CherryMoose', 'SparklyFrog', 'Bouncy_Bear',
     ];
-    const avatars = ['ball', 'jelly', 'heart', 'star', 'flower', 'kitty', 'bunny', 'bear', 'frog', 'donut', 'planet', 'gem'];
+    const avatars = ['cat', 'dog', 'bunny', 'bear', 'frog', 'chick', 'panda', 'fox', 'penguin', 'owl', 'alien', 'robot', 'dino', 'dragon', 'unicorn', 'ghost'];
     const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown'];
     for (final (i, n) in names.indexed) {
       _players[n] = _Demo(

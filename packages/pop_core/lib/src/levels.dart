@@ -286,6 +286,26 @@ ssssss""";
 .o..o.
 ******
 ssssss""";
+  // Boards added with levels 1001-1500.
+  static const mountain = """
+..*...
+.oo*..
+ooooo*
+ssssss""";
+  static const stoneSteps = """
+#....o
+#...oo
+#..ooo
+#sssss""";
+  static const arch = """
+o....o
+oo..oo
+oos*oo
+ssssss""";
+  static const layered = """
+s.s.s.
+oooooo
+*s*s*s""";
 }
 
 /// The 60 levels. Every one starts its own way: a hand-built board
@@ -296,7 +316,7 @@ ssssss""";
 /// combine two. The targets were set from the greedy bot in tool/levels.dart,
 /// and each seed was chosen so the bot wins its level at the intended rate.
 abstract final class Campaign {
-  /// Every level: the 60 hand-made ones, then [GeneratedLevels] (61-1000).
+  /// Every level: the 60 hand-made ones, then [GeneratedLevels] (61-1500).
   static final List<LevelDef> levels = List.unmodifiable([
     ...handmade,
     for (var n = GeneratedLevels.first; n <= GeneratedLevels.last; n++) GeneratedLevels.level(n),

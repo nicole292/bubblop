@@ -2,27 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../game/faces.dart';
-import '../progress/cosmetics.dart';
 import '../progress/extras.dart';
-import 'swatches.dart';
+import 'characters.dart';
 
-/// A player's picture: a smiling piece in a white circle, inside the frame
+/// A player's picture: their character in a soft circle, inside the frame
 /// they chose (bought with coins).
 class PlayerAvatar extends StatelessWidget {
-  const PlayerAvatar({super.key, required this.avatar, this.frame, required this.size});
+  const PlayerAvatar({super.key, required this.avatar, this.frame, required this.size, this.expression = Expression.happy});
 
-  /// A piece shape's name ('ball', 'kitty', …).
+  /// A [Character]'s name ('cat', 'panda', …).
   final String avatar;
   final NameFrame? frame;
   final double size;
-
-  static PieceShape shapeOf(String avatar) =>
-      PieceShape.values.where((s) => s.name == avatar).firstOrNull ?? PieceShape.ball;
+  final Expression expression;
 
   @override
   Widget build(BuildContext context) {
-    final shape = shapeOf(avatar);
     final inner = size * 0.8;
     return SizedBox.square(
       dimension: size,
@@ -34,38 +29,16 @@ class PlayerAvatar extends StatelessWidget {
             width: inner,
             height: inner,
             decoration: BoxDecoration(
-              color: Colors.white,
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 4, offset: const Offset(0, 2))],
             ),
-            alignment: Alignment.center,
-            child: SizedBox.square(
-              dimension: inner * 0.74,
-              child: Stack(
-                children: [
-                  GlossyBall(color: shape.signature, size: inner * 0.74, shape: shape),
-                  CustomPaint(size: Size.square(inner * 0.74), painter: _Face(shape)),
-                ],
-              ),
-            ),
+            child: CharacterFace(character: Character.of(avatar), size: inner, expression: expression),
           ),
           CustomPaint(size: Size.square(size), painter: _FramePainter(frame)),
         ],
       ),
     );
   }
-}
-
-class _Face extends CustomPainter {
-  _Face(this.shape);
-  final PieceShape shape;
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      paintFace(canvas, size.center(Offset.zero), size.width / 2, Mood.happy, shape: shape, time: 0.5, seed: 2);
-
-  @override
-  bool shouldRepaint(_Face old) => old.shape != shape;
 }
 
 /// The ring around the picture. No frame: a thin white ring.
@@ -180,11 +153,59 @@ class _FramePainter extends CustomPainter {
   bool shouldRepaint(_FramePainter old) => old.frame != frame;
 }
 
-/// The pictures a player can choose: the five simple shapes for everyone,
-/// and every other shape once it is owned.
-List<PieceShape> avatarChoices(bool Function(Cosmetic) owns) => [
-      for (final s in PieceShape.values)
-        if (s.index <= PieceShape.flower.index ||
-            Cosmetics.ofKind(CosmeticKind.shape).any((c) => c.shape == s && owns(c)))
-          s,
-    ];
+/// A result card with the player's character peeking over its top edge,
+/// bobbing gently: happy on a win, sad on a loss, amazed at a new best.
+class BuddyCard extends StatefulWidget {
+  const BuddyCard({
+    super.key,
+    required this.avatar,
+    this.frame,
+    required this.expression,
+    required this.child,
+    this.size = 92,
+  });
+
+  final String avatar;
+  final NameFrame? frame;
+  final Expression expression;
+  final double size;
+
+  /// The card itself (with its own decoration).
+  final Widget child;
+
+  @override
+  State<BuddyCard> createState() => _BuddyCardState();
+}
+
+class _BuddyCardState extends State<BuddyCard> with SingleTickerProviderStateMixin {
+  late final _bob = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _bob.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        Padding(padding: EdgeInsets.only(top: s * 0.62), child: widget.child),
+        AnimatedBuilder(
+          animation: _bob,
+          builder: (context, child) {
+            final t = Curves.easeInOut.transform(_bob.value);
+            // Sad: droops side to side. Otherwise: hops.
+            return widget.expression == Expression.sad
+                ? Transform.rotate(angle: (t - 0.5) * 0.12, child: child)
+                : Transform.translate(offset: Offset(0, -t * 6), child: child);
+          },
+          child: PlayerAvatar(avatar: widget.avatar, frame: widget.frame, size: s, expression: widget.expression),
+        ),
+      ],
+    );
+  }
+}

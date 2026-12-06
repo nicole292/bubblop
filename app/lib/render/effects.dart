@@ -9,7 +9,7 @@ enum _Kind { confetti, star, ring, puff, flash, label, bit }
 /// The little pieces a shaped piece bursts into (see [Effects.bits]), so
 /// every shape pops in its own way: hearts into hearts, treats into
 /// sprinkles, animals into paw prints.
-enum BitGlyph { heart, star, petal, paw, sprinkle, diamond, leaf, cube, snowflake }
+enum BitGlyph { heart, star, petal, paw, sprinkle, diamond, leaf, cube, snowflake, balloon }
 
 class _Fx {
   _Kind kind = _Kind.confetti;
@@ -19,6 +19,8 @@ class _Fx {
   double size = 1, endSize = 1;
   double angle = 0, spin = 0;
   bool round = true;
+  /// How much gravity pulls (1: normal, 0: floats straight, below 0: rises).
+  double fall = 1;
   BitGlyph glyph = BitGlyph.heart;
   Color color = const Color(0xFFFFFFFF);
   TextPainter? fill;
@@ -71,6 +73,7 @@ class Effects {
           ..vy = 0
           ..spin = 0
           ..angle = 0
+          ..fall = 1
           ..fill = null
           ..outline = null;
       }
@@ -79,10 +82,10 @@ class Effects {
   }
 
   /// Confetti thrown up and out in [color] (and a lighter tint of it).
-  void confetti(Offset at, Color color, {int count = 8, double power = 1}) {
+  void confetti(Offset at, Color color, {int count = 8, double power = 1, double delay = 0}) {
     final light = Color.lerp(color, const Color(0xFFFFFFFF), 0.45)!;
     for (var i = 0; i < count; i++) {
-      final p = _take();
+      final p = _take(delay: delay);
       if (p == null) return;
       final angle = -math.pi / 2 + (_random.nextDouble() - 0.5) * math.pi * 1.7;
       final speed = cell * (3.0 + _random.nextDouble() * 3.5) * (0.85 + 0.2 * power);
@@ -103,11 +106,11 @@ class Effects {
 
   /// Little [glyph] shapes thrown up and out like confetti, in [color] and
   /// a lighter tint (sprinkles get a mix of bright candy colours).
-  void bits(Offset at, Color color, BitGlyph glyph, {int count = 4, double power = 1}) {
+  void bits(Offset at, Color color, BitGlyph glyph, {int count = 4, double power = 1, double delay = 0}) {
     final light = Color.lerp(color, const Color(0xFFFFFFFF), 0.5)!;
     const candy = [Color(0xFFFF5C8A), Color(0xFFFFD23F), Color(0xFF4CD6F0), Color(0xFF7ED957), Color(0xFFFFFFFF)];
     for (var i = 0; i < count; i++) {
-      final p = _take();
+      final p = _take(delay: delay);
       if (p == null) return;
       final angle = -math.pi / 2 + (_random.nextDouble() - 0.5) * math.pi * 1.5;
       final speed = cell * (2.6 + _random.nextDouble() * 3.2) * (0.85 + 0.2 * power);
@@ -202,10 +205,37 @@ class Effects {
       }
       return p;
     }(),
+    BitGlyph.balloon: Path()
+      ..addOval(Rect.fromCenter(center: const Offset(0, -0.15), width: 1.5, height: 1.75))
+      ..moveTo(0, 0.68)
+      ..lineTo(0.18, 0.95)
+      ..lineTo(-0.18, 0.95)
+      ..close(),
     BitGlyph.cube: Path()
       ..addRRect(RRect.fromRectAndRadius(
           Rect.fromCenter(center: Offset.zero, width: 1.4, height: 1.4), const Radius.circular(0.4))),
   };
+
+  /// One [glyph] moving at [velocity] (cells a second) with [fall] times
+  /// the usual pull: showers that drift down, balloons that rise.
+  void float(Offset at, Color color, BitGlyph glyph,
+      {Offset velocity = Offset.zero, double fall = 0, double size = 0.2, double life = 2, double delay = 0, double spin = 0}) {
+    final p = _take(delay: delay);
+    if (p == null) return;
+    p
+      ..kind = _Kind.bit
+      ..glyph = glyph
+      ..x = at.dx
+      ..y = at.dy
+      ..vx = velocity.dx * cell
+      ..vy = velocity.dy * cell
+      ..fall = fall
+      ..life = life
+      ..size = cell * size
+      ..angle = (_random.nextDouble() - 0.5) * 0.5
+      ..spin = spin
+      ..color = color;
+  }
 
   /// A twinkling 4-point sparkle that pops in, spins a little and fades.
   void star(Offset at, {double size = 0.22, Color color = const Color(0xFFFFFFFF), double delay = 0, double life = 0.45}) {
@@ -231,8 +261,8 @@ class Effects {
   }
 
   /// A soft coloured ring that expands to [to] cells (radius) and fades.
-  void ring(Offset at, Color color, {double from = 0.35, double to = 1.2, double life = 0.4, double width = 0.16}) {
-    final p = _take();
+  void ring(Offset at, Color color, {double from = 0.35, double to = 1.2, double life = 0.4, double width = 0.16, double delay = 0}) {
+    final p = _take(delay: delay);
     if (p == null) return;
     p
       ..kind = _Kind.ring
@@ -266,8 +296,8 @@ class Effects {
 
   /// A quick soft disc of light where a ball bursts: [color] lightened,
   /// swelling from [from] to [to] cells (radius) and fading.
-  void flash(Offset at, Color color, {double from = 0.3, double to = 0.6, double life = 0.2}) {
-    final p = _take();
+  void flash(Offset at, Color color, {double from = 0.3, double to = 0.6, double life = 0.2, double delay = 0}) {
+    final p = _take(delay: delay);
     if (p == null) return;
     p
       ..kind = _Kind.flash
@@ -352,13 +382,13 @@ class Effects {
       switch (p.kind) {
         case _Kind.confetti:
           p
-            ..vy += gravity * dt
+            ..vy += gravity * p.fall * dt
             ..vx *= 1 - 1.8 * dt;
         case _Kind.bit:
           // Floatier than confetti, so the shapes can be seen.
           p
-            ..vy += gravity * 0.6 * dt
-            ..vx *= 1 - 2.2 * dt;
+            ..vy += gravity * 0.6 * p.fall * dt
+            ..vx *= 1 - (p.fall == 1 ? 2.2 : 0.2) * dt;
         case _Kind.puff:
           p
             ..vx *= 1 - 5 * dt

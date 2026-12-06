@@ -99,7 +99,7 @@ class Progress extends ChangeNotifier {
     _giftDay = prefs.getInt(_giftDayKey);
     _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
     _spinWeek = prefs.getInt(_spinWeekKey);
-    _popFx = PopFx.byName(prefs.getString(_popFxKey));
+    _party = Celebration.byName(prefs.getString(_partyKey));
     _frame = NameFrame.byName(prefs.getString(_frameKey));
     _week = prefs.getInt(_weekKey) ?? 0;
     _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
@@ -131,7 +131,7 @@ class Progress extends ChangeNotifier {
   static const _giftDayKey = 'daily.giftDay';
   static const _giftStreakKey = 'daily.giftStreak';
   static const _spinWeekKey = 'spin.week';
-  static const _popFxKey = 'style.popFx';
+  static const _partyKey = 'style.party';
   static const _frameKey = 'style.frame';
   static const _weekKey = 'board.week';
   static const _weekPointsKey = 'board.weekPoints';
@@ -172,7 +172,7 @@ class Progress extends ChangeNotifier {
   int? _giftDay;
   int _giftStreak = 0;
   int? _spinWeek;
-  PopFx? _popFx;
+  Celebration _party = Celebration.confetti;
   NameFrame? _frame;
   int _week = 0;
   int _weekPoints = 0;
@@ -553,16 +553,29 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  // --- Pop effects and frames ------------------------------------------------
+  // --- Celebrations and frames -----------------------------------------------
 
-  bool ownsPop(PopFx p) => _owned.contains(p.id);
+  bool ownsParty(Celebration c) => c.free || _owned.contains(c.id);
   bool ownsFrame(NameFrame f) => _owned.contains(f.id);
 
-  /// The pop effect in use (null: the shape's own).
-  PopFx? get popFx => _popFx;
+  /// The win celebration in use.
+  Celebration get party => _party;
 
   /// The leaderboard frame in use (null: none).
   NameFrame? get frame => _frame;
+
+  /// Owns the shop item [id] (characters and the like, bought with
+  /// [buyItem]).
+  bool ownsItem(String id) => _owned.contains(id);
+
+  /// Buys the shop item [id] for [price] coins. Returns false, and pays
+  /// nothing, if already owned or the coins don't cover it.
+  bool buyItem(String id, int price) {
+    if (!_buyExtra(id, price)) return false;
+    _save();
+    notifyListeners();
+    return true;
+  }
 
   /// Buys an extra by its id and price. Returns false, and pays nothing, if
   /// already owned or the coins don't cover it.
@@ -573,9 +586,9 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  bool buyPop(PopFx p) {
-    if (!_buyExtra(p.id, p.price)) return false;
-    _popFx = p;
+  bool buyParty(Celebration c) {
+    if (c.free || !_buyExtra(c.id, c.price)) return false;
+    _party = c;
     _save();
     notifyListeners();
     return true;
@@ -589,10 +602,10 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  /// Uses an owned pop effect, or the shape's own with null.
-  void selectPop(PopFx? p) {
-    if (p != null && !ownsPop(p)) return;
-    _popFx = p;
+  /// Uses an owned celebration.
+  void selectParty(Celebration c) {
+    if (!ownsParty(c)) return;
+    _party = c;
     _save();
     notifyListeners();
   }
@@ -620,7 +633,7 @@ class Progress extends ChangeNotifier {
     if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
     prefs.setInt(_giftStreakKey, _giftStreak);
     if (_spinWeek case final w?) prefs.setInt(_spinWeekKey, w);
-    prefs.setString(_popFxKey, _popFx?.name ?? '');
+    prefs.setString(_partyKey, _party.name);
     prefs.setString(_frameKey, _frame?.name ?? '');
     prefs.setInt(_weekKey, _week);
     prefs.setInt(_weekPointsKey, _weekPoints);

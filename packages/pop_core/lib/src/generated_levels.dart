@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'generated_tuning.dart';
 import 'levels.dart';
 
-/// Levels 61-1000, built from a recipe rather than by hand. Each level number
+/// Levels 61-1500, built from a recipe rather than by hand. Each level number
 /// always gives the same level: its board, twist and goals come from a
 /// random generator seeded with the number, then the deal and a difficulty
 /// scale come from [generatedTuning] (written by tool/generate_levels.dart,
@@ -13,7 +13,7 @@ import 'levels.dart';
 /// three goals; every 5th is a breather with one easier goal.
 abstract final class GeneratedLevels {
   static const first = 61;
-  static const count = 940;
+  static const count = 1440;
   static int get last => first + count - 1;
 
   /// The boards the recipe picks from, and which of them hold shells and
@@ -26,12 +26,16 @@ abstract final class GeneratedLevels {
     Layouts.stoneCage, Layouts.canyon, Layouts.bombBase,
   ];
 
+  /// From level 1001 on, four more boards join in. (Kept apart so levels
+  /// 61-1000 stay exactly as they were.)
+  static const _moreLayouts = [..._layouts, Layouts.mountain, Layouts.stoneSteps, Layouts.arch, Layouts.layered];
+
   static const _setups = [
     LevelSetup.normal, LevelSetup.normal, LevelSetup.wall, LevelSetup.calm, LevelSetup.rush,
     LevelSetup.bombs, LevelSetup.bombWall, LevelSetup.stones,
   ];
 
-  /// Level [number] (61-1000) with the tuned deal and scale.
+  /// Level [number] (61-1500) with the tuned deal and scale.
   static LevelDef level(int number) {
     final (seed, scale, variant) = generatedTuning[number - first];
     return build(number, seed: seed, scale: scale, variant: variant);
@@ -42,13 +46,14 @@ abstract final class GeneratedLevels {
   /// is too hard. [variant] picks another board and goals for the same
   /// number when a level can't be won at all.
   static LevelDef build(int number, {required int seed, int scale = 100, int variant = 0}) {
-    final k = number - first; // 0-939
+    final k = number - first; // 0-1439
     final tier = math.min(k ~/ 50, 12); // harder every 50 levels, levelling off
     final r = math.Random(number * 7919 + 17 + variant * 104729);
     final boss = (k + 1) % 10 == 0;
     final breather = !boss && (k + 1) % 5 == 0;
     final still = !boss && !breather && r.nextInt(7) == 0;
-    final layout = _layouts[r.nextInt(_layouts.length)];
+    final boards = number > 1000 ? _moreLayouts : _layouts;
+    final layout = boards[r.nextInt(boards.length)];
     final setup = still ? LevelSetup.normal : _setups[r.nextInt(_setups.length)];
 
     final hasShells = layout.contains('s') ||

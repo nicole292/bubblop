@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
           Positioned.fill(
-            child: _FloatingBalls(clock: _drift, sprites: widget.sprites),
+            child: FloatingBalls(clock: _drift, sprites: widget.sprites),
           ),
           if (Season.winter)
             Positioned.fill(child: IgnorePointer(child: _Snowfall(clock: _drift))),
@@ -166,16 +166,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           child: CoinChip(coins: widget.progress.coins),
                         ),
                         const Spacer(),
-                        // The weekly lucky wheel, with a dot while it's ready.
-                        GlassIconButton(
-                          icon: Icons.casino_rounded,
-                          picture: const _MiniWheel(),
-                          dot: widget.progress.canSpin(DateTime.now()),
-                          tooltip: 'Lucky spin',
-                          onPressed: () {
-                            widget.onTap();
-                            showLuckySpin(context, progress: widget.progress, onWin: widget.onSpinWin);
-                          },
+                        // The leaderboards, top right: your character and a trophy.
+                        _RanksButton(
+                          avatar: widget.online.avatar,
+                          onPressed: widget.onRanks,
                         ),
                         const SizedBox(width: 10),
                         // Sound, music, vibration, faces and theme, all behind one button.
@@ -191,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                   ),
                   const Spacer(flex: 3),
-                  _Logo(clock: _clock, sprites: widget.sprites),
+                  BubblopLogo(clock: _clock, sprites: widget.sprites),
                   const SizedBox(height: 14),
                   Text(
                     'DROP  •  MATCH  •  CHAIN',
@@ -285,18 +279,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                         SizedBox(
                           width: 84,
-                          child: GlassIconButton(
-                            icon: Icons.emoji_events_rounded,
-                            // You, as everyone else sees you.
-                            picture: PlayerAvatar(
-                              avatar: widget.online.avatar,
-                              frame: widget.progress.frame,
-                              size: 46,
-                            ),
-                            tooltip: 'Ranks',
-                            label: 'Ranks',
-                            size: 52,
-                            onPressed: widget.onRanks,
+                          child: _SpinButton(
+                            clock: _drift,
+                            ready: widget.progress.canSpin(DateTime.now()),
+                            daysLeft: widget.progress.daysToNextSpin(DateTime.now()),
+                            onPressed: () {
+                              widget.onTap();
+                              showLuckySpin(context, progress: widget.progress, onWin: widget.onSpinWin);
+                            },
                           ),
                         ),
                         SizedBox(
@@ -419,8 +409,8 @@ class _ShinyButton extends StatelessWidget {
 
 /// Glossy balls drifting slowly upward behind everything; bigger ones are
 /// nearer (brighter and faster), and each sways a little.
-class _FloatingBalls extends StatelessWidget {
-  const _FloatingBalls({required this.clock, required this.sprites});
+class FloatingBalls extends StatelessWidget {
+  const FloatingBalls({super.key, required this.clock, required this.sprites});
   final Animation<double> clock;
   final OrbSprites? sprites;
 
@@ -547,8 +537,8 @@ class _SignatureState extends State<_Signature>
 
 /// "Bubblop" in chunky letters, one ball colour each, bouncing in turn, with
 /// balls bobbing around it.
-class _Logo extends StatelessWidget {
-  const _Logo({required this.clock, required this.sprites});
+class BubblopLogo extends StatelessWidget {
+  const BubblopLogo({super.key, required this.clock, required this.sprites});
 
   final Animation<double> clock;
   final OrbSprites? sprites;
@@ -731,46 +721,123 @@ class _FacePainter extends CustomPainter {
       old.t != t || old.shape != shape || old.seed != seed;
 }
 
-/// A tiny colourful wheel for the lucky spin button.
-class _MiniWheel extends StatelessWidget {
-  const _MiniWheel();
+/// Ranks, in the top right corner: a gold trophy and your character.
+class _RanksButton extends StatelessWidget {
+  const _RanksButton({required this.avatar, required this.onPressed});
+  final String avatar;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size.square(28), painter: _MiniWheelPainter());
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Ranks',
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
+          decoration: glass(22),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PlayerAvatar(avatar: avatar, size: 40),
+              const SizedBox(width: 4),
+              const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD45C), size: 24),
+              const SizedBox(width: 3),
+              Text('Ranks', style: PopType.of(15, 1000, color: Colors.white)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _MiniWheelPainter extends CustomPainter {
-  static const _colors = [
-    Color(0xFFFF5C8A),
-    Color(0xFFFFB020),
-    Color(0xFF7ED957),
-    Color(0xFF3FA9F5),
-    Color(0xFFB04CFF),
-    Color(0xFFFF8A1A),
-  ];
+/// The weekly lucky wheel on the home screen: it turns slowly and shines
+/// while a spin is ready, and says how many days are left when it isn't.
+class _SpinButton extends StatelessWidget {
+  const _SpinButton({required this.clock, required this.ready, required this.daysLeft, required this.onPressed});
+  final Animation<double> clock;
+  final bool ready;
+  final int daysLeft;
+  final VoidCallback onPressed;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final sweep = math.pi * 2 / _colors.length;
-    for (var i = 0; i < _colors.length; i++) {
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2 + i * sweep, sweep, true,
-          Paint()..color = _colors[i]);
-    }
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = Colors.white,
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: ready ? 'Lucky spin, ready' : 'Lucky spin in $daysLeft days',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 52,
+              child: AnimatedBuilder(
+                animation: clock,
+                builder: (context, _) {
+                  final t = clock.value * 60; // seconds
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      if (ready)
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFFFD45C).withValues(alpha: 0.5 + 0.3 * math.sin(t * 4)),
+                                blurRadius: 14,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
+                      Transform.rotate(
+                        angle: ready ? t * 0.9 : 0,
+                        child: CustomPaint(size: const Size.square(52), painter: WheelPainter(lights: t, small: true)),
+                      ),
+                      // The pointer.
+                      Positioned(top: -5, child: CustomPaint(size: const Size(14, 14), painter: PointerPainter())),
+                      if (ready)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: Palette.danger,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                ready ? 'Spin!' : (daysLeft == 1 ? '1 day' : '$daysLeft days'),
+                maxLines: 1,
+                style: PopType.of(13, 800, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    canvas.drawCircle(c, r * 0.24, Paint()..color = Colors.white);
   }
-
-  @override
-  bool shouldRepaint(_MiniWheelPainter old) => false;
 }
 
 /// Last week's leaderboard prize: your place and the coins it won.

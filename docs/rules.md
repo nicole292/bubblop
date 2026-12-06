@@ -73,12 +73,13 @@ Status: draft spec for the first prototype. Every number here lives in
 - In the campaign the same thing happens, but the banner says "Speed up!" so it is not
   confused with the campaign level number.
 
-## Campaign (1000 levels)
-Levels 1-60 are hand-made (`Campaign.handmade`). Levels 61-1000 come from a recipe in
+## Campaign (1500 levels)
+Levels 1-60 are hand-made (`Campaign.handmade`). Levels 61-1500 come from a recipe in
 `packages/pop_core/lib/src/generated_levels.dart`: harder every 50 levels, a boss with three
 goals every 10th, a one-goal breather every 5th. `tool/generate_levels.dart` tunes each one's
 deal and target size until the greedy bot can win it, and records a winning line in
-`test/generated_solutions.dart`.
+`test/generated_solutions.dart`. From level 1001 four more boards join in (mountain,
+stone steps, arch, layered); `--from=1001` tunes only the new levels.
 
 Defined in `packages/pop_core/lib/src/levels.dart`; same rules as Endless, but every level
 plays its own way, unlike Classic's endless rising rows:
@@ -125,7 +126,7 @@ plays its own way, unlike Classic's endless rising rows:
   (fixed, shown).
 - Special gift after 10, 20, 30, 40: 100 coins plus Kitties / Donuts / Planets / Cherries.
 - Achievements (each once): First win 20, Chain reaction 20, Complete 5 levels 40,
-  Complete 10 levels 60, Personal best (Classic) 30, All 1,000 levels 1500 coins.
+  Complete 10 levels 60, Personal best (Classic) 30, All 1,500 levels 1500 coins.
 - After 40: 35 coins a level (41-60), then 40, 45, 50; gift boxes keep coming every third
   level, and every 50th level (and 60) is a special gift of 300+ coins.
 - Power-ups, bought in the shop (any number, kept until used, `app/lib/progress/power_ups.dart`)

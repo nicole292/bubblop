@@ -110,14 +110,15 @@ void main() {
   group('shop extras', () {
     test('pop effects and frames are bought once, then used', () {
       final p = Progress.memory()..grantCoinsForScreenshots(2000);
-      expect(p.buyPop(PopFx.hearts), isTrue);
-      expect(p.popFx, PopFx.hearts);
-      expect(p.coins, 2000 - PopFx.hearts.price);
-      expect(p.buyPop(PopFx.hearts), isFalse, reason: 'already owned');
-      p.selectPop(null);
-      expect(p.popFx, isNull);
-      p.selectPop(PopFx.gems);
-      expect(p.popFx, isNull, reason: 'not owned');
+      expect(p.party, Celebration.confetti, reason: 'confetti is free');
+      expect(p.buyParty(Celebration.hearts), isTrue);
+      expect(p.party, Celebration.hearts);
+      expect(p.coins, 2000 - Celebration.hearts.price);
+      expect(p.buyParty(Celebration.hearts), isFalse, reason: 'already owned');
+      p.selectParty(Celebration.confetti);
+      expect(p.party, Celebration.confetti);
+      p.selectParty(Celebration.gems);
+      expect(p.party, Celebration.confetti, reason: 'not owned');
       expect(p.buyFrame(NameFrame.crown), isTrue);
       expect(p.frame, NameFrame.crown);
     });

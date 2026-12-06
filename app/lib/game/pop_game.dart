@@ -8,6 +8,7 @@ import 'package:flutter/painting.dart';
 import 'package:pop_core/pop_core.dart';
 
 import '../render/background.dart';
+import '../render/celebrations.dart';
 import '../render/effects.dart';
 import '../progress/achievements.dart';
 import '../progress/power_ups.dart';
@@ -837,13 +838,12 @@ class PopGame extends FlameGame {
     _tutorial = TutorialStep.off;
   }
 
-  /// Confetti in every ball colour behind the results card.
+  /// The player's chosen celebration (confetti unless they bought another)
+  /// behind the results card.
   void _celebrate() {
     final area = _boardArea;
     if (area == null) return;
-    for (var i = 0; i < Palette.balls.length; i++) {
-      effects.confetti(area.center.translate((i - 2) * 40.0, -40), Palette.balls[i], count: 14, power: 2.5);
-    }
+    celebrate(effects, area, progress.party, Palette.balls);
   }
 
   void _banner(String text) {
@@ -970,7 +970,7 @@ class PopGame extends FlameGame {
           ..star(at, size: 0.3, color: Color.lerp(color, const Color(0xFFFFFFFF), 0.4)!, life: 0.4)
           ..sparkles(at, count: 2, spread: 0.45, color: color);
         // Shaped pieces burst into their own little shapes too.
-        final glyph = progress.popFx?.glyph ?? popGlyph(Palette.shape);
+        final glyph = popGlyph(Palette.shape);
         if (glyph != null) effects.bits(at, color, glyph, count: (2 + 0.8 * intensity).round(), power: intensity);
       }
       final center = sum / n.toDouble();

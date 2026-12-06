@@ -7,20 +7,29 @@
 //
 //   cd packages/pop_core
 //   dart run tool/star_thresholds.dart
+//
+// With --from=N, levels before N keep their current thresholds.
 
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:pop_core/pop_core.dart';
+import 'package:pop_core/src/level_stars.dart';
 
 import '../test/generated_solutions.dart';
 import '../test/level_solutions.dart';
 
 const attempts = 16;
 
-void main() {
+void main(List<String> args) {
+  final from = args.where((a) => a.startsWith('--from=')).map((a) => int.parse(a.substring(7))).firstOrNull ?? 1;
   final rows = <String>[];
   for (final level in Campaign.levels) {
+    if (level.number < from) {
+      final (three, two) = levelStarDrops[level.number - 1];
+      rows.add('  ($three, $two), // ${level.number}');
+      continue;
+    }
     final wins = <int>[];
     for (var a = 0; a < attempts; a++) {
       final game = level.newGame();

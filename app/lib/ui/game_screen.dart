@@ -222,6 +222,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 final level = hud.levelNumber!;
                 return LevelResultPanel(
                   hud: hud,
+                  avatar: widget.online.avatar,
+                  frame: widget.progress.frame,
                   onNext: () => _show(_Mode.levels, openLevel: level + 1),
                   onReplay: () => _play(tutorial: false, level: Campaign.level(level)),
                   // "LEVEL n" opens that level's goal card, with the map behind it.
@@ -239,6 +241,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               }
               return GameOverPanel(
                 hud: hud,
+                avatar: widget.online.avatar,
+                frame: widget.progress.frame,
                 onPlayAgain: () => _play(tutorial: false),
                 onHome: _home,
                 undoCost: game.canUndo ? game.undoCost : null,
@@ -285,15 +289,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             ),
           if (_mode == _Mode.welcome)
             Positioned.fill(
-              child: WelcomeScreen(
-                online: widget.online,
-                progress: widget.progress,
-                onTap: _tap,
-                onDone: () {
-                  widget.sfx.newBest();
-                  widget.haptics.big();
-                  setState(() => _mode = _Mode.home);
-                },
+              // Rebuilds when the ball sprites are ready, for the logo.
+              child: ValueListenableBuilder<HudState>(
+                valueListenable: game.hud,
+                builder: (context, _, _) => WelcomeScreen(
+                  online: widget.online,
+                  sprites: game.sprites,
+                  progress: widget.progress,
+                  onTap: _tap,
+                  onDone: () {
+                    widget.sfx.newBest();
+                    widget.haptics.big();
+                    setState(() => _mode = _Mode.home);
+                  },
+                ),
               ),
             ),
           if (_mode == _Mode.ranks)
@@ -329,6 +338,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   _ => StyleScreen(
                       progress: widget.progress,
                       settings: widget.settings,
+                      online: widget.online,
                       onBack: () => _show(_Mode.home),
                       onTap: _tap,
                       onBought: () {
