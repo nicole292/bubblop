@@ -78,7 +78,7 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
     Color(0xFFB04CFF),
     Color(0xFFFF8A1A),
     Color(0xFF2EC9A0),
-    Color(0xFF2A7DE1),
+    Color(0xFF7B5CFF),
   ];
 
   @override
@@ -120,7 +120,7 @@ class _LuckySpinState extends State<_LuckySpin> with SingleTickerProviderStateMi
         decoration: BoxDecoration(
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
-          boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
+          boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

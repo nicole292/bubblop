@@ -40,7 +40,7 @@ class WelcomeScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Palette.card,
                       borderRadius: BorderRadius.circular(30),
-                      boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 30, offset: Offset(0, 12))],
+                      boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
                     ),
                     child: NameForm(online: online, progress: progress, button: "Let's play!", onDone: onDone, onTap: onTap),
                   ),
@@ -169,7 +169,7 @@ class _NameFormState extends State<NameForm> {
                   decoration: BoxDecoration(
                     color: Palette.accent,
                     borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [BoxShadow(color: Color(0xFF1A5BB0), offset: Offset(0, 3))],
+                    boxShadow: const [BoxShadow(color: Color(0xFF5A3FD6), offset: Offset(0, 3))],
                   ),
                   child: const Icon(Icons.casino_rounded, color: Colors.white, size: 28),
                 ),

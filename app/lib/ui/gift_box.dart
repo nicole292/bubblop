@@ -60,7 +60,7 @@ class _GiftBoxState extends State<GiftBox> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final boxColor = _special ? const Color(0xFF2A7DE1) : const Color(0xFFF2414C);
+    final boxColor = _special ? const Color(0xFF8B5CF6) : const Color(0xFFFF5C8A);
     // Gold ribbon and bow, so they show on the white card.
     const ribbon = Palette.gold;
     return GestureDetector(
