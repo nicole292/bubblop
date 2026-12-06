@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../game/palette.dart';
 import '../game/season.dart';
+import 'winter.dart';
 
 class _Bubble {
   double x = 0, y = 0, r = 10, speed = 10, phase = 0;
@@ -108,6 +109,7 @@ class SkyBackground {
       _snow.color = Color.fromRGBO(255, 255, 255, 0.55 + f[2] * 0.1);
       canvas.drawCircle(Offset(f[0] + math.sin(_time * 0.9 + f[3]) * 10, f[1]), f[2], _snow);
     }
+    if (Season.winter) paintSnowDrifts(canvas, _size);
 
     for (final b in _bubbles) {
       final c = Offset(b.x + math.sin(_time * 0.8 + b.phase) * 8, b.y);

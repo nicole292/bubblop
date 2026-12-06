@@ -103,7 +103,12 @@ abstract final class ShapeThemes {
       [Color(0xFFE5243B), Color(0xFFFF8C1A), Color(0xFFFFEE58), Color(0xFF5CB83E), Color(0xFF7B3FA0)],
       [Color(0xFF86CC66), Color(0xFFFFC766), Color(0xFFFF9A76)]);
 
-  static const all = [gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard];
+  /// The winter event's look (December): festive balls on an icy sky.
+  static const winter = ShapeTheme('Winter',
+      [Color(0xFF2FA84F), Color(0xFFE5243B), Color(0xFF4FB6F0), Color(0xFFFFC43D), Color(0xFF8A5CD6)],
+      [Color(0xFF5FB3F2), Color(0xFF86C6F5), Color(0xFFA9D6F7)]);
+
+  static const all = [gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard, winter];
 }
 
 /// The surface of a ball set, painted over every ball so sets differ in

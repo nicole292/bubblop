@@ -61,6 +61,8 @@ class StyleScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
+                      _lookCard(),
+                      const SizedBox(height: 14),
                       _shapeCard(context),
                     ],
                   ),
@@ -155,6 +157,40 @@ class StyleScreen extends StatelessWidget {
   }
 
   /// Light, dark or follow the phone; the same setting as in the pause menu.
+  /// Faces on the balls, and light or dark: right where the shapes are
+  /// chosen, so the whole look is set in one place.
+  Widget _lookCard() => Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          color: Palette.card,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => Column(
+            children: [
+              ToggleRow(
+                icon: Icons.emoji_emotions_rounded,
+                label: 'Faces',
+                value: settings.faces,
+                onChanged: (v) {
+                  settings.faces = v;
+                  onTap();
+                },
+              ),
+              ThemeRow(
+                value: settings.theme,
+                onChanged: (v) {
+                  settings.theme = v;
+                  onTap();
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+
   /// Owned: use it. Coin item: ask before spending. Otherwise say how to get it.
   Future<void> _tapItem(BuildContext context, Cosmetic c) async {
     if (progress.selected(c.kind) == c) return;

@@ -507,6 +507,19 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
+  /// Buys [b]. Returns false, and pays nothing, if the coins don't cover
+  /// it. Items over [PowerUp.maxStock] are capped.
+  bool buyBundle(Bundle b) {
+    if (_coins < b.price) return false;
+    _coins -= b.price;
+    for (final e in b.items.entries) {
+      _stock[e.key] = (stock(e.key) + e.value).clamp(0, PowerUp.maxStock);
+    }
+    _save();
+    notifyListeners();
+    return true;
+  }
+
   /// Uses one [p]. Returns false if there is none.
   bool usePowerUp(PowerUp p) {
     final have = stock(p);

@@ -34,7 +34,7 @@ void main() {
     expect(find.bySemanticsLabel('Level 1, completed'), findsOneWidget);
     expect(find.bySemanticsLabel('Level 4'), findsOneWidget, reason: 'the next level is open');
     expect(find.bySemanticsLabel('Level 5, locked'), findsOneWidget);
-    expect(find.textContaining('3 of 560 complete'), findsOneWidget);
+    expect(find.textContaining('3 of 1000 complete'), findsOneWidget);
 
     // A locked level does not open, and says why.
     await tester.tap(find.bySemanticsLabel('Level 5, locked'));
@@ -43,8 +43,11 @@ void main() {
     expect(find.text('Play'), findsNothing);
     expect(find.text('Complete level 4 to unlock the next one!'), findsOneWidget);
 
-    // The open level shows its goal card, then starts.
-    await tester.tap(find.bySemanticsLabel('Level 4'));
+    // The open level shows its goal card, then starts. (On the winding
+    // path a level sits off to one side of its row: tap the bubble itself.)
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.descendant(of: find.bySemanticsLabel('Level 4'), matching: find.byType(GestureDetector)).first);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(Campaign.level(4).goals.single.text), findsOneWidget);
     await tester.tap(find.text('Play'));

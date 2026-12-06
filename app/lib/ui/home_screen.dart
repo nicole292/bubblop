@@ -6,6 +6,7 @@ import '../game/faces.dart';
 import '../dev/shot_driver.dart';
 import '../game/palette.dart';
 import '../game/season.dart';
+import '../render/winter.dart';
 import '../progress/cosmetics.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
@@ -168,10 +169,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       spacing: 2.5,
                     ),
                   ),
-                  if (Season.winter) ...[
-                    const SizedBox(height: 10),
-                    const _WinterSign(),
-                  ],
                   const Spacer(flex: 3),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 44),
@@ -748,31 +745,6 @@ class _DailyPill extends StatelessWidget {
   }
 }
 
-/// The winter event's sign under the logo.
-class _WinterSign extends StatelessWidget {
-  const _WinterSign();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 8, offset: const Offset(0, 3))],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF3FA9F5)),
-          const SizedBox(width: 6),
-          Text('Winter event', style: PopType.of(14, 1000, color: const Color(0xFF2E6FBF))),
-        ],
-      ),
-    );
-  }
-}
-
 /// Snow drifting down the home screen during the winter event.
 class _Snowfall extends StatelessWidget {
   const _Snowfall({required this.clock});
@@ -804,6 +776,7 @@ class _SnowPainter extends CustomPainter {
       paint.color = Color.fromRGBO(255, 255, 255, 0.55 + r * 0.1);
       canvas.drawCircle(Offset(x, y), r, paint);
     }
+    paintSnowDrifts(canvas, size);
   }
 
   @override

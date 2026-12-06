@@ -107,7 +107,7 @@ void main() {
   });
 
   test('every campaign level plays its setup and limit, and its winning line wins in the app', () {
-    // The hand-made levels; pop_core's tests replay all 560 without animation.
+    // The hand-made levels; pop_core's tests replay all 1,000 without animation.
     for (final level in Campaign.handmade.where((l) => l.drops != null || l.setup != LevelSetup.normal)) {
       final game = makeGame();
       game.restart(level: level);

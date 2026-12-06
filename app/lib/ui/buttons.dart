@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
+import '../game/season.dart';
+import '../render/winter.dart';
 import '../services/settings.dart';
 import 'type.dart';
 
@@ -13,7 +15,7 @@ class BigButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.colors = const [Palette.buttonStart, Palette.buttonEnd],
-    this.baseColor = const Color(0xFFD9406E),
+    this.baseColor = Palette.buttonBase,
     this.height = 60,
   });
 
@@ -41,37 +43,61 @@ class _BigButtonState extends State<BigButton> {
         setState(() => _down = false);
         widget.onPressed();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 70),
-        height: widget.height,
-        width: double.infinity,
-        margin: EdgeInsets.only(top: 5 - depth),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.height / 2),
-          gradient: LinearGradient(colors: widget.colors),
-          boxShadow: [
-            BoxShadow(color: widget.baseColor, offset: Offset(0, depth)),
-            BoxShadow(color: widget.colors.last.withValues(alpha: 0.35), blurRadius: 16, offset: Offset(0, depth + 4)),
-          ],
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.icon != null) ...[
-                Icon(widget.icon, color: Colors.white, size: widget.height * 0.42),
-                const SizedBox(width: 8),
-              ],
-              Text(widget.label, style: PopType.of(widget.height * 0.34, 900, color: Colors.white, spacing: 0.3)),
+      child: Season.winter ? _snowy(_button(depth)) : _button(depth),
+    );
+  }
+
+  /// The winter event puts a cap of snow on the big buttons.
+  Widget _snowy(Widget button) => CustomPaint(foregroundPainter: _SnowCapPainter(widget.height), child: button);
+
+  Widget _button(double depth) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 70),
+      height: widget.height,
+      width: double.infinity,
+      margin: EdgeInsets.only(top: 5 - depth),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.height / 2),
+        gradient: LinearGradient(colors: widget.colors),
+        boxShadow: [
+          BoxShadow(color: widget.baseColor, offset: Offset(0, depth)),
+          BoxShadow(color: widget.colors.last.withValues(alpha: 0.35), blurRadius: 16, offset: Offset(0, depth + 4)),
+        ],
+      ),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.icon != null) ...[
+              Icon(widget.icon, color: Colors.white, size: widget.height * 0.42),
+              const SizedBox(width: 8),
             ],
-          ),
+            Text(widget.label, style: PopType.of(widget.height * 0.34, 900, color: Colors.white, spacing: 0.3)),
+          ],
         ),
       ),
     );
   }
+}
+
+class _SnowCapPainter extends CustomPainter {
+  _SnowCapPainter(this.height);
+  final double height;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, size.height - height, size.width, height),
+      Radius.circular(height / 2),
+    );
+    paintSnowCap(canvas, box, height * 0.3, seed: size.width.round());
+  }
+
+  @override
+  bool shouldRepaint(_SnowCapPainter old) => old.height != height;
 }
 
 /// A secondary action: white pill with ink text.

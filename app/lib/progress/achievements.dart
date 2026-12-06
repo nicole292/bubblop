@@ -63,8 +63,8 @@ abstract final class Achievements {
     Achievement(AchievementId.cleanWins10, 'No help needed', 'Win 10 levels without power-ups or undo', 150,
         metric: Metric.cleanWins, target: 10),
     Achievement(AchievementId.personalBest, 'Personal best', 'Set a new best score in Classic', 30),
-    Achievement(AchievementId.allLevels, 'Bubblop master', 'Complete all 560 levels', 1000,
-        metric: Metric.levels, target: 560),
+    Achievement(AchievementId.allLevels, 'Bubblop master', 'Complete all 1,000 levels', 1500,
+        metric: Metric.levels, target: 1000),
   ];
 
   static Achievement of(AchievementId id) => all.firstWhere((a) => a.id == id);

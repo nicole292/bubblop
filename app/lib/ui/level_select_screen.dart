@@ -52,22 +52,30 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   )..repeat();
-  final _currentKey = GlobalKey();
+  final _scroll = ScrollController();
   late int? _open = widget.openLevel;
+
+  /// Sizes of the path map, set while laying it out.
+  _PathMetrics? _metrics;
 
   @override
   void initState() {
     super.initState();
-    // Start with the next level to play in view.
+    // Start with the next level to play in view, a little above the middle.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _currentKey.currentContext;
-      if (context != null) Scrollable.ensureVisible(context, alignment: 0.4);
+      final m = _metrics;
+      if (m == null || !_scroll.hasClients) return;
+      final target =
+          m.offsetOf(widget.progress.currentLevel) -
+          _scroll.position.viewportDimension * 0.4;
+      _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
     });
   }
 
   @override
   void dispose() {
     _pulse.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -157,26 +165,42 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
                     builder: (context, constraints) {
                       // Nearly full width on a tablet, a little short of the edges.
                       final width = math.min(constraints.maxWidth, 455.0);
-                      // Five per row inside a group card: page padding 2×16,
-                      // card padding 2×14 and its border, four gaps, and slack.
-                      final node = ((width - 32 - 28 - 4 * _gap - 8) / 5).clamp(44.0, 72.0);
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-                        child: Center(
-                          child: SizedBox(
-                            width: width - 32,
-                            child: Column(
-                              children: [
-                                for (
-                                  var chapter = 0;
-                                  chapter < Campaign.count ~/ 10;
-                                  chapter++
-                                )
-                                  _chapter(chapter, node),
-                              ],
-                            ),
-                          ),
+                      // One level at a time along a winding path.
+                      final node = (width * 0.19).clamp(60.0, 84.0);
+                      final m = _metrics = _PathMetrics(
+                        width: width - 32,
+                        node: node,
+                      );
+                      return ListView.builder(
+                        controller: _scroll,
+                        padding: EdgeInsets.fromLTRB(
+                          (constraints.maxWidth - m.width) / 2,
+                          18,
+                          (constraints.maxWidth - m.width) / 2,
+                          28,
                         ),
+                        itemCount: Campaign.count ~/ 10 * 11,
+                        // Every item has a fixed height, so a long map scrolls smoothly.
+                        itemExtentBuilder: (i, _) => i % 11 == 0
+                            ? _PathMetrics.bannerHeight
+                            : m.rowHeight,
+                        itemBuilder: (context, i) {
+                          final chapter = i ~/ 11;
+                          if (i % 11 == 0) {
+                            return _WorldBanner(
+                              chapter: chapter,
+                              progress: progress,
+                            );
+                          }
+                          final level = chapter * 10 + i % 11;
+                          return _PathRow(
+                            level: level,
+                            metrics: m,
+                            progress: progress,
+                            pulse: _pulse,
+                            onTap: () => _tapLevel(level),
+                          );
+                        },
                       );
                     },
                   ),
@@ -198,88 +222,10 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
       ),
     );
   }
-
-  static const _gap = 12.0;
-
-  Widget _chapter(int chapter, double node) {
-    final first = chapter * 10 + 1;
-    final last = first + 9;
-    final done = [
-      for (var l = first; l <= last; l++) widget.progress.isCompleted(l),
-    ].where((c) => c).length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
-        decoration: glass(28).copyWith(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              _worlds[chapter % _worlds.length].$2.withValues(alpha: 0.45),
-              _worlds[chapter % _worlds.length].$2.withValues(alpha: 0.15),
-            ],
-          ),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _worlds[chapter % _worlds.length].$1,
-                      style: PopType.of(17, 1000, color: Colors.white),
-                    ),
-                    Text(
-                      'Levels $first–$last',
-                      style: PopType.of(12, 900, color: const Color(0xD9FFFFFF)),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  '$done/10',
-                  style: PopType.of(
-                    14,
-                    900,
-                    color: const Color(0xD9FFFFFF),
-                    numbers: true,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: _gap,
-              // Room for the stars under each level.
-              runSpacing: _gap + 10,
-              alignment: WrapAlignment.center,
-              children: [
-                for (var level = first; level <= last; level++)
-                  _LevelNode(
-                    key: level == widget.progress.currentLevel
-                        ? _currentKey
-                        : null,
-                    level: level,
-                    size: node,
-                    progress: widget.progress,
-                    pulse: _pulse,
-                    onTap: () => _tapLevel(level),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _LevelNode extends StatelessWidget {
   const _LevelNode({
-    super.key,
     required this.level,
     required this.size,
     required this.progress,
@@ -419,7 +365,10 @@ class _LevelNode extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: -size * 0.14,
-                  child: _NodeStars(stars: progress.starsOn(level), size: size * 0.28),
+                  child: _NodeStars(
+                    stars: progress.starsOn(level),
+                    size: size * 0.28,
+                  ),
                 ),
               if (gift != GiftKind.none)
                 Positioned(
@@ -984,9 +933,232 @@ class _NodeStars extends StatelessWidget {
             Icons.star_rounded,
             size: i == 1 ? size * 1.2 : size,
             color: i < stars ? Palette.gold : const Color(0xCCFFFFFF),
-            shadows: const [Shadow(color: Color(0x66000000), blurRadius: 3, offset: Offset(0, 1))],
+            shadows: const [
+              Shadow(
+                color: Color(0x66000000),
+                blurRadius: 3,
+                offset: Offset(0, 1),
+              ),
+            ],
           ),
       ],
+    );
+  }
+}
+
+/// Sizes of the path map: rows of one level each, and a banner opening each
+/// world of ten levels.
+class _PathMetrics {
+  _PathMetrics({required this.width, required this.node});
+  final double width;
+  final double node;
+
+  static const bannerHeight = 76.0;
+  double get rowHeight => node * 1.32;
+
+  /// Where along the path (centre x) level [level] sits: it winds gently
+  /// from side to side.
+  double xOf(int level) {
+    final amplitude = (width - node) / 2 * 0.78;
+    return width / 2 + amplitude * math.sin((level - 1) * 0.85);
+  }
+
+  /// Scroll offset of [level]'s row.
+  double offsetOf(int level) {
+    final chapter = (level - 1) ~/ 10;
+    return chapter * (bannerHeight + 10 * rowHeight) +
+        bannerHeight +
+        ((level - 1) % 10) * rowHeight;
+  }
+}
+
+/// One level on the path, with the trail coming in from the level before
+/// and going on to the next (a world's banner breaks the trail).
+class _PathRow extends StatelessWidget {
+  const _PathRow({
+    required this.level,
+    required this.metrics,
+    required this.progress,
+    required this.pulse,
+    required this.onTap,
+  });
+
+  final int level;
+  final _PathMetrics metrics;
+  final Progress progress;
+  final Animation<double> pulse;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = metrics;
+    final x = m.xOf(level);
+    final first = (level - 1) % 10 == 0;
+    final last = level % 10 == 0 || level == Campaign.count;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _TrailPainter(
+              from: first ? null : (m.xOf(level - 1) + x) / 2,
+              at: x,
+              to: last ? null : (x + m.xOf(level + 1)) / 2,
+              walkedIn: progress.isCompleted(level - 1) || level == 1,
+              walkedOut: progress.isCompleted(level),
+            ),
+          ),
+        ),
+        Positioned(
+          left: x - m.node / 2,
+          top: (m.rowHeight - m.node) / 2 - m.node * 0.06,
+          child: _LevelNode(
+            level: level,
+            size: m.node,
+            progress: progress,
+            pulse: pulse,
+            onTap: onTap,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The dotted trail through a row: in from the top at [from], through the
+/// level at [at], out at the bottom at [to]. Walked parts are solid white.
+class _TrailPainter extends CustomPainter {
+  _TrailPainter({
+    this.from,
+    required this.at,
+    this.to,
+    required this.walkedIn,
+    required this.walkedOut,
+  });
+  final double? from;
+  final double at;
+  final double? to;
+  final bool walkedIn;
+  final bool walkedOut;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = Offset(at, size.height / 2);
+    void dots(Offset a, Offset control, Offset b, bool walked) {
+      final paint = Paint()
+        ..color = walked ? const Color(0xF2FFFFFF) : const Color(0x73FFFFFF);
+      const steps = 9;
+      for (var i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final p = Offset(
+          (1 - t) * (1 - t) * a.dx +
+              2 * (1 - t) * t * control.dx +
+              t * t * b.dx,
+          (1 - t) * (1 - t) * a.dy +
+              2 * (1 - t) * t * control.dy +
+              t * t * b.dy,
+        );
+        canvas.drawCircle(p, walked ? 4 : 3.2, paint);
+      }
+    }
+
+    final f = from;
+    if (f != null) {
+      dots(Offset(f, 0), Offset(at, size.height * 0.08), mid, walkedIn);
+    }
+    final t = to;
+    if (t != null) {
+      dots(
+        mid,
+        Offset(at, size.height * 0.92),
+        Offset(t, size.height),
+        walkedOut,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrailPainter old) =>
+      old.from != from ||
+      old.at != at ||
+      old.to != to ||
+      old.walkedIn != walkedIn ||
+      old.walkedOut != walkedOut;
+}
+
+/// The banner that opens each world of ten levels: its name and colour,
+/// the levels it holds, and how many are done and stars won there.
+class _WorldBanner extends StatelessWidget {
+  const _WorldBanner({required this.chapter, required this.progress});
+  final int chapter;
+  final Progress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final (name, color) = _worlds[chapter % _worlds.length];
+    final first = chapter * 10 + 1;
+    final last = first + 9;
+    var done = 0, stars = 0;
+    for (var l = first; l <= last; l++) {
+      if (progress.isCompleted(l)) done++;
+      stars += progress.starsOn(l);
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color, Color.lerp(color, Colors.white, 0.25)!],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.8),
+            width: 2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      name,
+                      style: PopType.of(18, 1000, color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    'Levels $first–$last',
+                    style: PopType.of(12, 900, color: const Color(0xE6FFFFFF)),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '$done/10',
+              style: PopType.of(14, 1000, color: Colors.white, numbers: true),
+            ),
+            const SizedBox(width: 10),
+            const Icon(Icons.star_rounded, color: Color(0xFFFFE07A), size: 20),
+            Text(
+              '$stars',
+              style: PopType.of(14, 1000, color: Colors.white, numbers: true),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

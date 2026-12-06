@@ -296,7 +296,7 @@ ssssss""";
 /// combine two. The targets were set from the greedy bot in tool/levels.dart,
 /// and each seed was chosen so the bot wins its level at the intended rate.
 abstract final class Campaign {
-  /// Every level: the 60 hand-made ones, then [GeneratedLevels] (61-560).
+  /// Every level: the 60 hand-made ones, then [GeneratedLevels] (61-1000).
   static final List<LevelDef> levels = List.unmodifiable([
     ...handmade,
     for (var n = GeneratedLevels.first; n <= GeneratedLevels.last; n++) GeneratedLevels.level(n),

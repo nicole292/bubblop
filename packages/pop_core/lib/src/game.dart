@@ -407,6 +407,16 @@ class Game {
     return MoveResult(events, points);
   }
 
+  /// Swaps the current ball with the one after it (a power-up). Doesn't use
+  /// a drop. Refused when the round is over or both are the same colour.
+  bool swapNext() {
+    if (_isOver || _queue.length < 2 || _queue[0] == _queue[1]) return false;
+    final first = _queue[0];
+    _queue[0] = _queue[1];
+    _queue[1] = first;
+    return true;
+  }
+
   /// Holds back the rising rows for [drops] more drops.
   bool freezeRows(int drops) {
     if (_isOver || !config.rowsRise || drops <= 0) return false;

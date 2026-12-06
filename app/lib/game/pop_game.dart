@@ -115,6 +115,17 @@ class PopGame extends FlameGame {
 
   /// Points are doubled right now.
   bool get inFever => _feverDrops > 0;
+
+  /// Starts Fever now (the Fever boost power-up).
+  void _startFever() {
+    _fever = 0;
+    _feverDrops = feverLength;
+    rules.pointsMultiplier = 2;
+    _roundAchievements.addAll(progress.recordPlay(fever: true));
+    _banner('FEVER! ×2 points');
+    sfx.levelUp();
+    haptics.big();
+  }
   int _feverDrops = 0;
   static const feverLength = 6;
 
@@ -162,11 +173,14 @@ class PopGame extends FlameGame {
 
   /// The power-ups that make sense in this round: Freeze needs rising rows,
   /// +5 drops a drop limit.
+  ///
+  /// Bomb and Rainbow pop are always shown (a "+" opens the shop); the
+  /// others only when the player has some, so the bar stays short.
   List<PowerUp> get powerUpsHere => [
         PowerUp.bomb,
         PowerUp.rainbow,
-        if (rules.config.rowsRise) PowerUp.freeze,
-        if (rules.dropLimit != null) PowerUp.drops,
+        for (final p in [PowerUp.lightning, PowerUp.swap, PowerUp.fever, PowerUp.freeze, PowerUp.drops])
+          if (progress.stock(p) > 0 && canUse(p, ignoreOver: true)) p,
       ];
 
   /// Balls to pop to charge the bomb at the top.
@@ -600,13 +614,13 @@ class PopGame extends FlameGame {
   }
 
   /// Whether [p] can be used right now (the player still needs to have one).
-  bool canUse(PowerUp p) {
-    if (rules.isOver || _levelWon) return false;
+  bool canUse(PowerUp p, {bool ignoreOver = false}) {
+    if (!ignoreOver && (rules.isOver || _levelWon)) return false;
     return switch (p) {
-      PowerUp.bomb => true,
-      PowerUp.rainbow => true,
+      PowerUp.bomb || PowerUp.rainbow || PowerUp.lightning || PowerUp.swap => true,
       PowerUp.freeze => rules.config.rowsRise,
       PowerUp.drops => rules.dropLimit != null,
+      PowerUp.fever => !inFever,
     };
   }
 
@@ -634,15 +648,15 @@ class PopGame extends FlameGame {
         haptics.tap();
         _publishRulesState();
         return true;
-      case PowerUp.rainbow:
+      case PowerUp.rainbow || PowerUp.lightning:
         if (!phases.isIdle) phases.speed = Timings.fastForward;
-        final before = _capture(usedPowerUp: PowerUp.rainbow);
-        final result = rules.rainbowPop();
+        final before = _capture(usedPowerUp: p);
+        final result = p == PowerUp.rainbow ? rules.rainbowPop() : rules.lightning();
         if (result.accepted) _remember(before);
         if (!result.accepted) {
           sfx.deny();
           haptics.deny();
-          _banner('No balls of that colour!');
+          _banner(p == PowerUp.rainbow ? 'No balls of that colour!' : 'No balls in the bottom row!');
           return false;
         }
         progress.usePowerUp(p);
@@ -659,6 +673,23 @@ class PopGame extends FlameGame {
         _banner('Rows frozen!');
         sfx.praise();
         haptics.big();
+        _publishRulesState();
+        return true;
+      case PowerUp.swap:
+        if (!rules.swapNext()) {
+          sfx.deny();
+          haptics.deny();
+          _banner('Both balls are the same colour!');
+          return false;
+        }
+        progress.usePowerUp(p);
+        sfx.tap();
+        haptics.tap();
+        _publishRulesState();
+        return true;
+      case PowerUp.fever:
+        progress.usePowerUp(p);
+        _startFever();
         _publishRulesState();
         return true;
       case PowerUp.drops:

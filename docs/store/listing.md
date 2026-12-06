@@ -48,7 +48,7 @@ plays the next note of a happy little tune.
 **Bubbles are your secret weapon.** Rows of bubbles rise from below. Pop balls next to a
 bubble to break it open and free the ball inside, which can set off an even bigger chain.
 
-★ 560 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
+★ 1,000 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 ★ Boss levels with three goals at once, and easier breather levels in between
 ★ Earn up to 3 stars on every level, and travel through ten colourful worlds
 ★ Daily gift and a new daily challenge every day
@@ -84,7 +84,7 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ## App Store
 
 ### Promotional text [170] (can be changed any time without a new version)
-Drop, match 4 and pop! 560 levels, chain reactions, bombs and cute 3D shapes that bring their own colours. One thumb, quick rounds, no ads.
+Drop, match 4 and pop! 1,000 levels, chain reactions, bombs and cute 3D shapes that bring their own colours. One thumb, quick rounds, no ads.
 
 ### Description [4000]
 Paste this plain-text version (App Store Connect refuses `★` and `**`):
@@ -97,7 +97,7 @@ Chain reactions are the real prize. When balls pop, everything above falls, and 
 
 Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next to a bubble to break it open and free the ball inside, which can set off an even bigger chain.
 
-- 560 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
+- 1,000 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 - Boss levels with three goals at once, and easier breather levels in between
 - Earn up to 3 stars on every level, and travel through ten colourful worlds
 - Daily gift and a new daily challenge every day
@@ -152,7 +152,7 @@ Paste into **App Review Information → Notes** (and reply with it to the 5.6 me
 ```
 Bubblop has no hidden features, no remote switches and no content that changes after review. It works fully offline, with no accounts, ads, in-app purchases or data collection. Everything in the screenshots is in this build; some of it opens as the player progresses:
 
-- Levels: tap "LEVEL 1" or "Levels" on the home screen. Each level unlocks the next; there are 560.
+- Levels: tap "LEVEL 1" or "Levels" on the home screen. Each level unlocks the next; there are 1,000.
 - Bombs: in any round, popping 30 balls charges the bomb button (top right). Tap it, then a column.
 - Power-ups and the shop: the bar at the top of the screen while playing (or tap the coins on the home screen). Bought with coins earned by playing; there are no real-money purchases.
 - Undo: the first button in that bar takes back the last move. The first undo each round is free, then it costs coins earned by playing.

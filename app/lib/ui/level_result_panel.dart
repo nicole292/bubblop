@@ -369,9 +369,14 @@ class _SpinButtonState extends State<_SpinButton> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF7B5CFF), Color(0xFFFF5C8A)]),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFB347), Color(0xFFFF8A1A)],
+            ),
             borderRadius: BorderRadius.circular(22),
-            boxShadow: const [BoxShadow(color: Color(0x557B5CFF), blurRadius: 10, offset: Offset(0, 4))],
+            border: Border.all(color: const Color(0xFFC8640A), width: 2),
+            boxShadow: const [BoxShadow(color: Color(0xFFC8640A), offset: Offset(0, 4))],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../progress/cosmetics.dart';
+import 'season.dart';
 
 /// "Bright & Bouncy" colour tokens. Every screen uses these. The surfaces
 /// and text switch with [dark]; the bright accents stay the same in both.
@@ -48,6 +49,7 @@ abstract final class Palette {
   static const coin = Color(0xFFFFB020);
   static const buttonStart = Color(0xFFFFA62B);
   static const buttonEnd = Color(0xFFFF5C8A);
+  static const buttonBase = Color(0xFFD9406E);
 
   /// The ball colours in colour-index order, from the chosen ball set
   /// ([apply]). Classic: cherry, sunflower, fresh green, sky blue, grape.
@@ -65,11 +67,14 @@ abstract final class Palette {
   /// A shape other than the plain ball brings its own colours and sky
   /// ([PieceShape.theme]), so the whole game matches it.
   static void apply({required Cosmetic balls, required Cosmetic shape, required Cosmetic sky}) {
-    final theme = shape.shape.theme;
+    // In the winter event the plain balls get festive colours, and every
+    // shape plays under the icy winter sky.
+    final winter = Season.winter;
+    final theme = shape.shape.theme ?? (winter ? ShapeThemes.winter : null);
     Palette.balls = theme?.balls ?? balls.colors;
     Palette.shape = shape.shape;
     Palette.finish = balls.finish;
-    final skyColors = theme?.sky ?? sky.colors;
+    final skyColors = winter ? ShapeThemes.winter.sky : (theme?.sky ?? sky.colors);
     _skyTop = skyColors[0];
     _skyMid = skyColors[1];
     _skyBottom = skyColors[2];

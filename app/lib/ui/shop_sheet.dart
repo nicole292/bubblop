@@ -62,6 +62,7 @@ class _ShopSheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
                   decoration: const BoxDecoration(
+                    // Warm orange, lit from above.
                     gradient: LinearGradient(colors: [Color(0xFFFFA62B), Color(0xFFFF5C8A)]),
                     borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
                   ),
@@ -99,6 +100,10 @@ class _ShopSheet extends StatelessWidget {
                     shrinkWrap: true,
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
                     children: [
+                      for (final b in Bundle.all) ...[
+                        _BundleCard(bundle: b, progress: progress, onBought: onBought, onDeny: onDeny),
+                        const SizedBox(height: 12),
+                      ],
                       for (final p in PowerUp.values) ...[
                         _ShopItem(
                           item: p,
@@ -433,6 +438,9 @@ class PowerUpBadge extends StatelessWidget {
         PowerUp.bomb => BombIcon(size: size * 0.6),
         PowerUp.rainbow => CustomPaint(size: Size.square(size * 0.6), painter: _RainbowPainter()),
         PowerUp.freeze => Icon(Icons.ac_unit_rounded, size: size * 0.56, color: Colors.white),
+        PowerUp.lightning => Icon(Icons.bolt_rounded, size: size * 0.66, color: Colors.white),
+        PowerUp.swap => Icon(Icons.swap_horiz_rounded, size: size * 0.62, color: Colors.white),
+        PowerUp.fever => Icon(Icons.local_fire_department_rounded, size: size * 0.6, color: Colors.white),
         PowerUp.drops => Stack(
             alignment: Alignment.center,
             children: [
@@ -503,4 +511,91 @@ class _SparklePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SparklePainter old) => old.t != t;
+}
+
+/// A bundle: its name with a "Save" ribbon, the power-ups inside with how
+/// many of each, the old price crossed out and a Buy button.
+class _BundleCard extends StatelessWidget {
+  const _BundleCard({required this.bundle, required this.progress, this.onBought, this.onDeny});
+  final Bundle bundle;
+  final Progress progress;
+  final VoidCallback? onBought;
+  final VoidCallback? onDeny;
+
+  @override
+  Widget build(BuildContext context) {
+    final affordable = progress.coins >= bundle.price;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF1C9), Color(0xFFFFE0EC)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFFFB020), width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.inventory_2_rounded, color: Color(0xFFE8890C), size: 22),
+              const SizedBox(width: 6),
+              Expanded(child: Text(bundle.name, style: PopType.of(18, 1000))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: Palette.danger, borderRadius: BorderRadius.circular(10)),
+                child: Text('SAVE ${bundle.saving}', style: PopType.of(11, 1000, color: Colors.white, numbers: true)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              for (final e in bundle.items.entries)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PowerUpBadge(item: e.key, size: 34),
+                    const SizedBox(width: 3),
+                    Text('×${e.value}', style: PopType.of(15, 1000, numbers: true)),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Text(
+                '${bundle.fullPrice}',
+                style: PopType.of(14, 800, color: Palette.inkSoft, numbers: true)
+                    .copyWith(decoration: TextDecoration.lineThrough),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _BuyButton(
+                  total: bundle.price,
+                  color: const Color(0xFFFF8A1A),
+                  enabled: affordable,
+                  onPressed: affordable
+                      ? () {
+                          if (progress.buyBundle(bundle)) {
+                            onBought?.call();
+                          } else {
+                            onDeny?.call();
+                          }
+                        }
+                      : onDeny,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

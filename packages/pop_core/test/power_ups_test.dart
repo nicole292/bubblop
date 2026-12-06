@@ -66,5 +66,15 @@ void main() {
       expect(normal.score, greaterThan(0));
       expect(doubled.score, normal.score * 2);
     });
+
+    test('swap puts the next ball first', () {
+      final game = Game(seed: 3, scriptedQueue: const [0, 1, 2]);
+      expect(game.queue.take(2), [0, 1]);
+      expect(game.swapNext(), isTrue);
+      expect(game.queue.take(2), [1, 0]);
+      expect(game.moves, 0);
+      final same = Game(seed: 3, scriptedQueue: const [2, 2, 1]);
+      expect(same.swapNext(), isFalse);
+    });
   });
 }
