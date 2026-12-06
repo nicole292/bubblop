@@ -105,6 +105,13 @@ void main() {
         expect(set.family, isNotNull, reason: '${set.name} needs a family in the Style screen');
         continue;
       }
+      if (set.shape.isCharacter) {
+        // A character: a ball with ears, face and so on drawn on top.
+        expect(path, isNull, reason: set.name);
+        expect(set.family, 'Characters', reason: set.name);
+        expect(set.shape.theme, isNotNull, reason: '${set.name} needs its own theme');
+        continue;
+      }
       final bounds = path!.getBounds();
       expect(bounds.width, inInclusiveRange(r * 1.7, r * 2.12), reason: set.name);
       expect(bounds.height, inInclusiveRange(r * 1.7, r * 2.12), reason: set.name);

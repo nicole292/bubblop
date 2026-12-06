@@ -129,7 +129,8 @@ class BoardComponent extends Component {
     }
 
     final scene = game.scene;
-    final faces = game.settings.faces;
+    // Character pieces have their own faces drawn on.
+    final faces = game.settings.faces && !Palette.shape.isCharacter;
     final centers = <VisualOrb, Offset>{};
     final moods = <VisualOrb, Mood?>{};
     for (final orb in scene.orbs) {

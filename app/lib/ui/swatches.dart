@@ -4,6 +4,7 @@ import '../game/palette.dart';
 import '../progress/cosmetics.dart';
 import '../render/finishes.dart';
 import '../render/orb_sprites.dart';
+import '../render/character_pieces.dart';
 import '../render/piece_art.dart';
 import '../render/piece_shapes.dart';
 
@@ -101,7 +102,7 @@ class GlossyBall extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final art = PieceArt.of(shape);
-    if (art != null || finish != Finish.gloss) {
+    if (art != null || finish != Finish.gloss || shape.isCharacter) {
       return CustomPaint(size: Size.square(size), painter: _PiecePainter(color, shape, finish, seed));
     }
     if (shape != PieceShape.ball) {
@@ -190,7 +191,10 @@ class _PiecePainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     if (finish == Finish.glow) paintGlowUnder(canvas, r, color);
     canvas.restore();
-    if (art != null) {
+    final character = pieceCharacter(shape);
+    if (character != null) {
+      paintCharacterPiece(canvas, c, r, character, color, () => GlossyBall._paintBall(canvas, c, r * characterHead, color));
+    } else if (art != null) {
       PieceArt.paint(canvas, art, color, frame);
     } else if (shape == PieceShape.ball) {
       GlossyBall._paintBall(canvas, c, r, color);

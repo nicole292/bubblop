@@ -21,7 +21,23 @@ enum AchievementId {
 
 /// What an achievement counts. [event] ones unlock once when something
 /// happens (no count to show).
-enum Metric { levels, stars, popped, bigChains, fevers, giftStreak, challenges, cleanWins, event }
+enum Metric {
+  levels,
+  stars,
+  popped,
+  bigChains,
+  fevers,
+  giftStreak,
+  challenges,
+  cleanWins,
+  event,
+  // For medals (medals.dart).
+  winStreak,
+  perfects,
+  classicBest,
+  weeklyTop10,
+  collected,
+}
 
 /// A milestone. Each unlocks once and pays its coins once, at that moment,
 /// when its [metric] reaches [target].

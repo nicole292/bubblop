@@ -822,7 +822,7 @@ class PopGame extends FlameGame {
     _roundAchievements.addAll(clear.achievements);
     sfx.levelUp();
     haptics.big();
-    _celebrate();
+    _celebrate(big: clear.stars == 3);
     cheer = 3;
     bombArmed = false;
     hud.value = hud.value.copyWith(
@@ -838,12 +838,12 @@ class PopGame extends FlameGame {
     _tutorial = TutorialStep.off;
   }
 
-  /// The player's chosen celebration (confetti unless they bought another)
-  /// behind the results card.
-  void _celebrate() {
+  /// Confetti behind the results card; fireworks too for a big win.
+  void _celebrate({bool big = false}) {
     final area = _boardArea;
     if (area == null) return;
-    celebrate(effects, area, progress.party, Palette.balls);
+    celebrate(effects, area, Celebration.confetti, Palette.balls);
+    if (big) celebrate(effects, area, Celebration.fireworks, Palette.balls);
   }
 
   void _banner(String text) {
@@ -859,7 +859,8 @@ class PopGame extends FlameGame {
     shake = math.max(shake, (layout?.cell ?? 50) * 0.12);
     final last = stats.rounds.isEmpty ? null : stats.rounds.last;
     if (level != null) {
-      // A lost level: nothing is recorded, the Endless best is untouched.
+      // A lost level: nothing is recorded but the broken win streak.
+      progress.recordLevelLoss();
       sfx.gameOver();
       hud.value = hud.value.copyWith(
         isOver: true,
@@ -874,12 +875,13 @@ class PopGame extends FlameGame {
     }
     final isBestLevel = settings.bestLevel > 0 && rules.level > settings.bestLevel;
     final isBest = settings.recordRound(rules.score, level: rules.level);
+    progress.recordClassicScore(rules.score);
     if (isBest) {
       sfx.newBest();
       haptics.big();
       final best = progress.recordPersonalBest();
       if (best != null) _roundAchievements.add(best);
-      _celebrate();
+      _celebrate(big: true);
     } else {
       sfx.gameOver();
     }

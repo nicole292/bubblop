@@ -10,7 +10,8 @@ import 'board_config.dart';
 enum Board {
   week('This week', 'points'),
   stars('Stars', 'stars'),
-  classic('Classic', 'points');
+  classic('Classic', 'points'),
+  medals('Medals', 'medal points');
 
   const Board(this.label, this.unit);
   final String label;
@@ -21,12 +22,30 @@ enum Board {
 
 /// One row of a leaderboard.
 class BoardEntry {
-  const BoardEntry({required this.rank, required this.name, required this.avatar, this.frame = '', required this.value});
+  const BoardEntry({
+    required this.rank,
+    required this.name,
+    required this.avatar,
+    this.frame = '',
+    this.medals = '',
+    this.levels = 0,
+    this.stars = 0,
+    this.best = 0,
+    required this.value,
+  });
   final int rank;
   final String name;
 
-  /// A piece shape's name (PieceShape.name), drawn as the player's picture.
+  /// The player's built character (a saved Look, e.g. "fox:3a102").
   final String avatar;
+
+  /// Their medals, one tier digit per MedalKind (medals.dart).
+  final String medals;
+
+  /// A few numbers for their profile card.
+  final int levels;
+  final int stars;
+  final int best;
 
   /// A NameFrame's name, or '' for none.
   final String frame;
@@ -37,6 +56,10 @@ class BoardEntry {
         name: j['name'] as String,
         avatar: (j['avatar'] as String?) ?? 'cat',
         frame: (j['frame'] as String?) ?? '',
+        medals: (j['medals'] as String?) ?? '',
+        levels: (j['levels'] as num?)?.toInt() ?? 0,
+        stars: (j['stars'] as num?)?.toInt() ?? 0,
+        best: (j['best'] as num?)?.toInt() ?? 0,
         value: (j['value'] as num).toInt(),
       );
 }
@@ -68,6 +91,7 @@ class PlayerStats {
     required this.weekPoints,
     required this.avatar,
     required this.frame,
+    this.medals = '',
   });
   final int stars;
   final int levels;
@@ -76,6 +100,9 @@ class PlayerStats {
   final int weekPoints;
   final String avatar;
   final String frame;
+
+  /// One tier digit per medal.
+  final String medals;
 
   @override
   bool operator ==(Object other) =>
@@ -86,10 +113,11 @@ class PlayerStats {
       other.week == week &&
       other.weekPoints == weekPoints &&
       other.avatar == avatar &&
-      other.frame == frame;
+      other.frame == frame &&
+      other.medals == medals;
 
   @override
-  int get hashCode => Object.hash(stars, levels, best, week, weekPoints, avatar, frame);
+  int get hashCode => Object.hash(stars, levels, best, week, weekPoints, avatar, frame, medals);
 }
 
 /// Why an online call didn't work.
@@ -193,6 +221,7 @@ class SupabaseApi implements LeaderboardApi {
         'p_week_points': s.weekPoints,
         'p_avatar': s.avatar,
         'p_frame': s.frame,
+        'p_medals': s.medals,
       });
 
   @override
@@ -242,8 +271,11 @@ class DemoApi implements LeaderboardApi {
       'ZippyGecko41', 'SunnyPanda', 'Bubbleboy', 'CosmicDuck', 'PeachyBee', 'TurboSeal', 'MellowOwl',
       'SnowyPuffin', 'LuckyLlama', 'PixelHippo', 'CherryMoose', 'SparklyFrog', 'Bouncy_Bear',
     ];
-    const avatars = ['cat', 'dog', 'bunny', 'bear', 'frog', 'chick', 'panda', 'fox', 'penguin', 'owl', 'alien', 'robot', 'dino', 'dragon', 'unicorn', 'ghost'];
-    const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown'];
+    const avatars = [
+      'cat:00a03', 'dog:02100', 'bunny:51402', 'bear', 'frog:0030a', 'chick:23067', 'panda:02c08', 'fox:00b06',
+      'penguin:21709', 'owl:00825', 'alien:9590a', 'robot:0703', 'dino:4140', 'dragon:6xe68', 'unicorn:a2d29', 'ghost:03b07',
+    ];
+    const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown', 'hearts', 'flowers', 'stars', 'neon'];
     for (final (i, n) in names.indexed) {
       _players[n] = _Demo(
         n,
@@ -252,6 +284,7 @@ class DemoApi implements LeaderboardApi {
         stars: 900 - i * 41 - r.nextInt(30),
         best: 42000 - i * 1800 - r.nextInt(900),
         week: 26000 - i * 1200 - r.nextInt(700),
+        medals: [for (var k = 0; k < 11; k++) math.max(0, 4 - r.nextInt(5) - i ~/ 6)].join(),
       );
     }
   }
@@ -294,7 +327,9 @@ class DemoApi implements LeaderboardApi {
   Future<void> submit(String id, String secret, PlayerStats s) async {
     final me = _me(id)
       ..avatar = s.avatar
-      ..frame = s.frame;
+      ..frame = s.frame
+      ..medals = s.medals
+      ..levels = s.levels;
     me.stars = math.max(me.stars, s.stars);
     me.best = math.max(me.best, s.best);
     me.week = math.max(me.week, s.weekPoints);
@@ -304,6 +339,7 @@ class DemoApi implements LeaderboardApi {
         Board.week => p.week,
         Board.stars => p.stars,
         Board.classic => p.best,
+        Board.medals => [for (final c in p.medals.split('')) int.tryParse(c) ?? 0].fold(0, (a, b) => a + b),
       };
 
   List<_Demo> _sorted(Board b) =>
@@ -312,7 +348,17 @@ class DemoApi implements LeaderboardApi {
   @override
   Future<List<BoardEntry>> top(Board board, {int limit = 50}) async => [
         for (final (i, p) in _sorted(board).take(limit).indexed)
-          BoardEntry(rank: i + 1, name: p.name, avatar: p.avatar, frame: p.frame, value: _value(p, board)),
+          BoardEntry(
+            rank: i + 1,
+            name: p.name,
+            avatar: p.avatar,
+            frame: p.frame,
+            medals: p.medals,
+            levels: p.levels > 0 ? p.levels : p.stars ~/ 2,
+            stars: p.stars,
+            best: p.best,
+            value: _value(p, board),
+          ),
       ];
 
   @override
@@ -342,10 +388,12 @@ class DemoApi implements LeaderboardApi {
 }
 
 class _Demo {
-  _Demo(this.name, this.avatar, this.frame, {this.stars = 0, this.best = 0, this.week = 0});
+  _Demo(this.name, this.avatar, this.frame, {this.stars = 0, this.best = 0, this.week = 0, this.medals = ''});
   String name;
   String avatar;
   String frame;
+  String medals;
+  int levels = 0;
   int stars;
   int best;
   int week;

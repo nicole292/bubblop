@@ -10,6 +10,7 @@ import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import 'avatar.dart';
 import 'buttons.dart';
+import 'character_builder.dart';
 import 'characters.dart';
 import 'glass.dart';
 import 'home_screen.dart' show BubblopLogo, FloatingBalls;
@@ -116,7 +117,7 @@ class NameForm extends StatefulWidget {
 class _NameFormState extends State<NameForm> {
   final _random = math.Random();
   late final _text = TextEditingController(text: widget.online.name ?? '');
-  late Character _character = Character.of(widget.online.avatar);
+  late Look _look = Look.parse(widget.online.avatar);
   String? _error;
   bool _busy = false;
 
@@ -125,8 +126,6 @@ class _NameFormState extends State<NameForm> {
     _text.dispose();
     super.dispose();
   }
-
-  bool _owns(Character c) => c.free || widget.progress.ownsItem(c.id);
 
   Future<void> _submit() async {
     final name = _text.text.trim();
@@ -139,7 +138,7 @@ class _NameFormState extends State<NameForm> {
       _busy = true;
       _error = null;
     });
-    widget.online.setAvatar(_character.name);
+    widget.online.setAvatar(_look.encode());
     final error = name == widget.online.name && !widget.online.nameTaken ? null : await widget.online.setName(name);
     if (!mounted) return;
     setState(() => _busy = false);
@@ -155,56 +154,6 @@ class _NameFormState extends State<NameForm> {
     }
   }
 
-  /// A locked character: buy it if the coins cover it, else say how.
-  Future<void> _tapLocked(Character c) async {
-    final progress = widget.progress;
-    if (progress.coins < c.price) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text('${c.label} costs ${c.price} coins. Win levels to earn them!',
-              style: PopType.of(15, 800, color: Colors.white)),
-          backgroundColor: Palette.ink,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ));
-      return;
-    }
-    final yes = await showDialog<bool>(
-      context: context,
-      barrierColor: Palette.scrim.withValues(alpha: 0.4),
-      builder: (context) => AlertDialog(
-        backgroundColor: Palette.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CharacterFace(character: c, size: 110),
-            const SizedBox(height: 10),
-            Text(c.label, style: PopType.of(26, 1000, color: Palette.accent)),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CoinIcon(size: 24),
-                const SizedBox(width: 6),
-                Text('${c.price} coins', style: PopType.of(19, 1000, numbers: true)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            BigButton(label: 'Unlock', icon: Icons.lock_open_rounded, onPressed: () => Navigator.pop(context, true)),
-            const SizedBox(height: 10),
-            SoftButton(label: 'Not now', onPressed: () => Navigator.pop(context, false)),
-          ],
-        ),
-      ),
-    );
-    if (yes == true && progress.buyItem(c.id, c.price)) {
-      widget.onTap();
-      setState(() => _character = c);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final name = _text.text.trim();
@@ -212,10 +161,10 @@ class _NameFormState extends State<NameForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.greeting) ...[
-          _Hello(character: _character, name: name, clock: widget.clock),
+          _Hello(look: _look, name: name, clock: widget.clock),
           const SizedBox(height: 10),
         ] else ...[
-          PlayerAvatar(avatar: _character.name, frame: widget.progress.frame, size: 96),
+          PlayerAvatar(avatar: _look.encode(), frame: widget.progress.frame, size: 110),
           const SizedBox(height: 10),
         ],
         Container(
@@ -271,34 +220,13 @@ class _NameFormState extends State<NameForm> {
                   style: PopType.of(12, 800, color: _error != null ? Palette.danger : Palette.inkSoft),
                 ),
               ),
-              Text('Choose your character', style: PopType.of(16, 1000)),
+              Text('Build your character', style: PopType.of(16, 1000)),
               const SizedBox(height: 8),
-              LayoutBuilder(
-                builder: (context, box) {
-                  const perRow = 6;
-                  final tile = (box.maxWidth - 6 * (perRow - 1)) / perRow;
-                  return Wrap(
-                    spacing: 6,
-                    runSpacing: 8,
-                    children: [
-                      for (final c in Character.values)
-                        _CharacterTile(
-                          character: c,
-                          size: tile,
-                          owned: _owns(c),
-                          selected: c == _character,
-                          onTap: () {
-                            if (_owns(c)) {
-                              widget.onTap();
-                              setState(() => _character = c);
-                            } else {
-                              _tapLocked(c);
-                            }
-                          },
-                        ),
-                    ],
-                  );
-                },
+              CharacterBuilder(
+                look: _look,
+                progress: widget.progress,
+                onTap: widget.onTap,
+                onChanged: (look) => setState(() => _look = look),
               ),
               const SizedBox(height: 16),
               BigButton(
@@ -319,8 +247,8 @@ class _NameFormState extends State<NameForm> {
 /// The big character, bobbing, with sun rays turning behind it and a
 /// speech bubble: "Hi! I'm FizzyOtter27".
 class _Hello extends StatelessWidget {
-  const _Hello({required this.character, required this.name, this.clock});
-  final Character character;
+  const _Hello({required this.look, required this.name, this.clock});
+  final Look look;
   final String name;
   final Animation<double>? clock;
 
@@ -357,13 +285,13 @@ class _Hello extends StatelessWidget {
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.elasticOut), child: child),
                 child: Container(
-                  key: ValueKey(character),
+                  key: ValueKey(look.character),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 5),
                     boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 16, offset: Offset(0, 6))],
                   ),
-                  child: CharacterFace(character: character, size: 118),
+                  child: CharacterFace(look: look, size: 118),
                 ),
               ),
             ),
@@ -474,80 +402,4 @@ class _Dice extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// One character to pick: its face, a ring when chosen, a lock and price
-/// when it must be unlocked.
-class _CharacterTile extends StatelessWidget {
-  const _CharacterTile({
-    required this.character,
-    required this.size,
-    required this.owned,
-    required this.selected,
-    required this.onTap,
-  });
-  final Character character;
-  final double size;
-  final bool owned;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: owned ? character.label : '${character.label}, ${character.price} coins',
-      child: GestureDetector(
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          child: Column(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? Palette.accent : Colors.transparent, width: 3),
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Opacity(opacity: owned ? 1 : 0.55, child: CharacterFace(character: character, size: size - 11)),
-                    if (!owned)
-                      Positioned(
-                        right: -3,
-                        bottom: -3,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                          child: Icon(Icons.lock_rounded, size: size * 0.2, color: Palette.inkSoft),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 15,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: owned
-                      ? Text(character.label, style: PopType.of(11, 900, color: Palette.inkSoft))
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CoinIcon(size: 11),
-                            const SizedBox(width: 2),
-                            Text('${character.price}', style: PopType.of(11, 1000, numbers: true)),
-                          ],
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

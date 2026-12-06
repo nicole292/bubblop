@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
 import 'package:project_pop/progress/achievements.dart';
 import 'package:project_pop/progress/cosmetics.dart';
+import 'package:project_pop/progress/medals.dart';
 import 'package:project_pop/progress/progress.dart';
 import 'package:project_pop/progress/rewards.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,7 +65,8 @@ void main() {
       expect(p.completeLevel(1, score: 500)!.newBest, isFalse, reason: 'a tie is not a new best');
       p.completeLevel(1, score: 200);
       expect(p.bestScore(1), 500, reason: 'a lower replay keeps the best');
-      expect(p.coins, coinsAfterFirst);
+      // Only the Hot streak medal (wins in a row) pays.
+      expect(p.coins, coinsAfterFirst + medalCoins(p));
     });
 
     test('after all 30 levels the current level stays at 30', () {
@@ -116,6 +118,9 @@ void main() {
       for (final a in Achievements.all) {
         if (a.metric == Metric.levels || a.metric == Metric.stars) expected += a.coins;
       }
+      // And the medals all those wins reach.
+      expected += medalCoins(p);
+      expect(p.medal(MedalKind.climber), MedalTier.diamond);
       expect(p.coins, expected);
     });
   });
@@ -258,3 +263,9 @@ void main() {
     });
   });
 }
+
+/// Coins paid for every medal tier [p] has reached.
+int medalCoins(Progress p) => [
+      for (final k in MedalKind.values)
+        for (final t in MedalTier.values.skip(1).take(p.medal(k).index)) t.coins,
+    ].fold(0, (a, b) => a + b);

@@ -16,6 +16,8 @@ create table if not exists public.players (
   name_key text not null unique,          -- lower(name): names are unique ignoring case
   avatar text not null default 'ball',
   frame text not null default '',
+  medals text not null default '',        -- one tier digit (0-4) per medal, in the app's order
+  medal_points int not null default 0,    -- the digits added up (the Medals board)
   stars int not null default 0,
   levels int not null default 0,
   best int not null default 0,            -- Classic best score
@@ -54,6 +56,11 @@ alter table public.banned_words enable row level security;
 create index if not exists players_week on public.players (week, week_points desc);
 create index if not exists players_stars on public.players (stars desc);
 create index if not exists players_best on public.players (best desc);
+
+-- Added with medals: safe to run on an older table.
+alter table public.players add column if not exists medals text not null default '';
+alter table public.players add column if not exists medal_points int not null default 0;
+create index if not exists players_medals on public.players (medal_points desc);
 
 -- Weeks counted from Monday 29 December 2025, like the app (progress/daily.dart).
 create or replace function public._week_now() returns int
@@ -131,24 +138,30 @@ end $$;
 
 -- The player's best numbers. Each only ever goes up, and each has a sensible
 -- ceiling, so a broken or tampered app can't post silly scores.
+-- The older submit (before medals) is replaced, not overloaded.
+drop function if exists public.submit(uuid, text, int, int, int, int, int, text, text);
+
 create or replace function public.submit(
   p_id uuid, p_secret text,
   p_stars int, p_levels int, p_best int, p_week int, p_week_points int,
-  p_avatar text, p_frame text
+  p_avatar text, p_frame text, p_medals text default ''
 ) returns json
 language plpgsql security definer set search_path = public, extensions as $$
 declare
   w int := public._week_now();
+  m text := left(regexp_replace(coalesce(p_medals, ''), '[^0-4]', '0', 'g'), 20);
 begin
   if not public._auth(p_id, p_secret) then return json_build_object('error', 'unknown'); end if;
   perform public._roll_week(p_id);
   update public.players set
     stars = greatest(stars, least(coalesce(p_stars, 0), 3000)),
-    levels = greatest(levels, least(coalesce(p_levels, 0), 1000)),
+    levels = greatest(levels, least(coalesce(p_levels, 0), 1500)),
     best = greatest(best, least(coalesce(p_best, 0), 5000000)),
     week_points = case when p_week = w then greatest(week_points, least(coalesce(p_week_points, 0), 5000000)) else week_points end,
     avatar = left(coalesce(p_avatar, avatar), 20),
     frame = left(coalesce(p_frame, frame), 20),
+    medals = m,
+    medal_points = (select coalesce(sum(d::int), 0) from regexp_split_to_table(m, '') d where d <> ''),
     updated_at = now()
   where id = p_id;
   return json_build_object('ok', true);
@@ -159,6 +172,7 @@ language sql stable as $$
   select case p_board
     when 'week' then case when p.week = public._week_now() then p.week_points else 0 end
     when 'stars' then p.stars
+    when 'medals' then p.medal_points
     else p.best end;
 $$;
 
@@ -166,7 +180,8 @@ create or replace function public.top(p_board text, p_limit int default 50) retu
 language sql stable security definer set search_path = public as $$
   select coalesce(json_agg(r order by r.rank), '[]'::json) from (
     select rank() over (order by public._value(p, p_board) desc)::int as rank,
-           p.name, p.avatar, p.frame, public._value(p, p_board) as value
+           p.name, p.avatar, p.frame, p.medals, p.levels, p.stars, p.best,
+           public._value(p, p_board) as value
       from public.players p
      where not p.hidden and public._value(p, p_board) > 0
      order by public._value(p, p_board) desc, p.updated_at

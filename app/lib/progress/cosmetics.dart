@@ -24,10 +24,29 @@ enum PieceShape {
   moon,
   strawberry,
   apple,
-  cherry;
+  cherry,
+  // Character pieces: a shaded ball with an animal's ears and face drawn
+  // on (render/character_pieces.dart), like the characters players build.
+  puppy,
+  chick,
+  panda,
+  piggy,
+  fox,
+  penguin,
+  koala,
+  owl,
+  ghost,
+  alien,
+  robot,
+  dino,
+  dragon,
+  unicorn;
 
   /// Drawn from Blender layers in assets/pieces/ rather than an outline.
-  bool get isArt => index > PieceShape.flower.index;
+  bool get isArt => index > PieceShape.flower.index && index <= PieceShape.cherry.index;
+
+  /// A ball dressed as one of the characters.
+  bool get isCharacter => index > PieceShape.cherry.index;
 
   /// The colours and sky that suit this shape, used whenever it is chosen,
   /// or null for the plain ball (Classic colours, Day sky). Each set's five
@@ -42,6 +61,20 @@ enum PieceShape {
         donut || cupcake || macaron => ShapeThemes.sweet,
         planet || gem || moon => ShapeThemes.cosmic,
         strawberry || apple || cherry => ShapeThemes.orchard,
+        puppy => ShapeThemes.puppy,
+        chick => ShapeThemes.chick,
+        panda => ShapeThemes.panda,
+        piggy => ShapeThemes.piggy,
+        fox => ShapeThemes.fox,
+        penguin => ShapeThemes.penguin,
+        koala => ShapeThemes.koala,
+        owl => ShapeThemes.owl,
+        ghost => ShapeThemes.ghost,
+        alien => ShapeThemes.alien,
+        robot => ShapeThemes.robot,
+        dino => ShapeThemes.dino,
+        dragon => ShapeThemes.dragon,
+        unicorn => ShapeThemes.unicorn,
       };
 
   /// The colour the shape is shown in on its own (the Shapes screen and the
@@ -65,6 +98,20 @@ enum PieceShape {
         strawberry => const Color(0xFFFF4D6A),
         apple => const Color(0xFF7ED957),
         cherry => const Color(0xFFE8344E),
+        puppy => const Color(0xFFD9A066),
+        chick => const Color(0xFFFFD84D),
+        panda => const Color(0xFF5C6378),
+        piggy => const Color(0xFFFFA9C0),
+        fox => const Color(0xFFFF8A3D),
+        penguin => const Color(0xFF34405E),
+        koala => const Color(0xFFA9B2C3),
+        owl => const Color(0xFF9C6B4A),
+        ghost => const Color(0xFFB9A8FF),
+        alien => const Color(0xFF8BE35A),
+        robot => const Color(0xFF9AA8C0),
+        dino => const Color(0xFF4FC7B0),
+        dragon => const Color(0xFFE8475A),
+        unicorn => const Color(0xFFFF9FD0),
       };
 }
 
@@ -103,12 +150,59 @@ abstract final class ShapeThemes {
       [Color(0xFFE5243B), Color(0xFFFF8C1A), Color(0xFFFFEE58), Color(0xFF5CB83E), Color(0xFF7B3FA0)],
       [Color(0xFF86CC66), Color(0xFFFFC766), Color(0xFFFF9A76)]);
 
+  // One for every character piece.
+  static const puppy = ShapeTheme('Puppy park',
+      [Color(0xFF2F8FE8), Color(0xFF59C36A), Color(0xFFFF6B4A), Color(0xFFC25AD6), Color(0xFFFFC93C)],
+      [Color(0xFF8FD6A8), Color(0xFF8CCBF2), Color(0xFFC2ADF2)]);
+  static const chick = ShapeTheme('Sunny',
+      [Color(0xFFF2B600), Color(0xFF2FBFBF), Color(0xFF6C7CF0), Color(0xFFC93C9A), Color(0xFFFF7A59)],
+      [Color(0xFFFFC24F), Color(0xFFFFB89A), Color(0xFFF59EC4)]);
+  static const panda = ShapeTheme('Bamboo',
+      [Color(0xFF3A86FF), Color(0xFFF7A72B), Color(0xFFB84CD6), Color(0xFF2FB36A), Color(0xFFE84855)],
+      [Color(0xFF8FD4AE), Color(0xFFA6D9BE), Color(0xFFC4B2EC)]);
+  static const piggy = ShapeTheme('Strawberry milk',
+      [Color(0xFF7CCF57), Color(0xFF8F6BFF), Color(0xFFFF9F43), Color(0xFFFF6FA5), Color(0xFF3FBFDB)],
+      [Color(0xFFFFA8C8), Color(0xFFFF9DBB), Color(0xFFC99EFF)]);
+  static const fox = ShapeTheme('Autumn',
+      [Color(0xFF3FA37A), Color(0xFF5B7BE0), Color(0xFFC7245E), Color(0xFFEBC63D), Color(0xFFFF7A1A)],
+      [Color(0xFFFFAA6A), Color(0xFFFF9476), Color(0xFFE393BC)]);
+  static const penguin = ShapeTheme('Arctic',
+      [Color(0xFFE8344E), Color(0xFF7C5CFF), Color(0xFF2E8FE0), Color(0xFF4FD6E8), Color(0xFFFFB020)],
+      [Color(0xFF78BFF0), Color(0xFF95D0F2), Color(0xFFA9B8F2)]);
+  static const koala = ShapeTheme('Eucalyptus',
+      [Color(0xFFF28A6E), Color(0xFF5FB884), Color(0xFFE07AC8), Color(0xFFE8B840), Color(0xFF3570C9)],
+      [Color(0xFF9ED2B8), Color(0xFFAAC8E6), Color(0xFFC2AEE6)]);
+  static const owl = ShapeTheme('Night owl',
+      [Color(0xFF3EC4BB), Color(0xFFFFC93C), Color(0xFF9B6BFF), Color(0xFFFF6B6B), Color(0xFF7ED957)],
+      [Color(0xFF6A7DD8), Color(0xFF7E6AD0), Color(0xFFA07AD8)]);
+  static const ghost = ShapeTheme('Spooky',
+      [Color(0xFF35C2E3), Color(0xFFFF4FA0), Color(0xFF6ED652), Color(0xFF9B59F6), Color(0xFFFF8C1A)],
+      [Color(0xFF9C86E8), Color(0xFFB08AE0), Color(0xFF7FA0E8)]);
+  static const alien = ShapeTheme('Outer space',
+      [Color(0xFF7A5CFF), Color(0xFF25CCD8), Color(0xFF52DE52), Color(0xFFFFB028), Color(0xFFFF4FD8)],
+      [Color(0xFF6FC7B8), Color(0xFF7FA8F0), Color(0xFFA98BF0)]);
+  static const robot = ShapeTheme('Circuit',
+      [Color(0xFF6E7BFF), Color(0xFFF5C82F), Color(0xFF35D490), Color(0xFFFF5A5F), Color(0xFF00AED1)],
+      [Color(0xFF8FB3E0), Color(0xFF9AC2E6), Color(0xFFABB4EE)]);
+  static const dino = ShapeTheme('Jurassic',
+      [Color(0xFFC2459E), Color(0xFF2B9FD9), Color(0xFFFF7A2F), Color(0xFFF2CC24), Color(0xFF2FA84F)],
+      [Color(0xFF86CC86), Color(0xFFACD486), Color(0xFFEBBE78)]);
+  static const dragon = ShapeTheme('Dragon fire',
+      [Color(0xFF27BF9C), Color(0xFFF5C33A), Color(0xFFE8343F), Color(0xFFE05FD0), Color(0xFF4A55E8)],
+      [Color(0xFFFF9A76), Color(0xFFF07FA0), Color(0xFFC27FDE)]);
+  static const unicorn = ShapeTheme('Magic',
+      [Color(0xFFC46BFF), Color(0xFFFF6FB0), Color(0xFFF5B83D), Color(0xFF6FA8FF), Color(0xFF52D6A6)],
+      [Color(0xFFFFADD6), Color(0xFFD4ABFF), Color(0xFFA2C4FF)]);
+
   /// The winter event's look (December): festive balls on an icy sky.
   static const winter = ShapeTheme('Winter',
       [Color(0xFF2FA84F), Color(0xFFE5243B), Color(0xFF4FB6F0), Color(0xFFFFC43D), Color(0xFF8A5CD6)],
       [Color(0xFF5FB3F2), Color(0xFF86C6F5), Color(0xFFA9D6F7)]);
 
-  static const all = [gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard, winter];
+  static const all = [
+    gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard, winter,
+    puppy, chick, panda, piggy, fox, penguin, koala, owl, ghost, alien, robot, dino, dragon, unicorn,
+  ];
 }
 
 /// The surface of a ball set, painted over every ball so sets differ in
@@ -283,6 +377,37 @@ abstract final class Cosmetics {
   static const cherries = Cosmetic('shape.cherry', CosmeticKind.shape, 'Cherries', [], GiftUnlock(40),
       shape: PieceShape.cherry, family: 'Fruits');
 
+  // Character pieces: the build-a-character animals as balls, each with
+  // its own colours and sky.
+  static const puppyShape = Cosmetic('shape.puppy', CosmeticKind.shape, 'Puppies', [], CoinUnlock(300),
+      shape: PieceShape.puppy, family: 'Characters');
+  static const chickShape = Cosmetic('shape.chick', CosmeticKind.shape, 'Chicks', [], CoinUnlock(300),
+      shape: PieceShape.chick, family: 'Characters');
+  static const pandaShape = Cosmetic('shape.panda', CosmeticKind.shape, 'Pandas', [], CoinUnlock(400),
+      shape: PieceShape.panda, family: 'Characters');
+  static const piggyShape = Cosmetic('shape.piggy', CosmeticKind.shape, 'Piggies', [], CoinUnlock(350),
+      shape: PieceShape.piggy, family: 'Characters');
+  static const foxShape = Cosmetic('shape.fox', CosmeticKind.shape, 'Foxes', [], CoinUnlock(400),
+      shape: PieceShape.fox, family: 'Characters');
+  static const penguinShape = Cosmetic('shape.penguin', CosmeticKind.shape, 'Penguins', [], CoinUnlock(400),
+      shape: PieceShape.penguin, family: 'Characters');
+  static const koalaShape = Cosmetic('shape.koala', CosmeticKind.shape, 'Koalas', [], CoinUnlock(450),
+      shape: PieceShape.koala, family: 'Characters');
+  static const owlShape = Cosmetic('shape.owl', CosmeticKind.shape, 'Owls', [], CoinUnlock(450),
+      shape: PieceShape.owl, family: 'Characters');
+  static const ghostShape = Cosmetic('shape.ghost', CosmeticKind.shape, 'Ghosts', [], CoinUnlock(500),
+      shape: PieceShape.ghost, family: 'Characters');
+  static const alienShape = Cosmetic('shape.alien', CosmeticKind.shape, 'Aliens', [], CoinUnlock(550),
+      shape: PieceShape.alien, family: 'Characters');
+  static const robotShape = Cosmetic('shape.robot', CosmeticKind.shape, 'Robots', [], CoinUnlock(550),
+      shape: PieceShape.robot, family: 'Characters');
+  static const dinoShape = Cosmetic('shape.dino', CosmeticKind.shape, 'Dinos', [], CoinUnlock(600),
+      shape: PieceShape.dino, family: 'Characters');
+  static const dragonShape = Cosmetic('shape.dragon', CosmeticKind.shape, 'Dragons', [], CoinUnlock(750),
+      shape: PieceShape.dragon, family: 'Characters');
+  static const unicornShape = Cosmetic('shape.unicorn', CosmeticKind.shape, 'Unicorns', [], CoinUnlock(800),
+      shape: PieceShape.unicorn, family: 'Characters');
+
   static const day = Cosmetic('sky.day', CosmeticKind.sky, 'Day', [
     Color(0xFF5CC8FF),
     Color(0xFF7FA8FF),
@@ -299,6 +424,7 @@ abstract final class Cosmetics {
     donuts, cupcakes, macarons,
     planets, gems, moons,
     strawberries, apples, cherries,
+    puppyShape, chickShape, pandaShape, piggyShape, foxShape, penguinShape, koalaShape, owlShape, ghostShape, alienShape, robotShape, dinoShape, dragonShape, unicornShape,
     day,
   ];
 

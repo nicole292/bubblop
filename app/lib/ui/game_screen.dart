@@ -16,6 +16,7 @@ import '../services/haptics.dart';
 import '../services/settings.dart';
 import '../services/sfx.dart';
 import 'achievements_screen.dart';
+import 'medal_badge.dart';
 import 'banner_text.dart';
 import 'debug_bar.dart';
 import 'game_over_panel.dart';
@@ -64,6 +65,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     haptics: widget.haptics,
   );
   final _stackKey = GlobalKey();
+  /// Where back goes from the medals screen (home or the map).
+  _Mode _awardsBack = _Mode.home;
   late _Mode _mode = DevOptions.demo.isNotEmpty || DevOptions.isBench || DevOptions.startPlaying || DevOptions.startLevel > 0
       ? _Mode.playing
       : widget.online.hasName
@@ -166,7 +169,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _resume();
       case _Mode.levels:
         if (!(_levelsKey.currentState?.closeIntro() ?? false)) _show(_Mode.home);
-      case _Mode.achievements || _Mode.style || _Mode.ranks:
+      case _Mode.achievements:
+        _show(_awardsBack);
+      case _Mode.style || _Mode.ranks:
         _show(_Mode.home);
       case _Mode.home || _Mode.welcome:
         break;
@@ -275,7 +280,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onMap: () => _show(_Mode.levels),
                   onClassic: () => _play(),
                   online: widget.online,
-                  onAchievements: () => _show(_Mode.achievements),
+                  onAchievements: () {
+                    _awardsBack = _Mode.home;
+                    _show(_Mode.achievements);
+                  },
                   onRanks: () => _show(_Mode.ranks),
                   onSpinWin: () {
                     widget.sfx.newBest();
@@ -326,14 +334,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       avatar: widget.online.avatar,
                       onBack: () => _show(_Mode.home),
                       onPlay: (level) => _play(level: level),
-                      onAwards: () => _show(_Mode.achievements),
+                      onAwards: () {
+                        _awardsBack = _Mode.levels;
+                        _show(_Mode.achievements);
+                      },
                       onTap: _tap,
                       onDeny: _deny,
                     ),
                   // Awards open from the level map, and go back to it.
                   _Mode.achievements => AchievementsScreen(
                       progress: widget.progress,
-                      onBack: () => _show(_Mode.levels),
+                      onBack: () => _show(_awardsBack),
                     ),
                   _ => StyleScreen(
                       progress: widget.progress,
@@ -350,6 +361,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 },
               ),
             ),
+          // "New gold medal!" slides in over everything.
+          Positioned.fill(child: MedalToast(medals: widget.progress.medalUps)),
         ],
       ),
     );

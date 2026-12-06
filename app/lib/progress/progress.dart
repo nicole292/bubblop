@@ -5,6 +5,7 @@ import 'package:pop_core/pop_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'achievements.dart';
+import 'medals.dart';
 import 'cosmetics.dart';
 import 'daily.dart';
 import 'extras.dart';
@@ -99,10 +100,11 @@ class Progress extends ChangeNotifier {
     _giftDay = prefs.getInt(_giftDayKey);
     _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
     _spinWeek = prefs.getInt(_spinWeekKey);
-    _party = Celebration.byName(prefs.getString(_partyKey));
     _frame = NameFrame.byName(prefs.getString(_frameKey));
     _week = prefs.getInt(_weekKey) ?? 0;
     _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
+    _streak = prefs.getInt(_streakKey) ?? 0;
+    _medals.addAll(MedalCode.decode(prefs.getString(_medalsKey)));
     // A retired set gives back the coins it cost.
     var refunded = false;
     for (final (id, price) in Cosmetics.retired) {
@@ -131,10 +133,11 @@ class Progress extends ChangeNotifier {
   static const _giftDayKey = 'daily.giftDay';
   static const _giftStreakKey = 'daily.giftStreak';
   static const _spinWeekKey = 'spin.week';
-  static const _partyKey = 'style.party';
   static const _frameKey = 'style.frame';
   static const _weekKey = 'board.week';
   static const _weekPointsKey = 'board.weekPoints';
+  static const _streakKey = 'medals.streak';
+  static const _medalsKey = 'medals.tiers';
   static const _ownedKey = 'style.owned';
   static const _ballsKey = 'style.balls';
   static const _shapeKey = 'style.shape';
@@ -172,10 +175,11 @@ class Progress extends ChangeNotifier {
   int? _giftDay;
   int _giftStreak = 0;
   int? _spinWeek;
-  Celebration _party = Celebration.confetti;
   NameFrame? _frame;
   int _week = 0;
   int _weekPoints = 0;
+  int _streak = 0;
+  final _medals = <MedalKind, MedalTier>{};
   final _owned = <String>{};
   Cosmetic _balls = Cosmetics.defaultBalls;
   Cosmetic _shape = Cosmetics.defaultShape;
@@ -216,6 +220,8 @@ class Progress extends ChangeNotifier {
     final starsBefore = _stars[level] ?? 0;
     _stars[level] = math.max(starsBefore, stars.clamp(1, 3));
     if (clean) _stats[Metric.cleanWins] = stat(Metric.cleanWins) + 1;
+    _streak++;
+    if (_streak > stat(Metric.winStreak)) _stats[Metric.winStreak] = _streak;
     addWeekPoints(score, DateTime.now());
     var coins = 0;
     var gift = GiftKind.none;
@@ -274,8 +280,64 @@ class Progress extends ChangeNotifier {
   int stat(Metric m) => switch (m) {
         Metric.levels => completedCount,
         Metric.stars => totalStars,
+        Metric.perfects => _stars.values.where((s) => s == 3).length,
+        Metric.collected => _owned.length,
         _ => _stats[m] ?? 0,
       };
+
+  // --- Medals ----------------------------------------------------------------
+
+  /// Levels won in a row right now (a lost level starts again from 0).
+  int get winStreak => _streak;
+
+  /// A level was lost: the win streak starts over.
+  void recordLevelLoss() {
+    if (_streak == 0) return;
+    _streak = 0;
+    _save();
+    notifyListeners();
+  }
+
+  /// A Classic round scored [score] (keeps the best, for the medal).
+  void recordClassicScore(int score) {
+    if (score <= stat(Metric.classicBest)) return;
+    _stats[Metric.classicBest] = score;
+    _checkMedals();
+    _save();
+    notifyListeners();
+  }
+
+  /// Finished last week in the top 10 (the weekly prize was claimed).
+  void recordWeeklyTop10() {
+    _stats[Metric.weeklyTop10] = stat(Metric.weeklyTop10) + 1;
+    _checkMedals();
+    _save();
+    notifyListeners();
+  }
+
+  /// The tier reached on each medal.
+  MedalTier medal(MedalKind k) => _medals[k] ?? MedalTier.none;
+  Map<MedalKind, MedalTier> get medals => {for (final k in MedalKind.values) k: medal(k)};
+
+  /// Medal points (bronze 1 … diamond 4 each), for the Medals leaderboard.
+  int get medalPoints => MedalCode.points(medals);
+
+  /// Tells listeners (the medal toast) when a medal goes up a tier.
+  final medalUps = ValueNotifier<MedalUp?>(null);
+
+  /// Raises every medal whose next tier is reached, paying its coins.
+  void _checkMedals() {
+    for (final k in MedalKind.values) {
+      final tier = k.tierFor(stat(k.metric));
+      final had = medal(k);
+      if (tier.index <= had.index) continue;
+      for (var t = had.index + 1; t <= tier.index; t++) {
+        _coins += MedalTier.values[t].coins;
+      }
+      _medals[k] = tier;
+      medalUps.value = MedalUp(k, tier);
+    }
+  }
 
   /// Counts what one move did (balls popped, a ×3+ chain, Fever reached)
   /// and returns any awards it unlocked.
@@ -292,6 +354,7 @@ class Progress extends ChangeNotifier {
 
   /// Unlocks every counted award whose target is reached.
   List<Achievement> _checkAchievements() {
+    _checkMedals();
     final unlocked = <Achievement>[];
     for (final a in Achievements.all) {
       final target = a.target;
@@ -532,6 +595,7 @@ class Progress extends ChangeNotifier {
     if (unlock is! CoinUnlock || owns(c) || _coins < unlock.price) return false;
     _coins -= unlock.price;
     _owned.add(c.id);
+    _checkMedals();
     _save();
     notifyListeners();
     return true;
@@ -553,13 +617,10 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  // --- Celebrations and frames -----------------------------------------------
+  // --- Frames -----------------------------------------------
 
-  bool ownsParty(Celebration c) => c.free || _owned.contains(c.id);
   bool ownsFrame(NameFrame f) => _owned.contains(f.id);
 
-  /// The win celebration in use.
-  Celebration get party => _party;
 
   /// The leaderboard frame in use (null: none).
   NameFrame? get frame => _frame;
@@ -583,14 +644,7 @@ class Progress extends ChangeNotifier {
     if (_owned.contains(id) || _coins < price) return false;
     _coins -= price;
     _owned.add(id);
-    return true;
-  }
-
-  bool buyParty(Celebration c) {
-    if (c.free || !_buyExtra(c.id, c.price)) return false;
-    _party = c;
-    _save();
-    notifyListeners();
+    _checkMedals();
     return true;
   }
 
@@ -600,14 +654,6 @@ class Progress extends ChangeNotifier {
     _save();
     notifyListeners();
     return true;
-  }
-
-  /// Uses an owned celebration.
-  void selectParty(Celebration c) {
-    if (!ownsParty(c)) return;
-    _party = c;
-    _save();
-    notifyListeners();
   }
 
   /// Uses an owned frame, or none with null.
@@ -633,10 +679,11 @@ class Progress extends ChangeNotifier {
     if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
     prefs.setInt(_giftStreakKey, _giftStreak);
     if (_spinWeek case final w?) prefs.setInt(_spinWeekKey, w);
-    prefs.setString(_partyKey, _party.name);
     prefs.setString(_frameKey, _frame?.name ?? '');
     prefs.setInt(_weekKey, _week);
     prefs.setInt(_weekPointsKey, _weekPoints);
+    prefs.setInt(_streakKey, _streak);
+    prefs.setString(_medalsKey, MedalCode.encode(_medals));
     prefs.setString(_ballsKey, _balls.id);
     prefs.setString(_shapeKey, _shape.id);
     prefs.setString(_skyKey, _sky.id);

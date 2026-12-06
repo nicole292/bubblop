@@ -10,7 +10,7 @@ import '../render/piece_shapes.dart' show popGlyph;
 import '../services/settings.dart';
 import 'avatar.dart';
 import 'buttons.dart';
-import 'characters.dart';
+import 'character_builder.dart';
 import 'glass.dart';
 import 'swatches.dart';
 import 'type.dart';
@@ -69,17 +69,15 @@ class StyleScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
+                      if (online != null) ...[
+                        _characterCard(context, online!),
+                        const SizedBox(height: 14),
+                      ],
                       _lookCard(),
                       const SizedBox(height: 14),
                       _section('Shapes'),
                       _shapeCard(context),
-                      if (online != null) ...[
-                        _section('Characters', 'Who you are'),
-                        _characterCard(context, online!),
-                      ],
-                      _section('Celebrations', 'When you win'),
-                      _partyCard(context),
-                      _section('Frames', 'Around your picture on Ranks'),
+                      _section('Frames'),
                       _frameCard(context),
                     ],
                   ),
@@ -170,66 +168,56 @@ class StyleScreen extends StatelessWidget {
     );
   }
 
+  /// Your character, big, with a button to change it.
   Widget _characterCard(BuildContext context, Online online) => ListenableBuilder(
         listenable: online,
-        builder: (context, _) => _card(
-          (tile) => Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in Character.values)
-                _tile(
-                  width: tile,
-                  picture: CharacterFace(character: c, size: tile * 0.62),
-                  name: c.label,
-                  owned: c.free || progress.ownsItem(c.id),
-                  inUse: online.avatar == c.name,
-                  price: c.price,
-                  onTap: () => _buyOrUse(
-                    context,
-                    name: c.label,
-                    owned: c.free || progress.ownsItem(c.id),
-                    price: c.price,
-                    preview: CharacterFace(character: c, size: 90, expression: Expression.wow),
-                    perk: 'Be the ${c.label.toLowerCase()} on Ranks and the level map!',
-                    use: () => online.setAvatar(c.name),
-                    buy: () {
-                      if (!progress.buyItem(c.id, c.price)) return false;
-                      online.setAvatar(c.name);
-                      return true;
-                    },
+        builder: (context, _) => GestureDetector(
+          onTap: () {
+            onTap();
+            showCharacterEditor(context, online: online, progress: progress, onTap: onTap);
+          },
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF9B7BFF), Color(0xFF7B5CFF)]),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
+              boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
+            ),
+            child: Row(
+              children: [
+                PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 92),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('My character', style: PopType.of(22, 1000, color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text('Hats, colours, eyes and more!', style: PopType.of(13, 800, color: const Color(0xE6FFFFFF))),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Palette.buttonStart, Palette.buttonEnd]),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [BoxShadow(color: Palette.buttonBase, offset: Offset(0, 3))],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.brush_rounded, color: Colors.white, size: 18),
+                            const SizedBox(width: 5),
+                            Text('Customize', style: PopType.of(15, 1000, color: Colors.white)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-
-  Widget _partyCard(BuildContext context) => _card(
-        (tile) => Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in Celebration.values)
-              _tile(
-                width: tile,
-                picture: PartyPicture(party: c, size: tile * 0.55),
-                name: c.label,
-                owned: progress.ownsParty(c),
-                inUse: progress.party == c,
-                price: c.price,
-                onTap: () => _buyOrUse(
-                  context,
-                  name: c.label,
-                  owned: progress.ownsParty(c),
-                  price: c.price,
-                  preview: PartyPicture(party: c, size: 70),
-                  perk: 'Plays every time you win a level or beat your best!',
-                  use: () => progress.selectParty(c),
-                  buy: () => progress.buyParty(c),
-                ),
-              ),
-          ],
         ),
       );
 
@@ -240,7 +228,7 @@ class StyleScreen extends StatelessWidget {
           children: [
             _tile(
               width: tile,
-              picture: PlayerAvatar(avatar: 'ball', size: tile * 0.55),
+              picture: PlayerAvatar(avatar: online?.avatar ?? 'cat', size: tile * 0.62),
               name: 'None',
               owned: true,
               inUse: progress.frame == null,
@@ -252,7 +240,7 @@ class StyleScreen extends StatelessWidget {
             for (final f in NameFrame.values)
               _tile(
                 width: tile,
-                picture: PlayerAvatar(avatar: 'ball', frame: f, size: tile * 0.55),
+                picture: PlayerAvatar(avatar: online?.avatar ?? 'cat', frame: f, size: tile * 0.62),
                 name: f.label,
                 owned: progress.ownsFrame(f),
                 inUse: progress.frame == f,
@@ -262,7 +250,7 @@ class StyleScreen extends StatelessWidget {
                   name: '${f.label} frame',
                   owned: progress.ownsFrame(f),
                   price: f.price,
-                  preview: PlayerAvatar(avatar: 'ball', frame: f, size: 80),
+                  preview: PlayerAvatar(avatar: online?.avatar ?? 'cat', frame: f, size: 110),
                   perk: 'Everyone sees it around your picture on Ranks!',
                   use: () => progress.selectFrame(f),
                   buy: () => progress.buyFrame(f),
@@ -566,70 +554,4 @@ class _Confirm extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A small picture of a celebration for the shop: a few of its pieces.
-class PartyPicture extends StatelessWidget {
-  const PartyPicture({super.key, required this.party, required this.size});
-  final Celebration party;
-  final double size;
-
-  static const _mix = [Color(0xFFFF5C8A), Color(0xFFFFB020), Color(0xFF3FA9F5)];
-
-  @override
-  Widget build(BuildContext context) {
-    final (IconData? icon, List<Color> colors) = switch (party) {
-      Celebration.confetti => (Icons.celebration_rounded, _mix),
-      Celebration.hearts => (Icons.favorite_rounded, const [Color(0xFFFF5C8A), Color(0xFFE8344E), Color(0xFFFF8FB1)]),
-      Celebration.stars => (Icons.star_rounded, const [Color(0xFFFFB020), Color(0xFFFFD23F), Color(0xFFFFE27A)]),
-      Celebration.balloons => (null, _mix),
-      Celebration.snow => (Icons.ac_unit_rounded, const [Color(0xFF7FD0FF), Color(0xFF4FB6F0), Color(0xFFA8DFFF)]),
-      Celebration.fireworks => (Icons.auto_awesome_rounded, const [Color(0xFF9B59F6), Color(0xFFFF4757), Color(0xFFFFB020)]),
-      Celebration.gems => (Icons.diamond_rounded, const [Color(0xFF4CD6F0), Color(0xFF9B59F6), Color(0xFF2ED573)]),
-      Celebration.rainbow => (Icons.looks_rounded, const [Color(0xFFFF4757), Color(0xFF2ED573), Color(0xFF1E90FF)]),
-    };
-    Widget piece(int i, double k) => icon != null
-        ? Icon(icon, size: size * k, color: colors[i])
-        : _Balloon(color: colors[i], size: size * k);
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(left: 0, top: size * 0.3, child: piece(0, 0.55)),
-          Positioned(left: size * 0.42, top: 0, child: piece(1, 0.62)),
-          Positioned(left: size * 0.5, top: size * 0.52, child: piece(2, 0.45)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Balloon extends StatelessWidget {
-  const _Balloon({required this.color, required this.size});
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: Column(
-          children: [
-            Container(
-              width: size * 0.7,
-              height: size * 0.8,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.all(Radius.elliptical(size * 0.35, size * 0.4)),
-                gradient: RadialGradient(
-                  center: const Alignment(-0.4, -0.5),
-                  colors: [Color.lerp(color, Colors.white, 0.5)!, color],
-                ),
-              ),
-            ),
-            Container(width: 1.5, height: size * 0.2, color: Palette.inkSoft),
-          ],
-        ),
-      );
 }

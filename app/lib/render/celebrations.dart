@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../progress/extras.dart';
 import 'effects.dart';
 
 final _random = math.Random();
+
+/// Party pieces for a win. Confetti every time; a 3-star win or a new best
+/// gets fireworks too.
+enum Celebration { confetti, hearts, stars, balloons, snow, fireworks, gems, rainbow }
 
 /// Plays [party] over [area] (the board) when a level is won or a best is
 /// beaten. Everything is built from [Effects] pieces, spread over about two

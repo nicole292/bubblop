@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../progress/daily.dart';
+import '../progress/medals.dart';
 import '../progress/progress.dart';
 import '../services/settings.dart';
 import 'leaderboard_api.dart';
@@ -132,6 +133,7 @@ class Online extends ChangeNotifier {
         weekPoints: progress.weekPoints(now),
         avatar: avatar,
         frame: progress.frame?.name ?? '',
+        medals: MedalCode.encode(progress.medals),
       );
 
   /// Sends the player's numbers a moment after they change.
@@ -263,6 +265,7 @@ class Online extends ChangeNotifier {
   void claimPrize(Progress progress, int coins) {
     _prizeWeek = _pendingWeek ?? weekNumber(DateTime.now()) - 1;
     progress.earn(coins);
+    progress.recordWeeklyTop10();
     _save();
     notifyListeners();
   }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project_pop/online/leaderboard_api.dart';
 import 'package:project_pop/online/names.dart';
 import 'package:project_pop/online/online.dart';
+import 'package:project_pop/progress/medals.dart';
 import 'package:project_pop/progress/progress.dart';
 import 'package:project_pop/services/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +76,9 @@ void main() {
       final prize = await online.pendingPrize();
       expect(prize, (2, 300));
       online.claimPrize(progress, prize!.$2);
-      expect(progress.coins, 300);
+      // The prize, plus the first Champion medal.
+      expect(progress.coins, 300 + MedalTier.bronze.coins);
+      expect(progress.medal(MedalKind.champion), MedalTier.bronze);
       expect(await online.pendingPrize(), isNull, reason: 'only once');
     });
 

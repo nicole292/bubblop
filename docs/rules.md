@@ -156,8 +156,12 @@ plays its own way, unlike Classic's endless rising rows:
 - Each shape other than the plain ball brings its own five ball colours and sky
   (`ShapeThemes` in `app/lib/progress/cosmetics.dart`), and pops into its own little bits.
 - Home: the big button plays the next level; the round buttons below open the level map
-  (Levels), the Shapes screen and How to play, each drawn as a colourful piece with a face.
-  Awards open from the trophy on the level map.
+  (Levels), the Shapes screen, Medals and How to play. The weekly spin wheel floats at the
+  left under the coins; Ranks is at the top right. Awards (and medals) also open from the
+  trophy on the level map.
+- **Character shapes** (puppy, chick, panda, piggy, fox, penguin, koala, owl, ghost, alien,
+  robot, dino, dragon, unicorn; `app/lib/render/character_pieces.dart`): a shaded ball with
+  the character's ears, face and so on drawn on it, each with its own colours and sky.
 - Everything is saved on the device the moment it is earned (`app/lib/progress/`).
 
 ## Game over
@@ -219,18 +223,32 @@ unchanged (101 moves, against 103).
 - **Special balls** earned in a round: a ×3 chain gives a rainbow ball (pops every ball of
   the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
   bottom row). Used from the power-up bar; undo gives them back.
-- **Lucky spin:** once a week (weeks start on Monday) from the wheel button on the home
+- **Lucky spin:** once a week (weeks start on Monday) from the wheel at the left of the home
   screen: coins, power-ups and, sometimes, a shape not owned yet.
 - **Winter** in December: snow on the board, buttons and home screen, festive ball colours
   and an icy sky, snowflake pops for plain balls (`app/lib/game/season.dart`).
 - **More awards**, counted from lifetime stats (stars, balls popped, ×3 chains, Fever, gift
   streak, wins without power-ups or undo).
-- **Map:** one road of levels climbing up the screen, level 1 at the bottom, with the
-  player's picture above the next level.
+- **Map:** one candy road of levels climbing up the screen, level 1 at the bottom, through
+  lands of 20 levels each (candy, forest, beach, snow, space, then round again) with their
+  own tint and things by the road. Finished levels are glossy balls with their stars on top;
+  every 10th level is a bigger BOSS ball; the player's character waits by the next level.
+- **Medals** (`app/lib/progress/medals.dart`): 11 kinds, each bronze → silver → gold →
+  diamond (50/100/250/500 coins, 1–4 medal points): Hot streak (levels won in a row; a loss
+  resets the streak, never the medal), Perfectionist (3-star levels), Climber (levels),
+  Popper, Chain king (×3 chains), High scorer (Classic best), Loyal (daily gift streak),
+  Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
+  Collector (shapes, frames and character parts owned). A toast shows each new medal.
 - **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3–14
-  letters, numbers or _, rude words refused) and a picture chosen on first launch. Boards:
+  letters, numbers or _, rude words refused) and a character built on first launch. Boards:
   this week's points (points from won levels, reset every Monday; top 10 win 500/300/200/100
-  coins the next week), all stars, and the Classic best. Names can be reported (3 reports hide
+  coins the next week), all stars, the Classic best and medal points. Tapping a player opens
+  their card: character, levels, stars, Classic best and all their medals. Names can be reported (3 reports hide
   one) and deleted by their owner.
-- **Shop extras:** pop effects (what balls burst into) and frames for the leaderboard picture,
-  bought with coins on the Shapes screen (`app/lib/progress/extras.dart`).
+- **Characters** (`app/lib/ui/characters.dart`, `character_builder.dart`): every animal is
+  free; a look is the animal plus fur, eyes, hat, extra and backdrop. The basic options are
+  free, the fancy ones (gold or galaxy fur, crown, wizard hat, star shades…) cost coins.
+  Saved as a short code like `fox:3a102` (at most 20 letters on the server).
+- **Frames** for the character, bought with coins on the Shapes screen
+  (`app/lib/progress/extras.dart`). Wins play confetti, with fireworks for 3 stars or a new
+  Classic best (no shop option).
