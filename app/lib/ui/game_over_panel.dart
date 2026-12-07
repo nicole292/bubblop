@@ -5,7 +5,7 @@ import '../game/palette.dart';
 import '../progress/extras.dart';
 import 'avatar.dart';
 import 'characters.dart';
-import 'level_result_panel.dart' show resultCardDecoration;
+import 'level_result_panel.dart' show resultCardDecoration, resultTrack;
 import 'result_parts.dart';
 import 'type.dart';
 
@@ -161,9 +161,9 @@ class _BestBar extends StatelessWidget {
                 height: 20,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: Palette.well,
+                  color: const Color(0xFFFFF3F6),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Palette.pipEmpty, width: 1.5),
+                  border: Border.all(color: resultTrack, width: 1.5),
                 ),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: ratio),
@@ -221,7 +221,7 @@ class _BestBar extends StatelessWidget {
       const SizedBox(height: 4),
       Text(
         'Your best score: $best',
-        style: PopType.of(13, 900, color: Palette.inkSoft, numbers: true),
+        style: PopType.of(13, 900, color: Palette.buttonBase, numbers: true),
       ),
     ],
   );
