@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../game/palette.dart';
 import 'avatar_maker.dart' show AvatarLook;
 import 'buttons.dart';
 import 'type.dart';
@@ -33,6 +32,16 @@ class ResultTheme {
   /// A very soft tint, for icon backgrounds.
   Color get pale => Color.lerp(light, Colors.white, 0.72)!;
 
+  /// The main button (Play again, Next level, Try again) in this colour.
+  Widget button({required String label, required IconData icon, required VoidCallback onPressed}) => BigButton(
+    label: label,
+    icon: icon,
+    onPressed: onPressed,
+    colors: [Color.lerp(light, mid, 0.35)!, deep],
+    baseColor: dark,
+    festive: false,
+  );
+
   RibbonColors get ribbon => RibbonColors(
     band: [light, mid, deep],
     tailTop: mid,
@@ -51,9 +60,11 @@ class UndoMoveButton extends StatelessWidget {
     super.key,
     required this.cost,
     required this.onPressed,
+    required this.theme,
   });
   final int cost;
   final VoidCallback onPressed;
+  final ResultTheme theme;
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +75,9 @@ class UndoMoveButton extends StatelessWidget {
           label: 'Undo move',
           icon: Icons.undo_rounded,
           height: 48,
-          colors: const [Colors.white, Color(0xFFFFEEF3)],
-          baseColor: const Color(0xFFF6C3D3),
-          textColor: Palette.buttonBase,
+          colors: [Colors.white, theme.pale],
+          baseColor: Color.lerp(theme.light, Colors.white, 0.35)!,
+          textColor: theme.deep,
           festive: false,
           onPressed: onPressed,
         ),

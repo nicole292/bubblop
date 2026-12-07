@@ -190,7 +190,13 @@ enum Pose implements LookPart {
   bubble('Bubble', 0),
   heart('Heart', 200),
   lolly('Lollipop', 250),
-  wand('Star wand', 300);
+  wand('Star wand', 300),
+  hips('Hands on hips', 0),
+  thumbs('Thumbs up', 0),
+  flower('Flower', 150),
+  balloon('Balloon', 200),
+  gift('Gift', 250),
+  candyCane('Candy cane', 250);
 
   const Pose(this.label, this.price);
   @override
@@ -1020,6 +1026,122 @@ abstract final class AvatarArt {
         for (final (dx, dy) in const [(-0.3, -0.1), (0.3, 0.15), (0.05, -0.38)]) {
           canvas.drawPath(_star(starAt + Offset(r * dx, r * dy), r * 0.06, points: 4, dent: 0.3), Paint()..color = const Color(0xFFFFF3B0));
         }
+      case Pose.hips:
+        if (!front) return;
+        // Elbows out, fists on the sides.
+        for (final side in const [-1.0, 1.0]) {
+          final shoulder = Offset(c.dx + side * g.rx * 0.9, c.dy + g.ry * 0.3);
+          final elbow = Offset(c.dx + side * g.rx * 1.3, c.dy + g.ry * 0.62);
+          final hand = Offset(c.dx + side * g.rx * 0.9, c.dy + g.ry * 0.82);
+          final bent = Path()
+            ..moveTo(shoulder.dx, shoulder.dy)
+            ..lineTo(elbow.dx, elbow.dy)
+            ..lineTo(hand.dx, hand.dy);
+          canvas.drawPath(bent, _stroke(r * 0.27, edge));
+          canvas.drawPath(bent, _stroke(r * 0.2, color));
+          canvas.drawCircle(hand, r * 0.14, Paint()..color = color);
+          canvas.drawCircle(hand, r * 0.14, _stroke(r * 0.035, edge));
+        }
+      case Pose.thumbs:
+        if (!front) {
+          arm(-1, down(-1));
+          return;
+        }
+        final hand = Offset(c.dx + g.rx * 1.18, c.dy - g.ry * 0.02);
+        arm(1, hand);
+        // The thumb, sticking up out of the fist.
+        final thumb = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: hand + Offset(-r * 0.02, -r * 0.17), width: r * 0.1, height: r * 0.2),
+          Radius.circular(r * 0.05),
+        );
+        canvas.drawRRect(thumb, Paint()..color = color);
+        canvas.drawRRect(thumb, _stroke(r * 0.03, edge));
+        for (var i = 0; i < 3; i++) {
+          final a = -1.1 + i * 0.5;
+          final at = hand + Offset(math.cos(a) * r * 0.36, math.sin(a) * r * 0.36);
+          canvas.drawLine(at, at + Offset(math.cos(a) * r * 0.1, math.sin(a) * r * 0.1), _stroke(r * 0.035, const Color(0xFFFFB800)));
+        }
+      case Pose.flower:
+        if (!front) {
+          arm(-1, down(-1));
+          return;
+        }
+        // A daisy held up beside the face.
+        final hand = Offset(c.dx + g.rx * 0.92, c.dy + g.ry * 0.5);
+        final bloom = Offset(hand.dx + r * 0.1, c.dy - g.ry * 0.22);
+        canvas.drawLine(hand + Offset(0, r * 0.12), bloom, _stroke(r * 0.06, const Color(0xFF3FAE5A)));
+        canvas.drawOval(Rect.fromCenter(center: Offset(hand.dx + r * 0.13, c.dy + g.ry * 0.12), width: r * 0.18, height: r * 0.09), Paint()..color = const Color(0xFF4CC46A));
+        for (var i = 0; i < 6; i++) {
+          final a = i * math.pi / 3;
+          final petal = bloom + Offset(math.cos(a) * r * 0.13, math.sin(a) * r * 0.13);
+          canvas.drawCircle(petal, r * 0.1, Paint()..color = const Color(0xFFFF8FC0));
+          canvas.drawCircle(petal, r * 0.1, _stroke(r * 0.02, const Color(0xFFE0609A)));
+        }
+        canvas.drawCircle(bloom, r * 0.09, Paint()..color = const Color(0xFFFFD84D));
+        arm(1, hand);
+      case Pose.balloon:
+        if (!front) {
+          arm(-1, down(-1));
+          return;
+        }
+        final hand = Offset(c.dx + g.rx * 1.14, c.dy - g.ry * 0.12);
+        final ball = Offset(hand.dx + r * 0.06, c.dy - g.ry * 0.86);
+        final string = Path()
+          ..moveTo(hand.dx, hand.dy)
+          ..quadraticBezierTo(hand.dx + r * 0.12, (hand.dy + ball.dy) / 2, ball.dx, ball.dy + r * 0.32);
+        canvas.drawPath(string, _stroke(r * 0.025, _ink.withValues(alpha: 0.55)));
+        final shape = Rect.fromCenter(center: ball, width: r * 0.48, height: r * 0.58);
+        canvas.drawOval(
+          shape,
+          Paint()
+            ..shader = const RadialGradient(
+              center: Alignment(-0.4, -0.5),
+              colors: [Color(0xFFFFA8C8), Color(0xFFFF4D8D)],
+            ).createShader(shape),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(ball.dx - r * 0.05, ball.dy + r * 0.33)
+            ..lineTo(ball.dx + r * 0.05, ball.dy + r * 0.33)
+            ..lineTo(ball.dx, ball.dy + r * 0.27)
+            ..close(),
+          Paint()..color = const Color(0xFFE0336F),
+        );
+        canvas.drawOval(Rect.fromCenter(center: ball + Offset(-r * 0.1, -r * 0.12), width: r * 0.09, height: r * 0.15), Paint()..color = Colors.white.withValues(alpha: 0.7));
+        arm(1, hand);
+      case Pose.gift:
+        if (!front) return;
+        final box = Rect.fromCenter(center: Offset(c.dx, c.dy + g.ry * 0.66), width: r * 0.6, height: r * 0.46);
+        canvas.drawRRect(RRect.fromRectAndRadius(box, Radius.circular(r * 0.06)), Paint()..color = const Color(0xFFFF5A7A));
+        canvas.drawRect(Rect.fromCenter(center: box.center, width: r * 0.12, height: box.height), Paint()..color = const Color(0xFFFFD84D));
+        canvas.drawRect(Rect.fromCenter(center: box.center, width: box.width, height: r * 0.1), Paint()..color = const Color(0xFFFFD84D));
+        final knot = Offset(box.center.dx, box.top);
+        for (final side in const [-1.0, 1.0]) {
+          canvas.drawOval(Rect.fromCenter(center: knot + Offset(side * r * 0.1, -r * 0.06), width: r * 0.2, height: r * 0.13), _stroke(r * 0.05, const Color(0xFFFFC21A)));
+        }
+        canvas.drawRRect(RRect.fromRectAndRadius(box, Radius.circular(r * 0.06)), _stroke(r * 0.03, const Color(0xFFC92E50)));
+        arm(-1, Offset(box.left + r * 0.02, box.center.dy));
+        arm(1, Offset(box.right - r * 0.02, box.center.dy));
+      case Pose.candyCane:
+        if (!front) {
+          arm(-1, down(-1));
+          return;
+        }
+        final hand = Offset(c.dx + g.rx * 0.9, c.dy + g.ry * 0.5);
+        final top = Offset(hand.dx, c.dy - g.ry * 0.3);
+        final cane = Path()
+          ..moveTo(hand.dx, hand.dy + r * 0.16)
+          ..lineTo(top.dx, top.dy)
+          ..arcTo(Rect.fromCircle(center: top + Offset(-r * 0.13, 0), radius: r * 0.13), 0, -math.pi, false);
+        canvas.drawPath(cane, _stroke(r * 0.12, const Color(0xFFC21E3A)));
+        canvas.drawPath(cane, _stroke(r * 0.09, Colors.white));
+        // Red stripes along the stick.
+        final metric = cane.computeMetrics().first;
+        for (var d = r * 0.04; d < metric.length; d += r * 0.13) {
+          final seg = metric.extractPath(d, d + r * 0.055);
+          canvas.drawPath(seg, _stroke(r * 0.09, const Color(0xFFE8334F))..strokeCap = StrokeCap.butt);
+        }
+        arm(1, hand);
     }
   }
 

@@ -8,7 +8,6 @@ import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
 import 'avatar.dart';
-import 'buttons.dart';
 import 'characters.dart';
 import 'gift_box.dart';
 import 'glass.dart';
@@ -164,12 +163,7 @@ class LevelResultPanel extends StatelessWidget {
           ),
         const SizedBox(height: 18),
         if (!last)
-          BigButton(
-            label: 'Next level',
-            icon: Icons.arrow_forward_rounded,
-            onPressed: onNext,
-            festive: false,
-          ),
+          theme.button(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
       ],
     );
   }
@@ -199,15 +193,10 @@ class LevelResultPanel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 10),
-        BigButton(
-          label: 'Try again',
-          icon: Icons.replay_rounded,
-          onPressed: onReplay,
-          festive: false,
-        ),
+        theme.button(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
         if (undoCost case final cost? when onUndo != null) ...[
           const SizedBox(height: 16),
-          UndoMoveButton(cost: cost, onPressed: onUndo!),
+          UndoMoveButton(cost: cost, onPressed: onUndo!, theme: theme),
         ],
       ],
     );

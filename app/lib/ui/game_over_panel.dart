@@ -4,7 +4,6 @@ import '../game/hud_state.dart';
 import '../game/palette.dart';
 import '../progress/extras.dart';
 import 'avatar.dart';
-import 'buttons.dart';
 import 'characters.dart';
 import 'level_result_panel.dart' show resultCardDecoration;
 import 'result_parts.dart';
@@ -108,15 +107,10 @@ class GameOverPanel extends StatelessWidget {
                       const SizedBox(height: 18),
                     ] else
                       const SizedBox(height: 6),
-                    BigButton(
-                      label: 'Play again',
-                      icon: Icons.replay_rounded,
-                      onPressed: onPlayAgain,
-                      festive: false,
-                    ),
+                    theme.button(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain),
                     if (undoCost case final cost? when onUndo != null) ...[
                       const SizedBox(height: 16),
-                      UndoMoveButton(cost: cost, onPressed: onUndo!),
+                      UndoMoveButton(cost: cost, onPressed: onUndo!, theme: theme),
                     ],
                   ],
                 ),

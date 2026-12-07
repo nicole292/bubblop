@@ -87,10 +87,14 @@ class HudBar extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _Score(
-                            value: hud.score,
-                            gain: hud.gain,
-                            gainId: hud.gainId,
+                          // The score gives way (shrinks) if the two lines
+                          // don't fit the bar.
+                          Flexible(
+                            child: _Score(
+                              value: hud.score,
+                              gain: hud.gain,
+                              gainId: hud.gainId,
+                            ),
                           ),
                           _SubLine(
                             best: hud.best,
