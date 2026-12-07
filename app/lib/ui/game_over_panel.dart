@@ -98,8 +98,12 @@ class GameOverPanel extends StatelessWidget {
                             : score;
                       },
                     ),
+                    Text(
+                      cheer,
+                      style: PopType.of(22, 1000, color: Palette.ink),
+                    ),
                     if (undoCost case final cost? when onUndo != null) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 12),
                       GameButton(
                         label: 'Undo move',
                         icon: Icons.undo_rounded,
@@ -109,12 +113,8 @@ class GameOverPanel extends StatelessWidget {
                         onPressed: onUndo!,
                         corner: UndoPrice(cost: cost, size: 0.8),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 4),
                     ],
-                    Text(
-                      cheer,
-                      style: PopType.of(22, 1000, color: Palette.ink),
-                    ),
                     const SizedBox(height: 12),
                     if (!isBest && best > 0) ...[
                       _BestBar(ratio: ratio, best: best, theme: theme),
