@@ -203,9 +203,6 @@ class LevelResultPanel extends StatelessWidget {
   }
 }
 
-/// The empty part of the bars on the end cards: a soft pink.
-const resultTrack = Color(0xFFFFE4EC);
-
 /// The end-of-round card: one plain box with a soft shadow.
 BoxDecoration resultCardDecoration() => BoxDecoration(
   color: Palette.card,
@@ -229,7 +226,7 @@ class _Rewards extends StatelessWidget {
         children: [
           Text(
             'REWARDS',
-            style: PopType.of(11, 1000, color: Palette.buttonBase, spacing: 1.6),
+            style: PopType.of(11, 1000, color: Palette.inkSoft, spacing: 1.6),
           ),
           const SizedBox(height: 6),
           ...children,
@@ -265,7 +262,7 @@ class _GoalResult extends StatelessWidget {
                       size: 24,
                       color: Palette.success,
                     )
-                  : GoalIcon(kind: goal.kind, size: 24, tint: Palette.buttonBase),
+                  : GoalIcon(kind: goal.kind, size: 24),
               const SizedBox(width: 10),
               Expanded(
                 child: FittedBox(
@@ -280,7 +277,7 @@ class _GoalResult extends StatelessWidget {
                 style: PopType.of(
                   15,
                   900,
-                  color: view.met ? Palette.success : Palette.buttonBase,
+                  color: view.met ? Palette.success : Palette.inkSoft,
                   numbers: true,
                 ),
               ),
@@ -293,7 +290,7 @@ class _GoalResult extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: fraction,
                 minHeight: 8,
-                backgroundColor: resultTrack,
+                backgroundColor: Palette.pipEmpty,
                 color: view.met ? Palette.success : theme.mid,
               ),
             ),

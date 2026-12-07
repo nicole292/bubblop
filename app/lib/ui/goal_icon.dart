@@ -12,20 +12,16 @@ import 'bomb_icon.dart';
 /// linked rings for a chain, a cracked white shell for shells, a bomb for
 /// blasting bombs.
 class GoalIcon extends StatelessWidget {
-  const GoalIcon({super.key, required this.kind, this.size = 20, this.tint});
+  const GoalIcon({super.key, required this.kind, this.size = 20});
   final GoalKind kind;
   final double size;
-
-  /// Replaces the purple of the chain and shell icons (the end cards use
-  /// the buttons' pink).
-  final Color? tint;
 
   @override
   Widget build(BuildContext context) => switch (kind) {
         GoalKind.score => Icon(Icons.star_rounded, size: size, color: Palette.gold),
         GoalKind.pop => CustomPaint(size: Size.square(size), painter: _BallsPainter(Palette.balls)),
-        GoalKind.chain => Icon(Icons.link_rounded, size: size, color: tint ?? Palette.accent),
-        GoalKind.crack => CustomPaint(size: Size.square(size), painter: _ShellPainter(tint ?? Palette.inkSoft)),
+        GoalKind.chain => Icon(Icons.link_rounded, size: size, color: Palette.accent),
+        GoalKind.crack => CustomPaint(size: Size.square(size), painter: _ShellPainter(Palette.inkSoft)),
         GoalKind.blast => BombIcon(size: size),
       };
 }
