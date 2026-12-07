@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
-import 'avatar_maker.dart' show AvatarLook;
 import 'buttons.dart';
 import 'type.dart';
 import 'undo_button.dart' show UndoPrice;
@@ -12,18 +11,17 @@ import 'undo_button.dart' show UndoPrice;
 /// ribbon, golden rays behind the stars, a big outlined title and round
 /// action buttons with a word under them.
 
-/// The colours of an end-of-round card, taken from the player's Blop
-/// (its skin colour), from light to dark. Very pale or very bright skins
-/// are evened out so text and buttons stay easy to read.
+/// The colours of an end-of-round card: the game's usual orange-pink,
+/// from light to dark, the same as the big buttons.
 class ResultTheme {
   const ResultTheme._(this.light, this.mid, this.deep, this.dark);
 
-  factory ResultTheme.of(String avatar) {
-    final base = HSLColor.fromColor(AvatarLook.parse(avatar).skin.color);
-    final s = base.saturation.clamp(0.55, 0.9);
-    Color at(double l) => base.withSaturation(s).withLightness(l).toColor();
-    return ResultTheme._(at(0.7), at(0.58), at(0.46), at(0.33));
-  }
+  static const game = ResultTheme._(
+    Color(0xFFFFC870),
+    Palette.buttonStart,
+    Palette.buttonEnd,
+    Palette.buttonBase,
+  );
 
   final Color light;
   final Color mid;
@@ -42,14 +40,7 @@ class ResultTheme {
     festive: false,
   );
 
-  RibbonColors get ribbon => RibbonColors(
-    band: [light, mid, deep],
-    tailTop: mid,
-    tailBottom: deep,
-    fold: dark,
-    edge: deep,
-    textShadow: dark,
-  );
+  RibbonColors get ribbon => RibbonColors.pink;
 }
 
 /// "Undo move" on the end-of-round cards, in the big buttons' style but

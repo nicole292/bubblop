@@ -39,7 +39,7 @@ class GameOverPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ResultTheme.of(avatar);
+    const theme = ResultTheme.game;
     final isBest = hud.newBest;
     final best = hud.best;
     final ratio = best <= 0 ? 0.0 : (hud.score / best).clamp(0.0, 1.0);
@@ -177,7 +177,7 @@ class _BestBar extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [theme.light, theme.mid],
+                          colors: [theme.mid, theme.deep],
                         ),
                         borderRadius: BorderRadius.circular(7),
                       ),

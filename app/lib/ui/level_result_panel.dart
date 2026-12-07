@@ -51,7 +51,7 @@ class LevelResultPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clear = hud.levelClear;
-    final theme = ResultTheme.of(avatar);
+    const theme = ResultTheme.game;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 420),
