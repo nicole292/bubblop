@@ -10,7 +10,7 @@ import 'shop_sheet.dart';
 import 'type.dart';
 import 'undo_button.dart';
 
-/// The tool tray above the board while playing, laid out like the booster
+/// The tool tray above the board while playing (frosted white), laid out like the booster
 /// bars of most puzzle games: your coins with a "+" (the way into the
 /// shop) on the left, and the boosters on raised square tiles on the right:
 /// Undo (a plain arrow) with its price, then each power-up with how many you have, or a
@@ -55,10 +55,11 @@ class PowerBar extends StatelessWidget {
 
   static const designHeight = 64.0;
 
-  /// The tray's colours: the game's purple, with a darker lip underneath.
-  static const _trayTop = Color(0xFF9C7DFF);
-  static const _trayBottom = Color(0xFF7352EC);
-  static const _trayLip = Color(0xFF5236C9);
+  /// The tray's colours: frosted white like the board, with a soft
+  /// lavender lip underneath.
+  static const _trayTop = Colors.white;
+  static const _trayBottom = Color(0xFFF2EDFF);
+  static const _trayLip = Color(0xFFD8CCFF);
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +93,7 @@ class PowerBar extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [_trayTop, _trayBottom],
                     ),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1.5),
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
                   child: ListenableBuilder(
                     listenable: progress,
@@ -163,9 +164,9 @@ class _CoinsButton extends StatelessWidget {
           height: 36,
           padding: const EdgeInsets.fromLTRB(3, 0, 3, 0),
           decoration: BoxDecoration(
-            color: const Color(0xFF3F2A9E).withValues(alpha: 0.55),
+            color: const Color(0xFFE9E2FF),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF3F2A9E).withValues(alpha: 0.35)),
+            border: Border.all(color: const Color(0xFFDCD1FF)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -177,7 +178,7 @@ class _CoinsButton extends StatelessWidget {
                 child: Text(
                   '$coins',
                   textAlign: TextAlign.center,
-                  style: PopType.of(16, 1000, color: Colors.white, numbers: true),
+                  style: PopType.of(16, 1000, color: const Color(0xFF2B2340), numbers: true),
                 ),
               ),
               const SizedBox(width: 5),
@@ -286,7 +287,7 @@ class _TileState extends State<_Tile> {
             height: s,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xFFB7A2F7),
+                color: const Color(0xFFD3C5FF),
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   if (glow != null)
@@ -311,9 +312,9 @@ class _TileState extends State<_Tile> {
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.white, Color(0xFFEDE6FF)],
+                  colors: [Colors.white, Color(0xFFF6F2FF)],
                 ),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: const Color(0xFFE6DDFF), width: 1.5),
               ),
               child: Center(child: widget.child),
             ),
@@ -340,7 +341,7 @@ class _TileState extends State<_Tile> {
   }
 }
 
-/// Undo: just the white looping arrow on the tray, with its price below.
+/// Undo: just the purple looping arrow on the tray, with its price below.
 class _UndoTile extends StatefulWidget {
   const _UndoTile({required this.cost, required this.onPressed});
   final int? cost;
@@ -391,7 +392,7 @@ class _UndoTileState extends State<_UndoTile> with SingleTickerProviderStateMixi
                     angle: -Curves.easeOutBack.transform(_spin.value) * 2 * math.pi,
                     child: child,
                   ),
-                  child: const CustomPaint(size: Size.square(40), painter: RewindArrowPainter()),
+                  child: const CustomPaint(size: Size.square(40), painter: RewindArrowPainter(color: undoColor)),
                 ),
               ),
               if (enabled) Positioned(bottom: -9, child: UndoPrice(cost: cost, size: 0.85)),
