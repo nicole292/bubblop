@@ -46,6 +46,16 @@ class RibbonColors {
     textShadow: Color(0xFF4A33B8),
   );
 
+  /// Red: a lost level or a finished Classic round.
+  static const red = RibbonColors(
+    band: [Color(0xFFFF7A7A), Color(0xFFF04A55), Color(0xFFD62F45)],
+    tailTop: Color(0xFFE8505C),
+    tailBottom: Color(0xFFB8243A),
+    fold: Color(0xFF7E1426),
+    edge: Color(0xFFB8243A),
+    textShadow: Color(0xFF9E1C30),
+  );
+
   /// Gold: a new best.
   static const gold = RibbonColors(
     band: [Color(0xFFFFE07A), Color(0xFFFFC233), Color(0xFFF2A100)],

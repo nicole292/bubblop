@@ -119,21 +119,21 @@ class LevelResultPanel extends StatelessWidget {
         ] else if (clear.newBest)
           Text('New best: ${clear.score} points!', style: PopType.of(15, 900, color: Palette.gold, numbers: true)),
         const SizedBox(height: 18),
-        if (!last) BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
+        if (!last) BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext, snow: false),
         const SizedBox(height: 14),
         _SmallActions(onReplay: onReplay, onLevels: onLevels),
       ],
     );
   }
 
-  /// A loss: the level on a purple ribbon, what happened, how close each
+  /// A loss: the level on a red ribbon, what happened, how close each
   /// goal got, then Try again.
   Widget _lost() {
     final close = hud.goals.every((g) => g.progress >= g.goal.target * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${hud.levelNumber}', colors: RibbonColors.purple),
+        TitleRibbon(text: 'LEVEL ${hud.levelNumber}', colors: RibbonColors.red),
         const SizedBox(height: 10),
         OutlinedTitle(
           text: close
@@ -141,7 +141,8 @@ class LevelResultPanel extends StatelessWidget {
               : hud.dropsLeft == 0
               ? 'Out of drops!'
               : 'Out of room!',
-          colors: const [Color(0xFF9C7DFF), Color(0xFF5E43D6)],
+          colors: const [Color(0xFFFF6B6B), Color(0xFFD62F45)],
+          shadow: const Color(0x559E1C30),
           size: 34,
         ),
         const SizedBox(height: 14),
@@ -151,7 +152,7 @@ class LevelResultPanel extends StatelessWidget {
           UndoPill(cost: cost, onPressed: onUndo!),
           const SizedBox(height: 10),
         ],
-        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
+        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, snow: false),
         const SizedBox(height: 14),
         _SmallActions(onLevels: onLevels),
       ],
@@ -159,13 +160,13 @@ class LevelResultPanel extends StatelessWidget {
   }
 }
 
-/// The end-of-round card: white, warmly tinted at the top for a win (cool
-/// for a loss), with a thick white rim and a soft purple shadow.
+/// The end-of-round card: white, tinted peach at the top for a win (soft
+/// red for a loss), with a thick white rim and a soft purple shadow.
 BoxDecoration resultCardDecoration({required bool won}) => BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color.lerp(Palette.card, won ? const Color(0xFFFFE3CC) : const Color(0xFFE6DEFF), 0.55)!, Palette.card],
+        colors: [Color.lerp(Palette.card, won ? const Color(0xFFFFE3CC) : const Color(0xFFFFDCDC), 0.55)!, Palette.card],
         stops: const [0, 0.42],
       ),
       borderRadius: BorderRadius.circular(32),

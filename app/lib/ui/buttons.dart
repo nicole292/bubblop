@@ -17,6 +17,7 @@ class BigButton extends StatefulWidget {
     this.colors = const [Palette.buttonStart, Palette.buttonEnd],
     this.baseColor = Palette.buttonBase,
     this.height = 60,
+    this.snow = true,
   });
 
   final String label;
@@ -25,6 +26,9 @@ class BigButton extends StatefulWidget {
   final List<Color> colors;
   final Color baseColor;
   final double height;
+
+  /// Whether the winter event puts a cap of snow on it.
+  final bool snow;
 
   @override
   State<BigButton> createState() => _BigButtonState();
@@ -43,7 +47,7 @@ class _BigButtonState extends State<BigButton> {
         setState(() => _down = false);
         widget.onPressed();
       },
-      child: Season.winter ? _snowy(_button(depth)) : _button(depth),
+      child: Season.winter && widget.snow ? _snowy(_button(depth)) : _button(depth),
     );
   }
 

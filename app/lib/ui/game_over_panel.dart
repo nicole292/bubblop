@@ -75,7 +75,7 @@ class GameOverPanel extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TitleRibbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER', colors: isBest ? RibbonColors.gold : RibbonColors.purple),
+                TitleRibbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER', colors: isBest ? RibbonColors.gold : RibbonColors.red),
                 const SizedBox(height: 2),
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: hud.score.toDouble()),
@@ -92,7 +92,7 @@ class GameOverPanel extends StatelessWidget {
                 OutlinedTitle(
                   text: cheer,
                   size: 24,
-                  colors: isBest ? const [Color(0xFFFFD45C), Color(0xFFF29100)] : const [Color(0xFF9C7DFF), Color(0xFF5E43D6)],
+                  colors: isBest ? const [Color(0xFFFFD45C), Color(0xFFF29100)] : const [Color(0xFFFF6B6B), Color(0xFFD62F45)],
                 ),
                 const SizedBox(height: 12),
                 if (!isBest && best > 0) ...[
@@ -108,7 +108,7 @@ class GameOverPanel extends StatelessWidget {
                   children: [
                     RoundAction(icon: Icons.home_rounded, label: 'Home', onTap: onHome),
                     const SizedBox(width: 12),
-                    Expanded(child: BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain)),
+                    Expanded(child: BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain, snow: false)),
                   ],
                 ),
               ],
