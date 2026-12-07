@@ -11,9 +11,7 @@ import '../game/dev_options.dart';
 import '../game/hud_state.dart';
 import '../game/pop_game.dart';
 import '../online/online.dart';
-import '../progress/power_ups.dart';
 import '../progress/progress.dart';
-import '../services/ads.dart';
 import '../services/haptics.dart';
 import '../services/settings.dart';
 import '../services/sfx.dart';
@@ -75,27 +73,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           ? _Mode.home
           : _Mode.welcome;
 
-  /// This round's win coins were doubled by a video.
-  bool _coinsDoubled = false;
-
-  /// Leaving a finished round: every few rounds a full-screen ad shows
-  /// first (services/ads.dart), then [go].
-  void _leaveRound(VoidCallback go) => Ads.instance.roundFinished(level: widget.progress.currentLevel, then: go);
-
-  /// A video for +5 drops on a level that ran out of them.
-  Future<void> _watchForDrops() async {
-    if (await Ads.instance.showRewarded()) game.revive(PowerUp.extraDrops);
-  }
-
-  /// A video that doubles a win's coins.
-  Future<void> _watchForDoubleCoins(int coins) async {
-    if (!await Ads.instance.showRewarded()) return;
-    widget.progress.earn(coins);
-    widget.sfx.newBest();
-    widget.haptics.big();
-    if (mounted) setState(() => _coinsDoubled = true);
-  }
-
   /// A level whose goal card should open when the level map appears.
   int? _openLevel;
 
@@ -142,10 +119,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _tap();
     game.restart(tutorial: tutorial, level: level);
     game.resumeEngine();
-    setState(() {
-      _mode = _Mode.playing;
-      _coinsDoubled = false;
-    });
+    setState(() => _mode = _Mode.playing);
   }
 
   void _deny() {
@@ -245,31 +219,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
-          ListenableBuilder(
-            listenable: Listenable.merge([game.hud, Ads.instance]),
-            builder: (context, _) {
-              final hud = game.hud.value;
+          ValueListenableBuilder<HudState>(
+            valueListenable: game.hud,
+            builder: (context, hud, _) {
               if (!hud.isOver || _mode != _Mode.playing) return const SizedBox.shrink();
-              final videos = Ads.instance.rewardedReady;
               if (hud.isLevel) {
                 final level = hud.levelNumber!;
-                final clear = hud.levelClear;
                 return LevelResultPanel(
                   hud: hud,
                   avatar: widget.online.avatar,
                   frame: widget.progress.frame,
-                  onNext: () => _leaveRound(() => _show(_Mode.levels, openLevel: level + 1)),
-                  onReplay: () => _leaveRound(() => _play(tutorial: false, level: Campaign.level(level))),
+                  onNext: () => _show(_Mode.levels, openLevel: level + 1),
+                  onReplay: () => _play(tutorial: false, level: Campaign.level(level)),
                   // "LEVEL n" opens that level's goal card, with the map behind it.
-                  onLevels: () => _leaveRound(() => _show(
-                        _Mode.levels,
-                        openLevel: widget.progress.allCompleted ? null : widget.progress.currentLevel,
-                      )),
-                  onWatchDrops: videos && game.canRevive ? _watchForDrops : null,
-                  onDoubleCoins: videos && clear != null && clear.firstTime && clear.coins > 0
-                      ? () => _watchForDoubleCoins(clear.coins)
-                      : null,
-                  coinsDoubled: _coinsDoubled,
+                  onLevels: () => _show(
+                    _Mode.levels,
+                    openLevel: widget.progress.allCompleted ? null : widget.progress.currentLevel,
+                  ),
                   undoCost: game.canUndo ? game.undoCost : null,
                   onUndo: game.undo,
                   onGiftOpen: () {
@@ -282,8 +248,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 hud: hud,
                 avatar: widget.online.avatar,
                 frame: widget.progress.frame,
-                onPlayAgain: () => _leaveRound(() => _play(tutorial: false)),
-                onHome: () => _leaveRound(_home),
+                onPlayAgain: () => _play(tutorial: false),
+                onHome: _home,
                 undoCost: game.canUndo ? game.undoCost : null,
                 onUndo: game.undo,
               );
@@ -302,8 +268,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               child: ValueListenableBuilder<HudState>(
                 valueListenable: game.hud,
                 // Rebuilds when sprites are baked so the logo balls appear.
-                builder: (context, _, _) => WithAdBanner(
-                  child: HomeScreen(
+                builder: (context, _, _) => HomeScreen(
                   settings: widget.settings,
                   progress: widget.progress,
                   sprites: game.sprites,
@@ -323,7 +288,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onStyle: () => _show(_Mode.style),
                   onHowToPlay: () => _play(tutorial: true),
                   onTap: _tap,
-                  ),
                 ),
               ),
             ),
@@ -363,8 +327,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               child: ListenableBuilder(
                 listenable: widget.progress,
                 builder: (context, _) => switch (_mode) {
-                  _Mode.levels => WithAdBanner(
-                    child: LevelSelectScreen(
+                  _Mode.levels => LevelSelectScreen(
                       key: _levelsKey,
                       progress: widget.progress,
                       openLevel: _openLevel,
@@ -378,7 +341,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       onTap: _tap,
                       onDeny: _deny,
                     ),
-                  ),
                   // Awards open from the level map, and go back to it.
                   _Mode.achievements => AchievementsScreen(
                       progress: widget.progress,

@@ -608,29 +608,6 @@ class PopGame extends FlameGame {
     return true;
   }
 
-  /// A level round has been carried on once (with a rewarded video).
-  bool _revived = false;
-
-  /// A lost level that ran out of drops (with room left) can carry on, once.
-  bool get canRevive => level != null && !_levelWon && !_revived && rules.canRevive;
-
-  /// Carries on a level that ran out of drops, with [drops] more (the
-  /// reward for watching a video).
-  bool revive(int drops) {
-    if (!canRevive || !rules.revive(drops)) return false;
-    _revived = true;
-    _usedHelp = true;
-    sad = false;
-    cheer = 0;
-    aimColumn = null;
-    hud.value = hud.value.copyWith(isOver: false, goals: _goalViews());
-    _publishRulesState();
-    _banner('+$drops drops!');
-    sfx.praise();
-    haptics.big();
-    return true;
-  }
-
   /// Whether [p] can be used right now (the player still needs to have one).
   bool canUse(PowerUp p, {bool ignoreOver = false}) {
     if (!ignoreOver && (rules.isOver || _levelWon)) return false;
@@ -775,7 +752,6 @@ class PopGame extends FlameGame {
     _levelWon = false;
     _history.clear();
     _freeUndo = true;
-    _revived = false;
     _roundAchievements.clear();
     scene = BoardScene(_config.columns, _config.rows)
       ..onPoints = (points) {

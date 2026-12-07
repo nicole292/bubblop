@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
-import '../services/ads.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
 import 'type.dart';
@@ -64,13 +63,6 @@ class _SettingsSheet extends StatelessWidget {
                 onChanged: (v) => settings.faces = v,
               ),
               ThemeRow(value: settings.theme, onChanged: (v) => settings.theme = v),
-              // Change ad consent, where the law asks for the choice.
-              if (Ads.instance.privacyOptionsRequired)
-                TextButton.icon(
-                  onPressed: Ads.instance.showPrivacyOptions,
-                  icon: Icon(Icons.privacy_tip_rounded, size: 18, color: Palette.inkSoft),
-                  label: Text('Privacy choices', style: PopType.of(14, 900, color: Palette.inkSoft)),
-                ),
               const SizedBox(height: 14),
               BigButton(label: 'Done', icon: Icons.check_rounded, onPressed: () => Navigator.pop(context)),
             ],

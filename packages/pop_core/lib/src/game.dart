@@ -431,18 +431,6 @@ class Game {
     return true;
   }
 
-  /// Whether a round that ended by running out of drops (with room left on
-  /// the board) can carry on with more drops.
-  bool get canRevive => _isOver && _dropLimit != null && dropsLeft == 0 && !_board.isFull;
-
-  /// Carries on a round that ran out of drops, with [drops] more.
-  bool revive(int drops) {
-    if (!canRevive || drops <= 0) return false;
-    _dropLimit = _dropLimit! + drops;
-    _isOver = false;
-    return true;
-  }
-
   int _nextColor() => _script.isNotEmpty
       ? _script.removeAt(0)
       : _bag.next(config.colorsForLevel(_level));

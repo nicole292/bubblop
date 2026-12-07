@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import '../game/palette.dart';
 import '../progress/power_ups.dart';
 import '../progress/progress.dart';
-import '../services/ads.dart';
 import 'bomb_icon.dart';
 import 'glass.dart';
-import 'level_result_panel.dart' show WatchAdButton;
 import 'type.dart';
 
 /// The shop: a striped awning over the coins you have, special offers (packs
@@ -74,10 +72,6 @@ class _ShopSheet extends StatelessWidget {
                       shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
                       children: [
-                        if (Ads.supported) ...[
-                          _FreeCoinsCard(progress: progress, onEarned: onBought),
-                          const SizedBox(height: 14),
-                        ],
                         section('SPECIAL OFFERS', Icons.local_offer_rounded),
                         SizedBox(
                           height: 252,
@@ -134,86 +128,6 @@ class _ShopSheet extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Free coins for a short video, a few times a day.
-class _FreeCoinsCard extends StatelessWidget {
-  const _FreeCoinsCard({required this.progress, this.onEarned});
-  final Progress progress;
-  final VoidCallback? onEarned;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Ads.instance,
-      builder: (context, _) {
-        final ads = Ads.instance;
-        final left = ads.freeCoinsLeft;
-        return Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4CC), Color(0xFFFFE08A)]),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF5B400), width: 2),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 54,
-                height: 50,
-                child: Stack(
-                  children: [
-                    const Positioned(left: 0, top: 10, child: CoinIcon(size: 36)),
-                    const Positioned(right: 0, bottom: 0, child: CoinIcon(size: 30)),
-                    Positioned(
-                      right: 2,
-                      top: 0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(color: const Color(0xFFFF5C8A), borderRadius: BorderRadius.circular(8)),
-                        child: Text('FREE', style: PopType.of(10, 1000, color: Colors.white)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('+${Ads.freeCoins} free coins', style: PopType.of(17, 1000, color: const Color(0xFF7A4A00), numbers: true)),
-                    Text(
-                      left > 0 ? 'Watch a short video · $left left today' : 'All used up. Come back tomorrow!',
-                      style: PopType.of(12, 900, color: const Color(0xB37A4A00)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              if (left > 0)
-                Opacity(
-                  opacity: ads.rewardedReady ? 1 : 0.5,
-                  child: SizedBox(
-                    width: 96,
-                    child: WatchAdButton(
-                      label: ads.rewardedReady ? 'Watch' : 'Loading',
-                      onPressed: () async {
-                        if (!ads.rewardedReady) return;
-                        if (await ads.watchForFreeCoins()) {
-                          progress.earn(Ads.freeCoins);
-                          onEarned?.call();
-                        }
-                      },
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
