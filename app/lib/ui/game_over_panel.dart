@@ -75,7 +75,7 @@ class GameOverPanel extends StatelessWidget {
                 const EndKicker('ROUND OVER'),
                 const SizedBox(height: 2),
                 EndTitle(cheer, size: 34),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
@@ -86,7 +86,7 @@ class GameOverPanel extends StatelessWidget {
                           tween: Tween(begin: 0, end: hud.score.toDouble()),
                           duration: const Duration(milliseconds: 900),
                           curve: Curves.easeOutCubic,
-                          builder: (context, v, _) => Text('${v.round()}', style: PopType.of(30, 1000, numbers: true)),
+                          builder: (context, v, _) => Text('${v.round()}', style: PopType.of(28, 1000, numbers: true)),
                         ),
                       ),
                     ),
@@ -94,15 +94,15 @@ class GameOverPanel extends StatelessWidget {
                     Expanded(
                       child: EndStat(
                         label: 'BEST',
-                        icon: Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 24),
-                        value: Text('$best', style: PopType.of(30, 1000, numbers: true)),
+                        icon: Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 22),
+                        value: Text('$best', style: PopType.of(28, 1000, numbers: true)),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain, festive: false),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 BubbleActions(
                   children: [
                     BubbleAction(icon: Icons.home_rounded, label: 'Home', onTap: onHome),

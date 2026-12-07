@@ -7,15 +7,16 @@ import 'type.dart';
 import 'undo_button.dart' show UndoPrice;
 
 /// The end-of-round card: white, very round, with a little bubbly sky
-/// across its top (glossy bubbles in the game's own ball colours) for the
-/// player's character to peek out of. No accent colour of its own, so it
-/// never clashes with whatever colour the character is.
+/// across its top (glossy bubbles in the game's own ball colours, gently
+/// floating, over a soft cloud edge) for the player's character to peek out
+/// of. No accent colour of its own, so it never clashes with whatever
+/// colour the character is.
 class EndCard extends StatelessWidget {
   const EndCard({super.key, required this.child});
   final Widget child;
 
   static const radius = 34.0;
-  static const skyHeight = 92.0;
+  static const skyHeight = 66.0;
 
   @override
   Widget build(BuildContext context) {
@@ -31,15 +32,9 @@ class EndCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: Stack(
           children: [
-            const Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: skyHeight,
-              child: CustomPaint(painter: _BubbleSkyPainter()),
-            ),
+            const Positioned(left: 0, right: 0, top: 0, height: skyHeight, child: _BubbleSky()),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, skyHeight - 4, 20, 18),
               child: child,
             ),
           ],
@@ -49,22 +44,56 @@ class EndCard extends StatelessWidget {
   }
 }
 
-/// A soft sky that fades into the card, with a scatter of glossy bubbles.
-class _BubbleSkyPainter extends CustomPainter {
-  const _BubbleSkyPainter();
+/// The sky strip, its bubbles bobbing slowly (still when the system asks
+/// for less motion).
+class _BubbleSky extends StatefulWidget {
+  const _BubbleSky();
 
-  // Where the bubbles sit (fractions of the width / height) and their size
-  // (fraction of the height). Kept clear of the middle, where the
-  // character is.
+  @override
+  State<_BubbleSky> createState() => _BubbleSkyState();
+}
+
+class _BubbleSkyState extends State<_BubbleSky> with SingleTickerProviderStateMixin {
+  late final _float = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _float.stop();
+    } else if (!_float.isAnimating) {
+      _float.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _float.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _BubbleSkyPainter(_float));
+}
+
+/// A soft sky with a row of puffy clouds along its bottom edge and a
+/// scatter of glossy bubbles.
+class _BubbleSkyPainter extends CustomPainter {
+  _BubbleSkyPainter(this.t) : super(repaint: t);
+  final Animation<double> t;
+
+  // Where the bubbles sit (fractions of the width / height), their size
+  // (fraction of the height) and their phase. Kept clear of the middle,
+  // where the character is.
   static const _bubbles = [
-    (0.07, 0.30, 0.16),
-    (0.17, 0.62, 0.10),
-    (0.21, 0.16, 0.07),
-    (0.31, 0.24, 0.10),
-    (0.69, 0.22, 0.11),
-    (0.76, 0.20, 0.08),
-    (0.84, 0.60, 0.10),
-    (0.93, 0.30, 0.15),
+    (0.07, 0.34, 0.20, 0.0),
+    (0.17, 0.66, 0.12, 0.4),
+    (0.23, 0.22, 0.09, 0.7),
+    (0.31, 0.44, 0.13, 0.2),
+    (0.69, 0.40, 0.14, 0.9),
+    (0.77, 0.18, 0.09, 0.5),
+    (0.84, 0.62, 0.12, 0.3),
+    (0.93, 0.32, 0.19, 0.8),
   ];
 
   @override
@@ -77,15 +106,14 @@ class _BubbleSkyPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: dark
-              ? [const Color(0xFF2B3478), Palette.card]
-              : [const Color(0xFFDDEFFF), Palette.card],
+          colors: dark ? const [Color(0xFF2B3478), Color(0xFF34408C)] : const [Color(0xFFCFE8FF), Color(0xFFE6F3FF)],
         ).createShader(rect),
     );
     final colors = Palette.balls;
     for (var i = 0; i < _bubbles.length; i++) {
-      final (fx, fy, fr) = _bubbles[i];
-      final c = Offset(fx * size.width, fy * size.height);
+      final (fx, fy, fr, phase) = _bubbles[i];
+      final bob = math.sin((t.value + phase) * 2 * math.pi) * size.height * 0.05;
+      final c = Offset(fx * size.width, fy * size.height + bob);
       final r = fr * size.height;
       final color = colors[i % colors.length];
       final ball = Rect.fromCircle(center: c, radius: r);
@@ -98,21 +126,16 @@ class _BubbleSkyPainter extends CustomPainter {
             colors: [Color.lerp(color, Colors.white, 0.45)!, color],
           ).createShader(ball),
       );
-      // The shine.
       canvas.drawOval(
-        Rect.fromCenter(
-          center: c + Offset(-r * 0.32, -r * 0.38),
-          width: r * 0.55,
-          height: r * 0.32,
-        ),
+        Rect.fromCenter(center: c + Offset(-r * 0.32, -r * 0.38), width: r * 0.55, height: r * 0.32),
         Paint()..color = Colors.white.withValues(alpha: 0.75),
       );
     }
-    // A few tiny sparkles between them.
-    final sparkle = Paint()..color = Colors.white.withValues(alpha: dark ? 0.5 : 0.9);
-    for (final (fx, fy) in const [(0.12, 0.12), (0.4, 0.2), (0.6, 0.16), (0.88, 0.08)]) {
+    // Tiny sparkles that twinkle.
+    for (final (fx, fy, phase) in const [(0.13, 0.12, 0.1), (0.4, 0.2, 0.6), (0.6, 0.14, 0.3), (0.88, 0.1, 0.8)]) {
+      final tw = 0.5 + 0.5 * math.sin((t.value * 2 + phase) * 2 * math.pi);
       final c = Offset(fx * size.width, fy * size.height);
-      final s = size.height * 0.05;
+      final s = size.height * (0.04 + 0.03 * tw);
       final p = Path();
       for (var k = 0; k < 8; k++) {
         final a = -math.pi / 2 + k * math.pi / 4;
@@ -120,7 +143,16 @@ class _BubbleSkyPainter extends CustomPainter {
         final q = c + Offset(math.cos(a) * d, math.sin(a) * d);
         k == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
       }
-      canvas.drawPath(p..close(), sparkle);
+      canvas.drawPath(p..close(), Paint()..color = Colors.white.withValues(alpha: (dark ? 0.5 : 0.95) * (0.4 + 0.6 * tw)));
+    }
+    // Puffy clouds along the bottom, in the card's colour, so the sky
+    // melts into the card.
+    final cloud = Paint()..color = Palette.card;
+    final puffs = (size.width / 34).ceil() + 1;
+    final step = size.width / (puffs - 1);
+    for (var i = 0; i < puffs; i++) {
+      final big = i.isEven;
+      canvas.drawCircle(Offset(i * step, size.height + (big ? 2 : 6)), big ? 20 : 15, cloud);
     }
   }
 
@@ -148,7 +180,7 @@ class EndTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = PopType.of(size, 1000).copyWith(height: 1.1);
-    return FittedBox(
+    final title = FittedBox(
       fit: BoxFit.scaleDown,
       child: Stack(
         children: [
@@ -168,6 +200,14 @@ class EndTitle extends StatelessWidget {
         ],
       ),
     );
+    // Pops in with a little bounce, just after the card lands.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 650),
+      curve: const Interval(0.3, 1, curve: Curves.elasticOut),
+      builder: (context, v, child) => Transform.scale(scale: 0.5 + 0.5 * v, child: child),
+      child: title,
+    );
   }
 }
 
@@ -184,11 +224,12 @@ class EndStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
       decoration: BoxDecoration(
         color: highlight ? const Color(0xFFFFF6DA) : Palette.well,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: highlight ? Palette.gold : Colors.transparent, width: 2),
+        boxShadow: highlight ? [BoxShadow(color: Palette.gold.withValues(alpha: 0.35), blurRadius: 14)] : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -200,8 +241,8 @@ class EndStat extends StatelessWidget {
               Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: value)),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(label, style: PopType.of(12, 900, color: Palette.inkSoft, spacing: 0.6)),
+          const SizedBox(height: 1),
+          Text(label, style: PopType.of(11, 900, color: Palette.inkSoft, spacing: 1.2)),
         ],
       ),
     );
@@ -304,5 +345,23 @@ class BubbleActions extends StatelessWidget {
         children[i],
       ],
     ],
+  );
+}
+
+/// A soft gold glow behind the win's stars.
+class StarGlow extends StatelessWidget {
+  const StarGlow({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: RadialGradient(
+        // Half the box's height: fully faded by its top and bottom edges.
+        radius: 0.5,
+        colors: [Palette.gold.withValues(alpha: 0.38), Palette.gold.withValues(alpha: 0)],
+      ),
+    ),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14), child: child),
   );
 }

@@ -95,9 +95,7 @@ class LevelResultPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         EndKicker('LEVEL ${clear.level}'),
-        const SizedBox(height: 6),
-        StarRow(stars: clear.stars, size: 46),
-        const SizedBox(height: 2),
+        StarGlow(child: StarRow(stars: clear.stars, size: 46)),
         EndTitle(cheer),
         const SizedBox(height: 10),
         if (clear.firstTime) ...[
@@ -148,7 +146,7 @@ class LevelResultPanel extends StatelessWidget {
         for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
         BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, festive: false),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         BubbleActions(
           children: [
             BubbleAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
