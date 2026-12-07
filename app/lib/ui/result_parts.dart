@@ -2,17 +2,222 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'avatar_maker.dart' show AvatarLook;
 import 'type.dart';
 
 /// Pieces shared by the shop header and the end-of-round cards: a title
 /// ribbon, golden rays behind the stars, a big outlined title and round
 /// action buttons with a word under them.
 
-/// The one accent colour of the end-of-round cards: a fresh sky blue
-/// (it sits well with the sky behind the game and the orange big button),
-/// light to deep, and its dark edge.
-const resultAccent = [Color(0xFF6CCBF8), Color(0xFF2F95E8)];
-const resultAccentDark = Color(0xFF1F72C4);
+/// The colours of an end-of-round card, taken from the player's Blop
+/// (its skin colour), from light to dark. Very pale or very bright skins
+/// are evened out so text and buttons stay easy to read.
+class ResultTheme {
+  const ResultTheme._(this.light, this.mid, this.deep, this.dark);
+
+  factory ResultTheme.of(String avatar) {
+    final base = HSLColor.fromColor(AvatarLook.parse(avatar).skin.color);
+    final s = base.saturation.clamp(0.55, 0.9);
+    Color at(double l) => base.withSaturation(s).withLightness(l).toColor();
+    return ResultTheme._(at(0.7), at(0.58), at(0.46), at(0.33));
+  }
+
+  final Color light;
+  final Color mid;
+  final Color deep;
+  final Color dark;
+
+  /// A very soft tint, for icon backgrounds.
+  Color get pale => Color.lerp(light, Colors.white, 0.72)!;
+
+  RibbonColors get ribbon => RibbonColors(
+    band: [light, mid, deep],
+    tailTop: mid,
+    tailBottom: deep,
+    fold: dark,
+    edge: deep,
+    textShadow: dark,
+  );
+}
+
+/// A chunky game button: a rounded rectangle with a darker edge underneath
+/// that it presses down into, a glossy strip across the top and white
+/// lettering. [filled] is the main action; otherwise it is white with
+/// coloured lettering (the second action). [corner] sits on its top-right
+/// corner (e.g. a price tag).
+class GameButton extends StatefulWidget {
+  const GameButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    required this.theme,
+    this.icon,
+    this.filled = true,
+    this.height = 58,
+    this.corner,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final ResultTheme theme;
+  final IconData? icon;
+  final bool filled;
+  final double height;
+  final Widget? corner;
+
+  @override
+  State<GameButton> createState() => _GameButtonState();
+}
+
+class _GameButtonState extends State<GameButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.theme;
+    final filled = widget.filled;
+    final h = widget.height;
+    final depth = filled ? 6.0 : 4.0;
+    final radius = BorderRadius.circular(h * 0.32);
+    final ink = filled ? Colors.white : t.deep;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) {
+          setState(() => _down = false);
+          widget.onPressed();
+        },
+        child: SizedBox(
+          height: h + depth,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // The edge underneath.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: h,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: filled
+                        ? t.dark
+                        : Color.lerp(t.light, Colors.white, 0.35),
+                    borderRadius: radius,
+                    boxShadow: [
+                      BoxShadow(
+                        color: t.dark.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 70),
+                left: 0,
+                right: 0,
+                top: _down ? depth : 0,
+                height: h,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: filled
+                          ? [t.light, t.mid]
+                          : [Colors.white, t.pale],
+                    ),
+                    border: Border.all(
+                      color: filled
+                          ? t.deep
+                          : Color.lerp(t.light, Colors.white, 0.2)!,
+                      width: 2,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      // The glossy strip (main buttons only).
+                      if (filled)
+                        Positioned(
+                          left: h * 0.22,
+                          right: h * 0.22,
+                          top: h * 0.08,
+                          height: h * 0.3,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.26),
+                              borderRadius: BorderRadius.circular(h),
+                            ),
+                          ),
+                        ),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (widget.icon case final icon?) ...[
+                                  Icon(
+                                    icon,
+                                    color: ink,
+                                    size: h * 0.42,
+                                    shadows: filled
+                                        ? [
+                                            Shadow(
+                                              color: t.dark,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Text(
+                                  widget.label,
+                                  style: PopType.of(h * 0.36, 1000, color: ink)
+                                      .copyWith(
+                                        shadows: filled
+                                            ? [
+                                                Shadow(
+                                                  color: t.dark,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.corner case final corner?)
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 70),
+                  right: -6,
+                  top: (_down ? depth : 0) - 9,
+                  child: IgnorePointer(child: corner),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The colours of a [RibbonPainter].
 class RibbonColors {
@@ -85,7 +290,13 @@ class RibbonColors {
 
 /// A title on a ribbon, e.g. LEVEL 12.
 class TitleRibbon extends StatelessWidget {
-  const TitleRibbon({super.key, required this.text, this.colors = RibbonColors.pink, this.width = 200, this.fontSize = 20});
+  const TitleRibbon({
+    super.key,
+    required this.text,
+    this.colors = RibbonColors.pink,
+    this.width = 200,
+    this.fontSize = 20,
+  });
   final String text;
   final RibbonColors colors;
   final double width;
@@ -99,16 +310,31 @@ class TitleRibbon extends StatelessWidget {
       child: CustomPaint(
         painter: RibbonPainter(colors: colors),
         child: Padding(
-          padding: EdgeInsets.only(bottom: width * 0.012, left: width * 0.2, right: width * 0.2),
+          padding: EdgeInsets.only(
+            bottom: width * 0.012,
+            left: width * 0.2,
+            right: width * 0.2,
+          ),
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 text,
-                style: PopType.of(fontSize, 1000, color: Colors.white, spacing: 1.6).copyWith(
-                  height: 1,
-                  shadows: [Shadow(color: colors.textShadow, offset: const Offset(0, 2.5))],
-                ),
+                style:
+                    PopType.of(
+                      fontSize,
+                      1000,
+                      color: Colors.white,
+                      spacing: 1.6,
+                    ).copyWith(
+                      height: 1,
+                      shadows: [
+                        Shadow(
+                          color: colors.textShadow,
+                          offset: const Offset(0, 2.5),
+                        ),
+                      ],
+                    ),
               ),
             ),
           ),
@@ -120,7 +346,12 @@ class TitleRibbon extends StatelessWidget {
 
 /// Soft golden rays turning slowly behind [child] (the stars of a win).
 class SunRays extends StatefulWidget {
-  const SunRays({super.key, required this.child, this.size = 220, this.color = const Color(0xFFFFC233)});
+  const SunRays({
+    super.key,
+    required this.child,
+    this.size = 220,
+    this.color = const Color(0xFFFFC233),
+  });
   final Widget child;
   final double size;
   final Color color;
@@ -130,7 +361,10 @@ class SunRays extends StatefulWidget {
 }
 
 class _SunRaysState extends State<SunRays> with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  )..repeat();
 
   @override
   void dispose() {
@@ -181,12 +415,16 @@ class _RaysPainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..shader = RadialGradient(colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]).createShader(rect),
+        ..shader = RadialGradient(
+          colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)],
+        ).createShader(rect),
     );
     // Twelve rays, fading towards their ends.
     final rays = Paint()
-      ..shader = RadialGradient(colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0)], stops: const [0.15, 1])
-          .createShader(rect);
+      ..shader = RadialGradient(
+        colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0)],
+        stops: const [0.15, 1],
+      ).createShader(rect);
     const n = 12;
     for (var i = 0; i < n; i++) {
       final a = turn * 2 * math.pi + i * 2 * math.pi / n;
@@ -200,7 +438,8 @@ class _RaysPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RaysPainter old) => old.turn != turn || old.color != color;
+  bool shouldRepaint(_RaysPainter old) =>
+      old.turn != turn || old.color != color;
 }
 
 /// A big cheerful title: a colour gradient, a thick white outline and a
@@ -209,9 +448,9 @@ class OutlinedTitle extends StatelessWidget {
   const OutlinedTitle({
     super.key,
     required this.text,
-    this.colors = resultAccent,
+    required this.colors,
     this.size = 38,
-    this.shadow = const Color(0x401F72C4),
+    this.shadow = const Color(0x33000000),
     this.outline = true,
   });
   final String text;
@@ -236,12 +475,22 @@ class OutlinedTitle extends StatelessWidget {
                 ..strokeWidth = size * 0.2
                 ..strokeJoin = StrokeJoin.round,
               color: null,
-              shadows: [Shadow(color: shadow, blurRadius: 6, offset: const Offset(0, 3))],
+              shadows: [
+                Shadow(
+                  color: shadow,
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
           ),
           ShaderMask(
             blendMode: BlendMode.srcIn,
-            shaderCallback: (rect) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors).createShader(rect),
+            shaderCallback: (rect) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: colors,
+            ).createShader(rect),
             child: Text(text, style: base.copyWith(color: Colors.white)),
           ),
         ],
@@ -253,7 +502,14 @@ class OutlinedTitle extends StatelessWidget {
 /// A small round icon button for a card's top corner (Home, Levels,
 /// Replay on the end-of-round cards).
 class CornerAction extends StatelessWidget {
-  const CornerAction({super.key, required this.icon, required this.label, required this.onTap});
+  const CornerAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.theme,
+  });
+  final ResultTheme theme;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -273,8 +529,11 @@ class CornerAction extends StatelessWidget {
             child: Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(color: Color(0xFFE4F3FD), shape: BoxShape.circle),
-              child: Icon(icon, color: resultAccentDark, size: 22),
+              decoration: BoxDecoration(
+                color: theme.pale,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: theme.deep, size: 22),
             ),
           ),
         ),
@@ -305,8 +564,11 @@ class RibbonPainter extends CustomPainter {
     final tailTop = top + h * 0.2;
     final tailBot = tailTop + bandH * 0.86;
     final tailPaint = Paint()
-      ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [colors.tailTop, colors.tailBottom])
-          .createShader(Rect.fromLTWH(0, tailTop, w, tailBot - tailTop));
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [colors.tailTop, colors.tailBottom],
+      ).createShader(Rect.fromLTWH(0, tailTop, w, tailBot - tailTop));
     for (final left in [true, false]) {
       final o = left ? 0.0 : w;
       final d = left ? 1.0 : -1.0;
@@ -317,16 +579,20 @@ class RibbonPainter extends CustomPainter {
         ..lineTo(o, tailBot)
         ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
         ..close();
-      canvas.drawPath(p.shift(const Offset(0, 3)), Paint()..color = const Color(0x333A2D9E));
+      canvas.drawPath(
+        p.shift(const Offset(0, 3)),
+        Paint()..color = const Color(0x333A2D9E),
+      );
       canvas.drawPath(p, tailPaint);
       // The fold where the tail tucks under the band.
       canvas.drawPath(
-          Path()
-            ..moveTo(o + d * x0, bot - arch * 0.2)
-            ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
-            ..lineTo(o + d * x0, tailBot)
-            ..close(),
-          Paint()..color = colors.fold);
+        Path()
+          ..moveTo(o + d * x0, bot - arch * 0.2)
+          ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
+          ..lineTo(o + d * x0, tailBot)
+          ..close(),
+        Paint()..color = colors.fold,
+      );
     }
 
     // The band, its top and bottom edges arching up a little.
@@ -336,18 +602,25 @@ class RibbonPainter extends CustomPainter {
       ..lineTo(x1, bot + arch)
       ..quadraticBezierTo(w / 2, bot - arch, x0, bot + arch)
       ..close();
-    canvas.drawPath(band.shift(const Offset(0, 3)), Paint()..color = const Color(0x443A2D9E));
     canvas.drawPath(
-        band,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: colors.band,
-          ).createShader(Rect.fromLTRB(x0, top, x1, bot + arch)));
+      band.shift(const Offset(0, 3)),
+      Paint()..color = const Color(0x443A2D9E),
+    );
+    canvas.drawPath(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.band,
+        ).createShader(Rect.fromLTRB(x0, top, x1, bot + arch)),
+    );
     canvas.save();
     canvas.clipPath(band);
-    canvas.drawRect(Rect.fromLTRB(x0, top - arch, x1, top + bandH * 0.42), Paint()..color = Colors.white.withValues(alpha: 0.2));
+    canvas.drawRect(
+      Rect.fromLTRB(x0, top - arch, x1, top + bandH * 0.42),
+      Paint()..color = Colors.white.withValues(alpha: 0.2),
+    );
     canvas.restore();
     // Stitching just inside the top and bottom edges.
     final stitch = Paint()
@@ -355,7 +628,10 @@ class RibbonPainter extends CustomPainter {
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round
       ..color = Colors.white.withValues(alpha: 0.55);
-    for (final (y, bend) in [(top + arch + 4, -arch), (bot + arch - 4, -arch)]) {
+    for (final (y, bend) in [
+      (top + arch + 4, -arch),
+      (bot + arch - 4, -arch),
+    ]) {
       const n = 22;
       for (var i = 0; i < n; i += 2) {
         double px(int k) => x0 + 7 + (x1 - x0 - 14) * k / n;
@@ -364,15 +640,20 @@ class RibbonPainter extends CustomPainter {
           return y + bend * 2 * (1 - (2 * t - 1) * (2 * t - 1)) / 2;
         }
 
-        canvas.drawLine(Offset(px(i), py(i)), Offset(px(i + 1), py(i + 1)), stitch);
+        canvas.drawLine(
+          Offset(px(i), py(i)),
+          Offset(px(i + 1), py(i + 1)),
+          stitch,
+        );
       }
     }
     canvas.drawPath(
-        band,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = colors.edge);
+      band,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = colors.edge,
+    );
   }
 
   @override

@@ -4,7 +4,6 @@ import '../game/hud_state.dart';
 import '../game/palette.dart';
 import '../progress/extras.dart';
 import 'avatar.dart';
-import 'buttons.dart';
 import 'characters.dart';
 import 'level_result_panel.dart' show resultCardDecoration;
 import 'result_parts.dart';
@@ -41,6 +40,7 @@ class GameOverPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = ResultTheme.of(avatar);
     final isBest = hud.newBest;
     final best = hud.best;
     final ratio = best <= 0 ? 0.0 : (hud.score / best).clamp(0.0, 1.0);
@@ -79,7 +79,7 @@ class GameOverPanel extends StatelessWidget {
                   children: [
                     TitleRibbon(
                       text: isBest ? 'NEW BEST!' : 'ROUND OVER',
-                      colors: RibbonColors.blue,
+                      colors: theme.ribbon,
                     ),
                     const SizedBox(height: 2),
                     TweenAnimationBuilder<double>(
@@ -90,7 +90,7 @@ class GameOverPanel extends StatelessWidget {
                         final score = Text(
                           '${v.round()}',
                           style: PopType.panelScore.copyWith(
-                            color: isBest ? resultAccentDark : Palette.ink,
+                            color: Palette.ink,
                           ),
                         );
                         return isBest
@@ -98,31 +98,34 @@ class GameOverPanel extends StatelessWidget {
                             : score;
                       },
                     ),
-                    OutlinedTitle(text: cheer, size: 24, outline: false),
+                    if (undoCost case final cost? when onUndo != null) ...[
+                      const SizedBox(height: 6),
+                      GameButton(
+                        label: 'Undo move',
+                        icon: Icons.undo_rounded,
+                        theme: theme,
+                        filled: false,
+                        height: 46,
+                        onPressed: onUndo!,
+                        corner: UndoPrice(cost: cost, size: 0.8),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Text(
+                      cheer,
+                      style: PopType.of(22, 1000, color: Palette.ink),
+                    ),
                     const SizedBox(height: 12),
                     if (!isBest && best > 0) ...[
-                      _BestBar(
-                        ratio: ratio,
-                        best: best,
-                        toGo: best - hud.score,
-                      ),
-                      const SizedBox(height: 16),
+                      _BestBar(ratio: ratio, best: best, theme: theme),
+                      const SizedBox(height: 18),
                     ] else
                       const SizedBox(height: 6),
-                    if (undoCost case final cost? when onUndo != null) ...[
-                      UndoPill(
-                        cost: cost,
-                        onPressed: onUndo!,
-                        colors: resultAccent,
-                        base: resultAccentDark,
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    BigButton(
+                    GameButton(
                       label: 'Play again',
                       icon: Icons.replay_rounded,
+                      theme: theme,
                       onPressed: onPlayAgain,
-                      snow: false,
                     ),
                   ],
                 ),
@@ -134,6 +137,7 @@ class GameOverPanel extends StatelessWidget {
                   icon: Icons.home_rounded,
                   label: 'Home',
                   onTap: onHome,
+                  theme: theme,
                 ),
               ),
             ],
@@ -144,47 +148,95 @@ class GameOverPanel extends StatelessWidget {
   }
 }
 
-/// How far the score got towards your best, with a crown at the end.
+/// How far the score got towards your best: a round, chunky track that
+/// fills in the player's colour, ending at a gold crown badge, with a line
+/// under it saying what it is.
 class _BestBar extends StatelessWidget {
-  const _BestBar({required this.ratio, required this.best, required this.toGo});
+  const _BestBar({
+    required this.ratio,
+    required this.best,
+    required this.theme,
+  });
   final double ratio;
   final int best;
-  final int toGo;
+  final ResultTheme theme;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Container(
-              height: 14,
-              decoration: BoxDecoration(
-                color: Palette.well,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: ratio),
-                duration: const Duration(milliseconds: 1000),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: v.clamp(0.04, 1.0),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Palette.buttonStart, Palette.buttonEnd],
+      SizedBox(
+        height: 34,
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            Positioned(
+              left: 0,
+              right: 14,
+              child: Container(
+                height: 20,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Palette.well,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Palette.pipEmpty, width: 1.5),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: ratio),
+                  duration: const Duration(milliseconds: 1000),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) => FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: v.clamp(0.06, 1.0),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [theme.light, theme.mid],
+                        ),
+                        borderRadius: BorderRadius.circular(7),
                       ),
-                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 6),
-          Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 24),
-        ],
+            // The crown, on a round gold badge at the end.
+            Positioned(
+              right: 0,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFFE07A), Color(0xFFF2A900)],
+                  ),
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x40B06F00),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Your best score: $best',
+        style: PopType.of(13, 900, color: Palette.inkSoft, numbers: true),
       ),
     ],
   );

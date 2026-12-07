@@ -83,6 +83,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (DevOptions.startPlaying && DevOptions.result == 'classic') {
+      // Developer screenshot runs: end the Classic round after a moment.
+      Future.delayed(const Duration(milliseconds: 5000), () {
+        if (mounted) game.debugFinish(win: false);
+      });
+    }
     if (DevOptions.startLevel > 0) {
       // Developer screenshot runs: once the game has loaded, open the level.
       Future.delayed(const Duration(milliseconds: 1500), () {

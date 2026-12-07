@@ -29,6 +29,8 @@ Future<void> main() async {
       progress.completeLevel(level, score: 1000);
     }
     if (DevOptions.coins > 0) progress.grantCoinsForScreenshots(DevOptions.coins);
+    // A best score to measure the Classic results card against.
+    if (DevOptions.result == 'classic') settings.recordRound(400);
     for (final entry in DevOptions.stock.split(',').where((e) => e.contains(':'))) {
       final [name, count] = entry.split(':');
       final p = PowerUp.values.where((p) => p.name == name).firstOrNull;
