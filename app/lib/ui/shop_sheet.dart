@@ -218,44 +218,76 @@ class _FreeCoinsCard extends StatelessWidget {
   }
 }
 
-/// The top: purple with twinkles, the title, your coins and close, over a
-/// striped shop canopy hanging from a gold rod.
+/// The top, laid out like most game shops: your coins on the left, the
+/// title on a ribbon in the middle and a round close button on the right,
+/// on a purple band with a soft curved bottom edge.
 class _Header extends StatelessWidget {
   const _Header({required this.coins});
   final int coins;
 
+  /// The width kept for the coins and for the close button, so the ribbon
+  /// stays in the middle.
+  static const _side = 92.0;
+
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _AwningPainter(),
+      painter: _HeaderPainter(),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 8, _AwningPainter.height),
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, _HeaderPainter.dip + 12),
         child: Row(
           children: [
-            CustomPaint(size: const Size(34, 34), painter: _ShopIconPainter()),
-            const SizedBox(width: 8),
-            Text('SHOP', style: PopType.of(26, 1000, color: Colors.white, spacing: 1.5)),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.fromLTRB(5, 4, 12, 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [BoxShadow(color: Color(0x332A1F80), blurRadius: 6, offset: Offset(0, 2))],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CoinIcon(size: 24),
-                  const SizedBox(width: 5),
-                  Text('$coins', style: PopType.of(17, 1000, color: const Color(0xFF2B2340), numbers: true)),
-                ],
+            SizedBox(
+              width: _side,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(4, 3, 11, 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4A33B8).withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CoinIcon(size: 22),
+                        const SizedBox(width: 5),
+                        Text('$coins', style: PopType.of(16, 1000, color: Colors.white, numbers: true)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+            Expanded(
+              child: Center(
+                child: SizedBox(
+                  width: 172,
+                  height: 56,
+                  child: CustomPaint(
+                    painter: _RibbonPainter(),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 1),
+                      child: Center(
+                        child: Text(
+                          'SHOP',
+                          style: PopType.of(22, 1000, color: Colors.white, spacing: 2).copyWith(
+                            height: 1,
+                            shadows: const [Shadow(color: Color(0xFFB8336A), offset: Offset(0, 2.5))],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: _side,
+              child: Align(alignment: Alignment.centerRight, child: _CloseButton(onTap: () => Navigator.pop(context))),
             ),
           ],
         ),
@@ -264,9 +296,50 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _AwningPainter extends CustomPainter {
-  /// How much of the header the awning takes at the bottom.
-  static const height = 42.0;
+/// A round, slightly raised close button.
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Close',
+      child: Tooltip(
+        message: 'Close',
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFF8FA8), Color(0xFFFF5C8A), Color(0xFFE8407A)],
+                ),
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: const [BoxShadow(color: Color(0x553A2D9E), blurRadius: 0, offset: Offset(0, 3))],
+              ),
+              child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The purple band behind the header, with a gloss, a few twinkles and a
+/// bottom edge that dips gently in the middle.
+class _HeaderPainter extends CustomPainter {
+  /// How far the bottom edge dips below its ends.
+  static const dip = 12.0;
 
   static Path _twinkle(Offset at, double s) {
     final p = Path();
@@ -281,108 +354,156 @@ class _AwningPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rodY = size.height - height + 2;
-    final body = Rect.fromLTWH(0, 0, size.width, rodY + 4);
-    canvas.drawRect(
+    final w = size.width;
+    final base = size.height - dip;
+    Path band(double drop) => Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, base + drop)
+      ..quadraticBezierTo(w / 2, size.height + dip * 0.9 + drop, 0, base + drop)
+      ..close();
+
+    // A soft shadow on the shop below, then the band itself.
+    canvas.drawPath(band(5), Paint()..color = const Color(0x223A2D9E));
+    final body = band(0);
+    final rect = Offset.zero & size;
+    canvas.drawPath(
         body,
         Paint()
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [Color(0xFFB09AFF), Color(0xFF8E6BFF), Color(0xFF6A4BE0)],
-          ).createShader(body));
-    // A soft glow and twinkles in the header.
-    canvas.drawCircle(Offset(size.width * 0.78, 0), body.height * 0.9,
+          ).createShader(rect));
+    canvas.save();
+    canvas.clipPath(body);
+    // Gloss over the top half, and a glow behind the ribbon.
+    canvas.drawRect(
+        Rect.fromLTWH(0, 0, w, size.height * 0.48),
         Paint()
-          ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)])
-              .createShader(Rect.fromCircle(center: Offset(size.width * 0.78, 0), radius: body.height * 0.9)));
-    final twinkle = Paint()..color = Colors.white.withValues(alpha: 0.55);
-    for (final (x, y, r) in const [(0.5, 0.22, 5.0), (0.58, 0.66, 3.0), (0.43, 0.72, 2.4), (0.7, 0.3, 2.6), (0.08, 0.2, 2.2)]) {
-      canvas.drawPath(_twinkle(Offset(size.width * x, body.height * y), r), twinkle);
-    }
-
-    // The canopy: fabric stripes ending in scallops, hanging from a rod.
-    final n = math.max(8, (size.width / 30).round());
-    final w = size.width / n;
-    final top = rodY + 3;
-    final edge = top + 20;
-    Path stripe(int i) {
-      final x = i * w;
-      return Path()
-        ..moveTo(x, top)
-        ..lineTo(x + w, top)
-        ..lineTo(x + w, edge)
-        ..arcToPoint(Offset(x, edge), radius: Radius.circular(w / 2))
-        ..close();
-    }
-
-    // Its shadow on the shop below.
-    for (var i = 0; i < n; i++) {
-      canvas.drawPath(stripe(i).shift(const Offset(0, 5)), Paint()..color = const Color(0x1A3A2D9E));
-    }
-    for (var i = 0; i < n; i++) {
-      final pink = i.isEven;
-      final x = i * w;
-      final rect = Rect.fromLTWH(x, top, w, edge - top + w / 2);
-      final path = stripe(i);
-      canvas.drawPath(
-          path,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: pink ? const [Color(0xFFFFA62B), Color(0xFFFF6F7E), Color(0xFFFF5C8A)] : const [Colors.white, Color(0xFFFFF4F7), Color(0xFFFFE6EE)],
-            ).createShader(rect));
-      // Folds: light on the left, a little shade on the right.
-      canvas.save();
-      canvas.clipPath(path);
-      canvas.drawRect(Rect.fromLTWH(x + w * 0.14, top, w * 0.16, rect.height), Paint()..color = Colors.white.withValues(alpha: pink ? 0.28 : 0.6));
-      canvas.drawRect(Rect.fromLTWH(x + w * 0.8, top, w * 0.2, rect.height), Paint()..color = const Color(0xFF3A2D9E).withValues(alpha: 0.07));
-      canvas.restore();
-      // A trim along the scallop.
-      canvas.drawArc(Rect.fromCircle(center: Offset(x + w / 2, edge), radius: w / 2 - 1.5), 0, math.pi, false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = pink ? const Color(0xFFFFD23F) : const Color(0xFFFFC2D6));
-    }
-    // The rod, with round ends.
-    final rod = RRect.fromRectAndRadius(Rect.fromLTWH(-4, rodY, size.width + 8, 7), const Radius.circular(4));
-    canvas.drawRRect(rod.shift(const Offset(0, 2)), Paint()..color = const Color(0x333A2D9E));
-    canvas.drawRRect(
-        rod,
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white.withValues(alpha: 0.2), Colors.white.withValues(alpha: 0.04)],
+          ).createShader(Rect.fromLTWH(0, 0, w, size.height * 0.48)));
+    final glow = Offset(w / 2, size.height * 0.45);
+    canvas.drawCircle(
+        glow,
+        size.height,
         Paint()
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF0A8), Color(0xFFFFC21A), Color(0xFFD99A00)])
-              .createShader(rod.outerRect));
+          ..shader = RadialGradient(colors: [const Color(0xFFFFC2D6).withValues(alpha: 0.35), const Color(0xFFFFC2D6).withValues(alpha: 0)])
+              .createShader(Rect.fromCircle(center: glow, radius: size.height)));
+    final twinkle = Paint()..color = Colors.white.withValues(alpha: 0.6);
+    for (final (x, y, r) in const [(0.3, 0.2, 3.2), (0.72, 0.18, 4.0), (0.26, 0.78, 2.2), (0.77, 0.8, 2.6), (0.5, 0.1, 1.8)]) {
+      canvas.drawPath(_twinkle(Offset(w * x, size.height * y), r), twinkle);
+    }
+    canvas.restore();
+    // A thin light rim along the curved edge.
+    canvas.drawPath(
+        Path()
+          ..moveTo(0, base - 1.5)
+          ..quadraticBezierTo(w / 2, size.height + dip * 0.9 - 1.5, w, base - 1.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = Colors.white.withValues(alpha: 0.28));
   }
 
   @override
-  bool shouldRepaint(_AwningPainter old) => false;
+  bool shouldRepaint(_HeaderPainter old) => false;
 }
 
-/// A little shop front: a striped awning over a window.
-class _ShopIconPainter extends CustomPainter {
+/// A title ribbon: an orange-pink band, slightly arched, with folded tails
+/// tucked behind each end, a gloss and stitching.
+class _RibbonPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final white = Paint()..color = Colors.white;
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s * 0.12, s * 0.38, s * 0.76, s * 0.54), Radius.circular(s * 0.08)), white);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s * 0.4, s * 0.58, s * 0.2, s * 0.34), Radius.circular(s * 0.04)),
-        Paint()..color = const Color(0xFF7B5CFF));
-    for (var i = 0; i < 4; i++) {
-      final x = s * 0.06 + i * s * 0.22;
+    final w = size.width;
+    final h = size.height;
+    const arch = 3.5;
+    final tail = w * 0.16;
+    final bandH = h * 0.72;
+    final x0 = tail * 0.72;
+    final x1 = w - x0;
+    final top = arch;
+    final bot = top + bandH;
+
+    // The tails: lower than the band, notched at the far end.
+    final tailTop = top + h * 0.2;
+    final tailBot = tailTop + bandH * 0.86;
+    final tailPaint = Paint()
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF7C93), Color(0xFFD9466F)])
+          .createShader(Rect.fromLTWH(0, tailTop, w, tailBot - tailTop));
+    for (final left in [true, false]) {
+      final o = left ? 0.0 : w;
+      final d = left ? 1.0 : -1.0;
       final p = Path()
-        ..moveTo(x, s * 0.1)
-        ..lineTo(x + s * 0.22, s * 0.1)
-        ..lineTo(x + s * 0.22, s * 0.36)
-        ..arcToPoint(Offset(x, s * 0.36), radius: Radius.circular(s * 0.11))
+        ..moveTo(o + d * (x0 + tail * 0.5), tailTop)
+        ..lineTo(o, tailTop)
+        ..lineTo(o + d * tail * 0.34, (tailTop + tailBot) / 2)
+        ..lineTo(o, tailBot)
+        ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
         ..close();
-      canvas.drawPath(p, Paint()..color = i.isEven ? const Color(0xFFFF5C8A) : Colors.white);
+      canvas.drawPath(p.shift(const Offset(0, 3)), Paint()..color = const Color(0x333A2D9E));
+      canvas.drawPath(p, tailPaint);
+      // The fold where the tail tucks under the band.
+      canvas.drawPath(
+          Path()
+            ..moveTo(o + d * x0, bot - arch * 0.2)
+            ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
+            ..lineTo(o + d * x0, tailBot)
+            ..close(),
+          Paint()..color = const Color(0xFF9E2A55));
     }
+
+    // The band, its top and bottom edges arching up a little.
+    final band = Path()
+      ..moveTo(x0, top + arch)
+      ..quadraticBezierTo(w / 2, top - arch, x1, top + arch)
+      ..lineTo(x1, bot + arch)
+      ..quadraticBezierTo(w / 2, bot - arch, x0, bot + arch)
+      ..close();
+    canvas.drawPath(band.shift(const Offset(0, 3)), Paint()..color = const Color(0x443A2D9E));
+    canvas.drawPath(
+        band,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFB347), Color(0xFFFF7C6E), Color(0xFFFF5C8A)],
+          ).createShader(Rect.fromLTRB(x0, top, x1, bot + arch)));
+    canvas.save();
+    canvas.clipPath(band);
+    canvas.drawRect(Rect.fromLTRB(x0, top - arch, x1, top + bandH * 0.42), Paint()..color = Colors.white.withValues(alpha: 0.2));
+    canvas.restore();
+    // Stitching just inside the top and bottom edges.
+    final stitch = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.55);
+    for (final (y, bend) in [(top + arch + 4, -arch), (bot + arch - 4, -arch)]) {
+      const n = 22;
+      for (var i = 0; i < n; i += 2) {
+        double px(int k) => x0 + 7 + (x1 - x0 - 14) * k / n;
+        double py(int k) {
+          final t = k / n;
+          return y + bend * 2 * (1 - (2 * t - 1) * (2 * t - 1)) / 2;
+        }
+
+        canvas.drawLine(Offset(px(i), py(i)), Offset(px(i + 1), py(i + 1)), stitch);
+      }
+    }
+    canvas.drawPath(
+        band,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = const Color(0xFFE8407A));
   }
 
   @override
-  bool shouldRepaint(_ShopIconPainter old) => false;
+  bool shouldRepaint(_RibbonPainter old) => false;
 }
 
 /// One power-up: its badge, how many you have, name, what it does, a − / +
