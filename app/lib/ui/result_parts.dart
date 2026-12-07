@@ -40,7 +40,7 @@ class ResultTheme {
   );
 }
 
-/// A chunky game button: a rounded rectangle with a darker edge underneath
+/// A chunky game button: a round-ended pill with a darker edge underneath
 /// that it presses down into, a glossy strip across the top and white
 /// lettering. [filled] is the main action; otherwise it is white with
 /// coloured lettering (the second action). [corner] sits on its top-right
@@ -78,7 +78,7 @@ class _GameButtonState extends State<GameButton> {
     final filled = widget.filled;
     final h = widget.height;
     final depth = filled ? 6.0 : 4.0;
-    final radius = BorderRadius.circular(h * 0.32);
+    final radius = BorderRadius.circular(h / 2);
     final ink = filled ? Colors.white : t.deep;
     return Semantics(
       button: true,

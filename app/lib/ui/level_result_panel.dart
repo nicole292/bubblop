@@ -198,7 +198,14 @@ class LevelResultPanel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 10),
+        GameButton(
+          label: 'Try again',
+          icon: Icons.replay_rounded,
+          theme: theme,
+          onPressed: onReplay,
+        ),
         if (undoCost case final cost? when onUndo != null) ...[
+          const SizedBox(height: 16),
           GameButton(
             label: 'Undo move',
             icon: Icons.undo_rounded,
@@ -208,14 +215,7 @@ class LevelResultPanel extends StatelessWidget {
             onPressed: onUndo!,
             corner: UndoPrice(cost: cost, size: 0.8),
           ),
-          const SizedBox(height: 14),
         ],
-        GameButton(
-          label: 'Try again',
-          icon: Icons.replay_rounded,
-          theme: theme,
-          onPressed: onReplay,
-        ),
       ],
     );
   }
