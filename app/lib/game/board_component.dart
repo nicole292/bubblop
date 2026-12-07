@@ -350,6 +350,6 @@ class BoardComponent extends Component {
     }
     canvas.restore();
     // Winter: a cap of snow on the card.
-    if (Season.winter) paintBoardSnow(canvas, card.shift(Offset(0, -cell * 0.14)), cell * 0.5);
+    if (Season.winter) paintBoardSnow(canvas, card, cell * 0.5);
   }
 }

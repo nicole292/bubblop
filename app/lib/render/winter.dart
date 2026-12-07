@@ -48,8 +48,8 @@ void paintSnowCap(Canvas canvas, RRect box, double unit, {int seed = 3}) {
 void paintBoardSnow(Canvas canvas, RRect box, double unit, {int seed = 7}) {
   final random = math.Random(seed);
   final r = box.tlRadiusX;
-  final top = box.top - unit * 0.22;
-  final base = box.top + unit * 0.28;
+  final top = box.top - unit * 0.04;
+  final base = box.top + unit * 0.22;
   // The snow follows the card's rounded corners down a little at each end.
   final left = box.left + r * 0.12;
   final right = box.right - r * 0.12;
@@ -59,7 +59,7 @@ void paintBoardSnow(Canvas canvas, RRect box, double unit, {int seed = 7}) {
   var x = box.left + r;
   while (x < box.right - r) {
     final next = math.min(box.right - r, x + unit * (1.6 + random.nextDouble() * 1.2));
-    path.quadraticBezierTo((x + next) / 2, top - unit * (0.06 + random.nextDouble() * 0.1), next, top);
+    path.quadraticBezierTo((x + next) / 2, top - unit * (0.03 + random.nextDouble() * 0.05), next, top);
     x = next;
   }
   path.cubicTo(box.right - r * 0.2, top, box.right + unit * 0.05, box.top + r * 0.1, right, box.top + r * 0.55);
@@ -137,25 +137,6 @@ void paintBoardSnow(Canvas canvas, RRect box, double unit, {int seed = 7}) {
         ),
     );
     canvas.drawCircle(d + Offset(-half * 0.25, len * 0.3), unit * 0.035, Paint()..color = const Color(0xFFFFFFFF));
-  }
-  // Sparkles of light on the snow.
-  final sparkle = Paint()..color = const Color(0xFFA9CBF0);
-  for (var i = 0; i < 5; i++) {
-    final c = Offset(
-      box.left + r + (box.width - 2 * r) * (0.1 + 0.8 * random.nextDouble()),
-      top + unit * (0.25 + random.nextDouble() * 0.2),
-    );
-    final s = unit * (0.07 + random.nextDouble() * 0.05);
-    canvas.drawPath(
-      Path()
-        ..moveTo(c.dx, c.dy - s * 2)
-        ..quadraticBezierTo(c.dx, c.dy, c.dx + s * 2, c.dy)
-        ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + s * 2)
-        ..quadraticBezierTo(c.dx, c.dy, c.dx - s * 2, c.dy)
-        ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - s * 2)
-        ..close(),
-      sparkle,
-    );
   }
 }
 
