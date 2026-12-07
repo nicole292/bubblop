@@ -1,4 +1,4 @@
-﻿# Project POP вЂ” Gameplay Rules (v0.3)
+# Project POP вЂ” Gameplay Rules (v0.3)
 
 Status: draft spec for the first prototype. Every number here lives in
 `RulesConfig` (packages/pop_core) so it can be tuned without code changes.
