@@ -10,35 +10,56 @@ import 'dart:ui';
 void paintSnowCap(Canvas canvas, RRect box, double unit, {int seed = 3}) {
   final random = math.Random(seed);
   final r = box.tlRadiusX;
-  final left = box.left + r * 0.35;
-  final right = box.right - r * 0.35;
-  final top = box.top - unit * 0.28;
-  final path = Path()..moveTo(left, box.top + r * 0.3);
-  // Over the rounded corner and along the top.
-  path.quadraticBezierTo(box.left + r * 0.1, top, box.left + r, top);
+  final left = box.left + r * 0.3;
+  final right = box.right - r * 0.3;
+  final top = box.top - unit * 0.3;
+  final path = Path()..moveTo(left, box.top + r * 0.35);
+  // Over the rounded corner and along the top, in a soft roll.
+  path.cubicTo(box.left, box.top, box.left + r * 0.3, top, box.left + r, top);
   path.lineTo(box.right - r, top);
-  path.quadraticBezierTo(box.right - r * 0.1, top, right, box.top + r * 0.3);
-  // Back along the underside in lumps of different sizes.
+  path.cubicTo(box.right - r * 0.3, top, box.right, box.top, right, box.top + r * 0.35);
+  // Back along the underside in a few big, round lumps.
+  final underside = Path()..moveTo(right, box.top + r * 0.35);
   var x = right;
   while (x > left) {
-    final w = unit * (0.7 + random.nextDouble() * 0.9);
+    final w = unit * (1.3 + random.nextDouble() * 0.8);
     final next = math.max(left, x - w);
-    final drop = unit * (0.18 + random.nextDouble() * 0.32);
-    path.quadraticBezierTo((x + next) / 2, box.top + drop * 2, next, box.top + unit * 0.06);
+    final drop = unit * (0.18 + random.nextDouble() * 0.14);
+    final y = box.top + unit * 0.12;
+    path.cubicTo(x - (x - next) * 0.12, y + drop * 1.3, next + (x - next) * 0.12, y + drop * 1.3, next, y);
+    underside.cubicTo(x - (x - next) * 0.12, y + drop * 1.3, next + (x - next) * 0.12, y + drop * 1.3, next, y);
     x = next;
   }
   path.close();
-  canvas.drawPath(path.shift(Offset(0, unit * 0.08)), Paint()..color = const Color(0x40A7C4E8));
-  canvas.drawPath(path, Paint()..color = const Color(0xFFFFFFFF));
-  // A little sparkle of light on top.
-  canvas.drawLine(
-    Offset(box.left + r * 1.2, top + unit * 0.12),
-    Offset(box.left + r * 1.2 + unit * 1.4, top + unit * 0.12),
+  canvas.drawPath(
+    path.shift(Offset(0, unit * 0.1)),
     Paint()
-      ..color = const Color(0xFFE6F2FF)
-      ..strokeWidth = unit * 0.1
-      ..strokeCap = StrokeCap.round,
+      ..color = const Color(0x4D6E8FC0)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * 0.1),
   );
+  final bounds = path.getBounds();
+  canvas.drawPath(
+    path,
+    Paint()
+      ..shader = Gradient.linear(
+        Offset(0, bounds.top),
+        Offset(0, bounds.bottom),
+        const [Color(0xFFFFFFFF), Color(0xFFF4F9FF), Color(0xFFDCEAFA)],
+        const [0, 0.5, 1],
+      ),
+  );
+  // A little icy shade inside the bottom of the lumps.
+  canvas.save();
+  canvas.clipPath(path);
+  canvas.drawPath(
+    underside,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = unit * 0.16
+      ..color = const Color(0xFFC6DCF5)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * 0.05),
+  );
+  canvas.restore();
 }
 
 /// A string of Christmas lights draped along the top of [box]: a dark

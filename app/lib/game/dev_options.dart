@@ -62,6 +62,10 @@ abstract final class DevOptions {
 
   static const startLevel = int.fromEnvironment('POP_LEVEL');
 
+  /// POP_RESULT=win (or lose) ends the POP_LEVEL round straight away with
+  /// that result, to screenshot the results card.
+  static const result = String.fromEnvironment('POP_RESULT');
+
   /// POP_STOCK=bomb:3,rainbow:2 gives phone-frame screenshot runs those
   /// power-ups (in memory only).
   static const stock = String.fromEnvironment('POP_STOCK');

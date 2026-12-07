@@ -838,6 +838,17 @@ class PopGame extends FlameGame {
     _tutorial = TutorialStep.off;
   }
 
+  /// Developer screenshot runs (POP_RESULT): end the round now as a win or
+  /// a loss.
+  void debugFinish({required bool win}) {
+    if (win) {
+      _levelWon = true;
+      _levelComplete();
+    } else {
+      _gameOver();
+    }
+  }
+
   /// Confetti behind the results card; fireworks too for a big win.
   void _celebrate({bool big = false}) {
     final area = _boardArea;

@@ -7,6 +7,7 @@ import '../progress/power_ups.dart';
 import '../progress/progress.dart';
 import 'bomb_icon.dart';
 import 'glass.dart';
+import 'result_parts.dart' show RibbonPainter;
 import 'type.dart';
 
 /// The shop: a striped awning over the coins you have, special offers (packs
@@ -182,7 +183,7 @@ class _Header extends StatelessWidget {
                   width: 172,
                   height: 56,
                   child: CustomPaint(
-                    painter: _RibbonPainter(),
+                    painter: const RibbonPainter(),
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 1),
                       child: Center(
@@ -325,99 +326,6 @@ class _HeaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeaderPainter old) => false;
-}
-
-/// A title ribbon: an orange-pink band, slightly arched, with folded tails
-/// tucked behind each end, a gloss and stitching.
-class _RibbonPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    const arch = 3.5;
-    final tail = w * 0.16;
-    final bandH = h * 0.72;
-    final x0 = tail * 0.72;
-    final x1 = w - x0;
-    final top = arch;
-    final bot = top + bandH;
-
-    // The tails: lower than the band, notched at the far end.
-    final tailTop = top + h * 0.2;
-    final tailBot = tailTop + bandH * 0.86;
-    final tailPaint = Paint()
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF7C93), Color(0xFFD9466F)])
-          .createShader(Rect.fromLTWH(0, tailTop, w, tailBot - tailTop));
-    for (final left in [true, false]) {
-      final o = left ? 0.0 : w;
-      final d = left ? 1.0 : -1.0;
-      final p = Path()
-        ..moveTo(o + d * (x0 + tail * 0.5), tailTop)
-        ..lineTo(o, tailTop)
-        ..lineTo(o + d * tail * 0.34, (tailTop + tailBot) / 2)
-        ..lineTo(o, tailBot)
-        ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
-        ..close();
-      canvas.drawPath(p.shift(const Offset(0, 3)), Paint()..color = const Color(0x333A2D9E));
-      canvas.drawPath(p, tailPaint);
-      // The fold where the tail tucks under the band.
-      canvas.drawPath(
-          Path()
-            ..moveTo(o + d * x0, bot - arch * 0.2)
-            ..lineTo(o + d * (x0 + tail * 0.5), tailBot)
-            ..lineTo(o + d * x0, tailBot)
-            ..close(),
-          Paint()..color = const Color(0xFF9E2A55));
-    }
-
-    // The band, its top and bottom edges arching up a little.
-    final band = Path()
-      ..moveTo(x0, top + arch)
-      ..quadraticBezierTo(w / 2, top - arch, x1, top + arch)
-      ..lineTo(x1, bot + arch)
-      ..quadraticBezierTo(w / 2, bot - arch, x0, bot + arch)
-      ..close();
-    canvas.drawPath(band.shift(const Offset(0, 3)), Paint()..color = const Color(0x443A2D9E));
-    canvas.drawPath(
-        band,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFB347), Color(0xFFFF7C6E), Color(0xFFFF5C8A)],
-          ).createShader(Rect.fromLTRB(x0, top, x1, bot + arch)));
-    canvas.save();
-    canvas.clipPath(band);
-    canvas.drawRect(Rect.fromLTRB(x0, top - arch, x1, top + bandH * 0.42), Paint()..color = Colors.white.withValues(alpha: 0.2));
-    canvas.restore();
-    // Stitching just inside the top and bottom edges.
-    final stitch = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.55);
-    for (final (y, bend) in [(top + arch + 4, -arch), (bot + arch - 4, -arch)]) {
-      const n = 22;
-      for (var i = 0; i < n; i += 2) {
-        double px(int k) => x0 + 7 + (x1 - x0 - 14) * k / n;
-        double py(int k) {
-          final t = k / n;
-          return y + bend * 2 * (1 - (2 * t - 1) * (2 * t - 1)) / 2;
-        }
-
-        canvas.drawLine(Offset(px(i), py(i)), Offset(px(i + 1), py(i + 1)), stitch);
-      }
-    }
-    canvas.drawPath(
-        band,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = const Color(0xFFE8407A));
-  }
-
-  @override
-  bool shouldRepaint(_RibbonPainter old) => false;
 }
 
 /// One power-up: its badge, how many you have, name, what it does, a − / +
