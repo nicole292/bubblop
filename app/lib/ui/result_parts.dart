@@ -11,17 +11,17 @@ import 'undo_button.dart' show UndoPrice;
 /// ribbon, golden rays behind the stars, a big outlined title and round
 /// action buttons with a word under them.
 
-/// The colours of an end-of-round card: the navy of the game's text for
-/// the ribbon, titles and bars, and calm greys for everything small, so
-/// only the orange-pink main button and the gold stars and coins pop.
+/// The colours of an end-of-round card: the game's purple for the ribbon,
+/// titles and bars, and calm greys for everything small, so the card is
+/// the game's own orange-pink + purple pair.
 class ResultTheme {
   const ResultTheme._(this.light, this.mid, this.deep, this.dark);
 
   static const game = ResultTheme._(
-    Color(0xFF5A5E9E),
-    Color(0xFF26285A),
-    Color(0xFF26285A),
-    Color(0xFF26285A),
+    Color(0xFFA48BFF),
+    Color(0xFF7B5CFF),
+    Color(0xFF6A4BEE),
+    Color(0xFF4A33B8),
   );
 
   final Color light;
@@ -51,15 +51,15 @@ class ResultTheme {
     festive: false,
   );
 
-  /// The title ribbon: one even navy, tails included (only the tuck
+  /// The title ribbon: one even purple, tails included (only the tuck
   /// under each end is darker, so it still reads as folded).
   RibbonColors get ribbon => const RibbonColors(
-    band: [Color(0xFF34377A), Color(0xFF34377A)],
-    tailTop: Color(0xFF34377A),
-    tailBottom: Color(0xFF34377A),
-    fold: Color(0xFF15163A),
-    edge: Color(0xFF34377A),
-    textShadow: Color(0xFF15163A),
+    band: [Color(0xFF7B5CFF), Color(0xFF7B5CFF)],
+    tailTop: Color(0xFF7B5CFF),
+    tailBottom: Color(0xFF7B5CFF),
+    fold: Color(0xFF3A2896),
+    edge: Color(0xFF7B5CFF),
+    textShadow: Color(0xFF4A33B8),
   );
 }
 
