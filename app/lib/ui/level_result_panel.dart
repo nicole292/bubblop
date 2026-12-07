@@ -15,7 +15,7 @@ import 'glass.dart';
 import 'goal_icon.dart';
 import 'lucky_spin.dart' show StarRow;
 import 'type.dart';
-import 'undo_button.dart';
+import 'end_card.dart';
 
 /// The end of a level round. A win shows the goals ticked, the coins earned,
 /// the gift to open (if any) and Next level; a loss shows how close each
@@ -71,16 +71,11 @@ class LevelResultPanel extends StatelessWidget {
           frame: frame,
           size: 84,
           expression: clear == null ? Expression.sad : (clear.stars == 3 ? Expression.wow : Expression.happy),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.fromLTRB(22, 48, 22, 20),
-            decoration: BoxDecoration(
-              color: Palette.card,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: Palette.edge, width: 1.2),
-              boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: EndCard(
+              child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
             ),
-            child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
           ),
         ),
       ),
@@ -99,14 +94,11 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('LEVEL ${clear.level}', style: PopType.panelTitle),
-        const SizedBox(height: 8),
-        StarRow(stars: clear.stars),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(cheer, style: PopType.of(36, 1000, color: Palette.success)),
-        ),
+        EndKicker('LEVEL ${clear.level}'),
+        const SizedBox(height: 6),
+        StarRow(stars: clear.stars, size: 46),
+        const SizedBox(height: 2),
+        EndTitle(cheer),
         const SizedBox(height: 10),
         if (clear.firstTime) ...[
           _CoinBadge(coins: clear.coins),
@@ -121,10 +113,17 @@ class LevelResultPanel extends StatelessWidget {
           ],
         ] else if (clear.newBest)
           Text('New best: ${clear.score} points!', style: PopType.of(15, 900, color: Palette.gold, numbers: true)),
-        const SizedBox(height: 20),
-        if (!last) BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
-        const SizedBox(height: 12),
-        _SmallActions(onReplay: onReplay, onLevels: onLevels),
+        const SizedBox(height: 18),
+        if (!last) ...[
+          BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext, festive: false),
+          const SizedBox(height: 14),
+        ],
+        BubbleActions(
+          children: [
+            BubbleAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
+            BubbleAction(icon: Icons.replay_rounded, label: 'Replay', onTap: onReplay),
+          ],
+        ),
       ],
     );
   }
@@ -135,60 +134,27 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('LEVEL ${hud.levelNumber}', style: PopType.panelTitle),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            close
-                ? 'So close!'
-                : hud.dropsLeft == 0
-                ? 'Out of drops!'
-                : 'Out of room!',
-            style: PopType.of(32, 1000, color: Palette.ink),
-          ),
+        EndKicker('LEVEL ${hud.levelNumber}'),
+        const SizedBox(height: 2),
+        EndTitle(
+          close
+              ? 'So close!'
+              : hud.dropsLeft == 0
+              ? 'Out of drops!'
+              : 'Out of room!',
+          size: 34,
         ),
         const SizedBox(height: 14),
         for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
-        if (undoCost case final cost? when onUndo != null) ...[
-          UndoPill(cost: cost, onPressed: onUndo!),
-          const SizedBox(height: 10),
-        ],
-        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
-        const SizedBox(height: 12),
-        _SmallActions(onLevels: onLevels),
-      ],
-    );
-  }
-}
-
-/// Small round buttons under the big one: replay (on a win) and the map.
-class _SmallActions extends StatelessWidget {
-  const _SmallActions({this.onReplay, required this.onLevels});
-  final VoidCallback? onReplay;
-  final VoidCallback onLevels;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget round(IconData icon, String tip, VoidCallback onTap) => Semantics(
-      button: true,
-      label: tip,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: Palette.well, shape: BoxShape.circle),
-          child: Icon(icon, color: Palette.ink, size: 26),
+        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, festive: false),
+        const SizedBox(height: 14),
+        BubbleActions(
+          children: [
+            BubbleAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
+            if (undoCost case final cost? when onUndo != null) UndoBubble(cost: cost, onTap: onUndo!),
+          ],
         ),
-      ),
-    );
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (onReplay != null) ...[round(Icons.replay_rounded, 'Replay', onReplay!), const SizedBox(width: 18)],
-        round(Icons.map_rounded, 'Levels', onLevels),
       ],
     );
   }
