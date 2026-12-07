@@ -4,10 +4,10 @@ import '../game/hud_state.dart';
 import '../game/palette.dart';
 import '../progress/extras.dart';
 import 'avatar.dart';
+import 'buttons.dart';
 import 'characters.dart';
-import 'level_result_panel.dart' show resultCardDecoration;
-import 'result_parts.dart';
 import 'type.dart';
+import 'undo_button.dart';
 
 /// The end of a Classic round: your character peeks over the card (sad, or
 /// amazed at a new best), the score counts up, and a bar shows how close
@@ -39,17 +39,16 @@ class GameOverPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const theme = ResultTheme.game;
     final isBest = hud.newBest;
     final best = hud.best;
     final ratio = best <= 0 ? 0.0 : (hud.score / best).clamp(0.0, 1.0);
     final cheer = isBest
         ? 'You beat your best!'
         : best > 0 && ratio >= 0.9
-        ? 'Soooo close!'
-        : ratio >= 0.5
-        ? 'Nice try!'
-        : 'Keep popping!';
+            ? 'Soooo close!'
+            : ratio >= 0.5
+                ? 'Nice try!'
+                : 'Keep popping!';
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 420),
@@ -68,64 +67,48 @@ class GameOverPanel extends StatelessWidget {
           avatar: avatar,
           frame: frame,
           expression: isBest ? Expression.wow : Expression.sad,
-          child: Stack(
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-                decoration: resultCardDecoration(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 46, 22, 22),
+            decoration: BoxDecoration(
+              color: Palette.card,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Palette.edge, width: 1.2),
+              boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Ribbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER', gold: isBest),
+                const SizedBox(height: 6),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: hud.score.toDouble()),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) => Text(
+                    '${v.round()}',
+                    style: PopType.panelScore.copyWith(color: isBest ? Palette.gold : Palette.ink),
+                  ),
+                ),
+                Text(cheer, style: PopType.of(18, 1000, color: isBest ? Palette.gold : Palette.accent)),
+                const SizedBox(height: 12),
+                if (!isBest && best > 0) ...[
+                  _BestBar(ratio: ratio, best: best, toGo: best - hud.score),
+                  const SizedBox(height: 16),
+                ] else
+                  const SizedBox(height: 6),
+                if (undoCost case final cost? when onUndo != null) ...[
+                  UndoPill(cost: cost, onPressed: onUndo!),
+                  const SizedBox(height: 10),
+                ],
+                Row(
                   children: [
-                    TitleRibbon(
-                      text: isBest ? 'NEW BEST!' : 'ROUND OVER',
-                      colors: theme.ribbon,
-                    ),
-                    const SizedBox(height: 2),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: hud.score.toDouble()),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, _) {
-                        final score = Text(
-                          '${v.round()}',
-                          style: PopType.panelScore.copyWith(
-                            color: Palette.ink,
-                          ),
-                        );
-                        return isBest
-                            ? SunRays(size: 200, child: score)
-                            : score;
-                      },
-                    ),
-                    Text(
-                      cheer,
-                      style: PopType.of(22, 1000, color: Palette.ink),
-                    ),
-                    const SizedBox(height: 12),
-                    if (!isBest && best > 0) ...[
-                      _BestBar(ratio: ratio, best: best, theme: theme),
-                      const SizedBox(height: 18),
-                    ] else
-                      const SizedBox(height: 6),
-                    theme.button(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain),
-                    if (undoCost case final cost? when onUndo != null) ...[
-                      const SizedBox(height: 16),
-                      UndoMoveButton(cost: cost, onPressed: onUndo!, theme: theme),
-                    ],
+                    _RoundButton(icon: Icons.home_rounded, label: 'Home', onTap: onHome),
+                    const SizedBox(width: 12),
+                    Expanded(child: BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain)),
                   ],
                 ),
-              ),
-              Positioned(
-                left: 8,
-                top: 8,
-                child: CornerAction(
-                  icon: Icons.home_rounded,
-                  label: 'Home',
-                  onTap: onHome,
-                  theme: theme,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -133,96 +116,99 @@ class GameOverPanel extends StatelessWidget {
   }
 }
 
-/// How far the score got towards your best: a round, chunky track that
-/// fills in the player's colour, ending at a gold crown badge, with a line
-/// under it saying what it is.
+/// The card's title on a little ribbon: gold for a new best.
+class _Ribbon extends StatelessWidget {
+  const _Ribbon({required this.text, required this.gold});
+  final String text;
+  final bool gold;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: gold
+                ? const [Color(0xFFFFD45C), Color(0xFFF2A900)]
+                : [Palette.accent.withValues(alpha: 0.85), Palette.accent],
+          ),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (gold) ...[
+              const Icon(Icons.emoji_events_rounded, size: 16, color: Colors.white),
+              const SizedBox(width: 5),
+            ],
+            Text(text, style: PopType.of(13, 1000, color: Colors.white, spacing: 1.5)),
+          ],
+        ),
+      );
+}
+
+/// How far the score got towards your best, with a crown at the end.
 class _BestBar extends StatelessWidget {
-  const _BestBar({
-    required this.ratio,
-    required this.best,
-    required this.theme,
-  });
+  const _BestBar({required this.ratio, required this.best, required this.toGo});
   final double ratio;
   final int best;
-  final ResultTheme theme;
+  final int toGo;
 
   @override
   Widget build(BuildContext context) => Column(
-    children: [
-      SizedBox(
-        height: 34,
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          children: [
-            Positioned(
-              left: 0,
-              right: 14,
-              child: Container(
-                height: 20,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: theme.track,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: theme.trackEdge, width: 1.5),
-                ),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: ratio),
-                  duration: const Duration(milliseconds: 1000),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: v.clamp(0.06, 1.0),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [theme.mid, theme.deep],
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 14,
+                  decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(7)),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: ratio),
+                    duration: const Duration(milliseconds: 1000),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: v.clamp(0.04, 1.0),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Palette.buttonStart, Palette.buttonEnd]),
+                          borderRadius: BorderRadius.circular(7),
                         ),
-                        borderRadius: BorderRadius.circular(7),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            // The crown, on a round gold badge at the end.
-            Positioned(
-              right: 0,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFFE07A), Color(0xFFF2A900)],
-                  ),
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x40B06F00),
-                      blurRadius: 4,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.emoji_events_rounded,
-                  color: Colors.white,
-                  size: 19,
-                ),
-              ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 24),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('$toGo more to beat your best ($best)',
+              style: PopType.of(13, 800, color: Palette.inkSoft, numbers: true)),
+        ],
+      );
+}
+
+/// A small round button with a word under it.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: Palette.well, shape: BoxShape.circle),
+            child: Icon(icon, color: Palette.ink, size: 28),
+          ),
         ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        'Your best score: $best',
-        style: PopType.of(13, 900, color: theme.soft, numbers: true),
-      ),
-    ],
-  );
+      );
 }

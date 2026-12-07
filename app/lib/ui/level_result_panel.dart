@@ -8,13 +8,14 @@ import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
 import 'avatar.dart';
+import 'buttons.dart';
 import 'characters.dart';
 import 'gift_box.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
 import 'lucky_spin.dart' show StarRow;
-import 'result_parts.dart';
 import 'type.dart';
+import 'undo_button.dart';
 
 /// The end of a level round. A win shows the goals ticked, the coins earned,
 /// the gift to open (if any) and Next level; a loss shows how close each
@@ -51,7 +52,6 @@ class LevelResultPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clear = hud.levelClear;
-    const theme = ResultTheme.game;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 420),
@@ -70,51 +70,26 @@ class LevelResultPanel extends StatelessWidget {
           avatar: avatar,
           frame: frame,
           size: 84,
-          expression: clear == null
-              ? Expression.sad
-              : (clear.stars == 3 ? Expression.wow : Expression.happy),
-          child: Stack(
-            children: [
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-                decoration: resultCardDecoration(),
-                child: SingleChildScrollView(
-                  child: clear != null ? _won(clear, theme) : _lost(theme),
-                ),
-              ),
-              // Small corner buttons: the level map, and Replay after a win.
-              Positioned(
-                left: 24,
-                top: 8,
-                child: CornerAction(
-                  icon: Icons.map_rounded,
-                  label: 'Levels',
-                  onTap: onLevels,
-                  theme: theme,
-                ),
-              ),
-              if (clear != null)
-                Positioned(
-                  right: 24,
-                  top: 8,
-                  child: CornerAction(
-                    icon: Icons.replay_rounded,
-                    label: 'Replay',
-                    onTap: onReplay,
-                    theme: theme,
-                  ),
-                ),
-            ],
+          expression: clear == null ? Expression.sad : (clear.stars == 3 ? Expression.wow : Expression.happy),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(22, 48, 22, 20),
+            decoration: BoxDecoration(
+              color: Palette.card,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Palette.edge, width: 1.2),
+              boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+            ),
+            child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
           ),
         ),
       ),
     );
   }
 
-  /// A win: the level on a ribbon, the stars over turning rays, a cheer,
-  /// what you earned, and Next level.
-  Widget _won(LevelClear clear, ResultTheme theme) {
+  /// A win, kept simple: stars, a cheer, the coins, the gift if there is
+  /// one, and Next level.
+  Widget _won(LevelClear clear) {
     final last = clear.level >= Campaign.count;
     final cheer = switch (clear.stars) {
       3 => 'Amazing!',
@@ -124,127 +99,103 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${clear.level}', colors: theme.ribbon),
-        const SizedBox(height: 2),
-        SunRays(
-          size: 200,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: StarRow(stars: clear.stars, size: 54),
-          ),
+        Text('LEVEL ${clear.level}', style: PopType.panelTitle),
+        const SizedBox(height: 8),
+        StarRow(stars: clear.stars),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(cheer, style: PopType.of(36, 1000, color: Palette.success)),
         ),
-        const SizedBox(height: 2),
-        OutlinedTitle(
-          text: cheer,
-          colors: [theme.mid, theme.deep],
-          outline: false,
-          shadow: theme.titleShadow,
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (clear.firstTime) ...[
-          _Rewards(
-            children: [
-              _CoinBadge(coins: clear.coins),
-              if (clear.gift != GiftKind.none &&
-                  clear.giftContents != null) ...[
-                const SizedBox(height: 10),
-                GiftBox(
-                  kind: clear.gift,
-                  contents: clear.giftContents!,
-                  duplicateCosmetic: clear.duplicateCosmetic,
-                  onOpen: onGiftOpen,
-                ),
-              ],
-            ],
-          ),
+          _CoinBadge(coins: clear.coins),
+          if (clear.gift != GiftKind.none && clear.giftContents != null) ...[
+            const SizedBox(height: 12),
+            GiftBox(
+              kind: clear.gift,
+              contents: clear.giftContents!,
+              duplicateCosmetic: clear.duplicateCosmetic,
+              onOpen: onGiftOpen,
+            ),
+          ],
         ] else if (clear.newBest)
-          Text(
-            'New best: ${clear.score} points!',
-            style: PopType.of(15, 900, color: Palette.gold, numbers: true),
-          ),
-        const SizedBox(height: 18),
-        if (!last)
-          theme.button(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
+          Text('New best: ${clear.score} points!', style: PopType.of(15, 900, color: Palette.gold, numbers: true)),
+        const SizedBox(height: 20),
+        if (!last) BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
+        const SizedBox(height: 12),
+        _SmallActions(onReplay: onReplay, onLevels: onLevels),
       ],
     );
   }
 
-  /// A loss: the level on the ribbon, what happened, how close each
-  /// goal got, then Try again.
-  Widget _lost(ResultTheme theme) {
+  /// A loss: how close each goal got, then Try again.
+  Widget _lost() {
     final close = hud.goals.every((g) => g.progress >= g.goal.target * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${hud.levelNumber}', colors: theme.ribbon),
-        const SizedBox(height: 10),
-        OutlinedTitle(
-          text: close
-              ? 'So close!'
-              : hud.dropsLeft == 0
-              ? 'Out of drops!'
-              : 'Out of room!',
-          colors: [theme.mid, theme.deep],
-          outline: false,
-          shadow: theme.titleShadow,
-          size: 34,
+        Text('LEVEL ${hud.levelNumber}', style: PopType.panelTitle),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            close
+                ? 'So close!'
+                : hud.dropsLeft == 0
+                ? 'Out of drops!'
+                : 'Out of room!',
+            style: PopType.of(32, 1000, color: Palette.ink),
+          ),
         ),
         const SizedBox(height: 14),
-        for (final g in hud.goals) ...[
-          _GoalResult(view: g, showBar: true, theme: theme),
-          const SizedBox(height: 8),
-        ],
+        for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
-        theme.button(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
         if (undoCost case final cost? when onUndo != null) ...[
-          const SizedBox(height: 16),
-          UndoMoveButton(cost: cost, onPressed: onUndo!, theme: theme),
+          UndoPill(cost: cost, onPressed: onUndo!),
+          const SizedBox(height: 10),
         ],
+        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
+        const SizedBox(height: 12),
+        _SmallActions(onLevels: onLevels),
       ],
     );
   }
 }
 
-/// The end-of-round card: one plain box with a soft shadow.
-BoxDecoration resultCardDecoration() => BoxDecoration(
-  color: Palette.card,
-  borderRadius: BorderRadius.circular(32),
-  boxShadow: const [
-    BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12)),
-  ],
-);
-
-/// What a win paid, under a small heading.
-class _Rewards extends StatelessWidget {
-  const _Rewards({required this.children});
-  final List<Widget> children;
+/// Small round buttons under the big one: replay (on a win) and the map.
+class _SmallActions extends StatelessWidget {
+  const _SmallActions({this.onReplay, required this.onLevels});
+  final VoidCallback? onReplay;
+  final VoidCallback onLevels;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'REWARDS',
-            style: PopType.of(11, 1000, color: ResultTheme.game.soft, spacing: 1.6),
-          ),
-          const SizedBox(height: 6),
-          ...children,
-        ],
+    Widget round(IconData icon, String tip, VoidCallback onTap) => Semantics(
+      button: true,
+      label: tip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: Palette.well, shape: BoxShape.circle),
+          child: Icon(icon, color: Palette.ink, size: 26),
+        ),
       ),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (onReplay != null) ...[round(Icons.replay_rounded, 'Replay', onReplay!), const SizedBox(width: 18)],
+        round(Icons.map_rounded, 'Levels', onLevels),
+      ],
     );
   }
 }
 
 class _GoalResult extends StatelessWidget {
-  const _GoalResult({
-    required this.view,
-    required this.theme,
-    this.showBar = false,
-  });
-  final ResultTheme theme;
+  const _GoalResult({required this.view, this.showBar = false});
   final GoalView view;
   final bool showBar;
 
@@ -252,19 +203,16 @@ class _GoalResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final goal = view.goal;
     final fraction = (view.progress / goal.target).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+      decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
           Row(
             children: [
               view.met
-                  ? Icon(
-                      Icons.check_circle_rounded,
-                      size: 24,
-                      color: Palette.success,
-                    )
-                  : GoalIcon(kind: goal.kind, size: 24, tint: theme.soft),
+                  ? Icon(Icons.check_circle_rounded, size: 24, color: Palette.success)
+                  : GoalIcon(kind: goal.kind, size: 24),
               const SizedBox(width: 10),
               Expanded(
                 child: FittedBox(
@@ -276,12 +224,7 @@ class _GoalResult extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 goalCount(goal, view.progress),
-                style: PopType.of(
-                  15,
-                  900,
-                  color: view.met ? Palette.success : theme.soft,
-                  numbers: true,
-                ),
+                style: PopType.of(15, 900, color: view.met ? Palette.success : Palette.inkSoft, numbers: true),
               ),
             ],
           ),
@@ -292,8 +235,8 @@ class _GoalResult extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: fraction,
                 minHeight: 8,
-                backgroundColor: theme.trackEdge,
-                color: view.met ? Palette.success : theme.mid,
+                backgroundColor: Palette.pipEmpty,
+                color: view.met ? Palette.success : Palette.accent,
               ),
             ),
           ],
@@ -356,33 +299,17 @@ class _CoinBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 5, 16, 5),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFF3C4), Color(0xFFFFE08A)],
-          ),
+          gradient: const LinearGradient(colors: [Color(0xFFFFF3C4), Color(0xFFFFE08A)]),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: const Color(0xFFF0A000), width: 2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x40F0A000),
-              blurRadius: 10,
-              offset: Offset(0, 3),
-            ),
-          ],
+          boxShadow: const [BoxShadow(color: Color(0x40F0A000), blurRadius: 10, offset: Offset(0, 3))],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const CoinIcon(size: 28),
             const SizedBox(width: 6),
-            Text(
-              '+$coins coins',
-              style: PopType.of(
-                19,
-                1000,
-                color: const Color(0xFF7A4A00),
-                numbers: true,
-              ),
-            ),
+            Text('+$coins coins', style: PopType.of(19, 1000, color: const Color(0xFF7A4A00), numbers: true)),
           ],
         ),
       ),
