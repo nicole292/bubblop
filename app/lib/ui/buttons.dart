@@ -17,7 +17,8 @@ class BigButton extends StatefulWidget {
     this.colors = const [Palette.buttonStart, Palette.buttonEnd],
     this.baseColor = Palette.buttonBase,
     this.height = 60,
-    this.snow = true,
+    this.festive = true,
+    this.textColor = Colors.white,
   });
 
   final String label;
@@ -27,8 +28,9 @@ class BigButton extends StatefulWidget {
   final Color baseColor;
   final double height;
 
-  /// Whether the winter event puts a cap of snow on it.
-  final bool snow;
+  /// Whether the winter event hangs Christmas lights on it.
+  final bool festive;
+  final Color textColor;
 
   @override
   State<BigButton> createState() => _BigButtonState();
@@ -47,12 +49,17 @@ class _BigButtonState extends State<BigButton> {
         setState(() => _down = false);
         widget.onPressed();
       },
-      child: Season.winter && widget.snow ? _snowy(_button(depth)) : _button(depth),
+      child: Season.winter && widget.festive
+          ? _festive(_button(depth))
+          : _button(depth),
     );
   }
 
-  /// The winter event puts a cap of snow on the big buttons.
-  Widget _snowy(Widget button) => CustomPaint(foregroundPainter: _SnowCapPainter(widget.height), child: button);
+  /// The winter event hangs Christmas lights on the big buttons.
+  Widget _festive(Widget button) => CustomPaint(
+    foregroundPainter: _LightsPainter(widget.height),
+    child: button,
+  );
 
   Widget _button(double depth) {
     return AnimatedContainer(
@@ -65,7 +72,11 @@ class _BigButtonState extends State<BigButton> {
         gradient: LinearGradient(colors: widget.colors),
         boxShadow: [
           BoxShadow(color: widget.baseColor, offset: Offset(0, depth)),
-          BoxShadow(color: widget.colors.last.withValues(alpha: 0.35), blurRadius: 16, offset: Offset(0, depth + 4)),
+          BoxShadow(
+            color: widget.colors.last.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: Offset(0, depth + 4),
+          ),
         ],
       ),
       alignment: Alignment.center,
@@ -76,10 +87,22 @@ class _BigButtonState extends State<BigButton> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, color: Colors.white, size: widget.height * 0.42),
+              Icon(
+                widget.icon,
+                color: widget.textColor,
+                size: widget.height * 0.42,
+              ),
               const SizedBox(width: 8),
             ],
-            Text(widget.label, style: PopType.of(widget.height * 0.34, 900, color: Colors.white, spacing: 0.3)),
+            Text(
+              widget.label,
+              style: PopType.of(
+                widget.height * 0.34,
+                900,
+                color: widget.textColor,
+                spacing: 0.3,
+              ),
+            ),
           ],
         ),
       ),
@@ -87,26 +110,39 @@ class _BigButtonState extends State<BigButton> {
   }
 }
 
-class _SnowCapPainter extends CustomPainter {
-  _SnowCapPainter(this.height);
+/// A string of Christmas lights draped along the top of a big button.
+class _LightsPainter extends CustomPainter {
+  _LightsPainter(this.height);
   final double height;
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The wire runs just above the button so the bulbs only dip over its
+    // top edge, clear of the label.
     final box = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, size.height - height, size.width, height),
+      Rect.fromLTWH(
+        0,
+        size.height - height - height * 0.14,
+        size.width,
+        height,
+      ),
       Radius.circular(height / 2),
     );
-    paintSnowCap(canvas, box, height * 0.3, seed: size.width.round());
+    paintFairyLights(canvas, box, height * 0.55);
   }
 
   @override
-  bool shouldRepaint(_SnowCapPainter old) => old.height != height;
+  bool shouldRepaint(_LightsPainter old) => old.height != height;
 }
 
 /// A secondary action: white pill with ink text.
 class SoftButton extends StatelessWidget {
-  const SoftButton({super.key, required this.label, required this.onPressed, this.icon});
+  const SoftButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
 
   final String label;
   final IconData? icon;
@@ -131,7 +167,10 @@ class SoftButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (icon != null) ...[Icon(icon, color: Palette.ink, size: 22), const SizedBox(width: 8)],
+                  if (icon != null) ...[
+                    Icon(icon, color: Palette.ink, size: 22),
+                    const SizedBox(width: 8),
+                  ],
                   Text(label, style: PopType.of(17, 900)),
                 ],
               ),
@@ -182,7 +221,13 @@ class RoundIconButton extends StatelessWidget {
 
 /// A labelled on/off row for settings.
 class ToggleRow extends StatelessWidget {
-  const ToggleRow({super.key, required this.icon, required this.label, required this.value, required this.onChanged});
+  const ToggleRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
 
   final IconData icon;
   final String label;
@@ -243,7 +288,11 @@ class ThemeRow extends StatelessWidget {
         builder: (context, box) => box.maxWidth < 320
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [label, const SizedBox(height: 8), _choices(stretch: true)],
+                children: [
+                  label,
+                  const SizedBox(height: 8),
+                  _choices(stretch: true),
+                ],
               )
             : Row(children: [label, const Spacer(), _choices(stretch: false)]),
       ),
@@ -263,16 +312,26 @@ class ThemeRow extends StatelessWidget {
         ),
         child: Text(
           _labels[choice]!,
-          style: PopType.of(14, 900, color: choice == value ? Colors.white : Palette.inkSoft),
+          style: PopType.of(
+            14,
+            900,
+            color: choice == value ? Colors.white : Palette.inkSoft,
+          ),
         ),
       ),
     );
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(
+        color: Palette.well,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
-        children: [for (final choice in _labels.keys) stretch ? Expanded(child: chip(choice)) : chip(choice)],
+        children: [
+          for (final choice in _labels.keys)
+            stretch ? Expanded(child: chip(choice)) : chip(choice),
+        ],
       ),
     );
   }

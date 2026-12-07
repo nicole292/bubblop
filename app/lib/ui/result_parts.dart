@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../game/palette.dart';
 import 'avatar_maker.dart' show AvatarLook;
+import 'buttons.dart';
 import 'type.dart';
+import 'undo_button.dart' show UndoPrice;
 
 /// Pieces shared by the shop header and the end-of-round cards: a title
 /// ribbon, golden rays behind the stars, a big outlined title and round
@@ -40,181 +43,39 @@ class ResultTheme {
   );
 }
 
-/// A chunky game button: a round-ended pill with a darker edge underneath
-/// that it presses down into, a glossy strip across the top and white
-/// lettering. [filled] is the main action; otherwise it is white with
-/// coloured lettering (the second action). [corner] sits on its top-right
-/// corner (e.g. a price tag).
-class GameButton extends StatefulWidget {
-  const GameButton({
+/// "Undo move" on the end-of-round cards, in the big buttons' style but
+/// light (it is the second action), with its price as a small tag on the
+/// top-right corner.
+class UndoMoveButton extends StatelessWidget {
+  const UndoMoveButton({
     super.key,
-    required this.label,
+    required this.cost,
     required this.onPressed,
-    required this.theme,
-    this.icon,
-    this.filled = true,
-    this.height = 58,
-    this.corner,
   });
-
-  final String label;
+  final int cost;
   final VoidCallback onPressed;
-  final ResultTheme theme;
-  final IconData? icon;
-  final bool filled;
-  final double height;
-  final Widget? corner;
-
-  @override
-  State<GameButton> createState() => _GameButtonState();
-}
-
-class _GameButtonState extends State<GameButton> {
-  bool _down = false;
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.theme;
-    final filled = widget.filled;
-    final h = widget.height;
-    final depth = filled ? 6.0 : 4.0;
-    final radius = BorderRadius.circular(h / 2);
-    final ink = filled ? Colors.white : t.deep;
-    return Semantics(
-      button: true,
-      label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) {
-          setState(() => _down = false);
-          widget.onPressed();
-        },
-        child: SizedBox(
-          height: h + depth,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // The edge underneath.
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: h,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: filled
-                        ? t.dark
-                        : Color.lerp(t.light, Colors.white, 0.35),
-                    borderRadius: radius,
-                    boxShadow: [
-                      BoxShadow(
-                        color: t.dark.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 70),
-                left: 0,
-                right: 0,
-                top: _down ? depth : 0,
-                height: h,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: filled
-                          ? [t.light, t.mid]
-                          : [Colors.white, t.pale],
-                    ),
-                    border: Border.all(
-                      color: filled
-                          ? t.deep
-                          : Color.lerp(t.light, Colors.white, 0.2)!,
-                      width: 2,
-                    ),
-                  ),
-                  child: Stack(
-                    children: [
-                      // The glossy strip (main buttons only).
-                      if (filled)
-                        Positioned(
-                          left: h * 0.22,
-                          right: h * 0.22,
-                          top: h * 0.08,
-                          height: h * 0.3,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.26),
-                              borderRadius: BorderRadius.circular(h),
-                            ),
-                          ),
-                        ),
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.icon case final icon?) ...[
-                                  Icon(
-                                    icon,
-                                    color: ink,
-                                    size: h * 0.42,
-                                    shadows: filled
-                                        ? [
-                                            Shadow(
-                                              color: t.dark,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                Text(
-                                  widget.label,
-                                  style: PopType.of(h * 0.36, 1000, color: ink)
-                                      .copyWith(
-                                        shadows: filled
-                                            ? [
-                                                Shadow(
-                                                  color: t.dark,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ]
-                                            : null,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (widget.corner case final corner?)
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 70),
-                  right: -6,
-                  top: (_down ? depth : 0) - 9,
-                  child: IgnorePointer(child: corner),
-                ),
-            ],
-          ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        BigButton(
+          label: 'Undo move',
+          icon: Icons.undo_rounded,
+          height: 48,
+          colors: const [Colors.white, Color(0xFFFFEEF3)],
+          baseColor: const Color(0xFFF6C3D3),
+          textColor: Palette.buttonBase,
+          festive: false,
+          onPressed: onPressed,
         ),
-      ),
+        Positioned(
+          right: -4,
+          top: -6,
+          child: IgnorePointer(child: UndoPrice(cost: cost, size: 0.8)),
+        ),
+      ],
     );
   }
 }

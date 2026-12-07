@@ -8,6 +8,7 @@ import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
 import 'avatar.dart';
+import 'buttons.dart';
 import 'characters.dart';
 import 'gift_box.dart';
 import 'glass.dart';
@@ -15,7 +16,6 @@ import 'goal_icon.dart';
 import 'lucky_spin.dart' show StarRow;
 import 'result_parts.dart';
 import 'type.dart';
-import 'undo_button.dart';
 
 /// The end of a level round. A win shows the goals ticked, the coins earned,
 /// the gift to open (if any) and Next level; a loss shows how close each
@@ -135,7 +135,11 @@ class LevelResultPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        OutlinedTitle(text: cheer, colors: [theme.mid, theme.deep], outline: false),
+        OutlinedTitle(
+          text: cheer,
+          colors: [theme.mid, theme.deep],
+          outline: false,
+        ),
         const SizedBox(height: 12),
         if (clear.firstTime) ...[
           _Rewards(
@@ -160,11 +164,11 @@ class LevelResultPanel extends StatelessWidget {
           ),
         const SizedBox(height: 18),
         if (!last)
-          GameButton(
+          BigButton(
             label: 'Next level',
             icon: Icons.arrow_forward_rounded,
-            theme: theme,
             onPressed: onNext,
+            festive: false,
           ),
       ],
     );
@@ -177,10 +181,7 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(
-          text: 'LEVEL ${hud.levelNumber}',
-          colors: theme.ribbon,
-        ),
+        TitleRibbon(text: 'LEVEL ${hud.levelNumber}', colors: theme.ribbon),
         const SizedBox(height: 10),
         OutlinedTitle(
           text: close
@@ -198,23 +199,15 @@ class LevelResultPanel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 10),
-        GameButton(
+        BigButton(
           label: 'Try again',
           icon: Icons.replay_rounded,
-          theme: theme,
           onPressed: onReplay,
+          festive: false,
         ),
         if (undoCost case final cost? when onUndo != null) ...[
           const SizedBox(height: 16),
-          GameButton(
-            label: 'Undo move',
-            icon: Icons.undo_rounded,
-            theme: theme,
-            filled: false,
-            height: 46,
-            onPressed: onUndo!,
-            corner: UndoPrice(cost: cost, size: 0.8),
-          ),
+          UndoMoveButton(cost: cost, onPressed: onUndo!),
         ],
       ],
     );
@@ -255,7 +248,11 @@ class _Rewards extends StatelessWidget {
 }
 
 class _GoalResult extends StatelessWidget {
-  const _GoalResult({required this.view, required this.theme, this.showBar = false});
+  const _GoalResult({
+    required this.view,
+    required this.theme,
+    this.showBar = false,
+  });
   final ResultTheme theme;
   final GoalView view;
   final bool showBar;
