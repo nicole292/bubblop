@@ -9,10 +9,10 @@ import 'dart:ui';
 /// bulbs in red, gold, green and blue. [cell] sets the size.
 void paintFairyLights(Canvas canvas, RRect box, double cell) {
   const colors = [
-    Color(0xFFFF4D5E),
-    Color(0xFFFFC233),
-    Color(0xFF3DD07A),
-    Color(0xFF4DA8FF),
+    Color(0xFFFF6FA8),
+    Color(0xFFFFD34D),
+    Color(0xFFA77BFF),
+    Color(0xFF4FD8E8),
   ];
   final r = box.tlRadiusX;
   final left = box.left + r * 0.55;
@@ -41,14 +41,14 @@ void paintFairyLights(Canvas canvas, RRect box, double cell) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = cell * 0.045
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF1F6B3A),
+      ..color = const Color(0xFF6A4A9E),
   );
   // Hooks where the swags meet.
   for (var i = 0; i <= swags; i++) {
     canvas.drawCircle(
       Offset(left + i * w, y),
       cell * 0.045,
-      Paint()..color = const Color(0xFF175530),
+      Paint()..color = const Color(0xFF55397F),
     );
   }
   for (final (at, color) in bulbs) {
@@ -93,7 +93,7 @@ void paintFairyLights(Canvas canvas, RRect box, double cell) {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(socket, Radius.circular(cell * 0.02)),
-      Paint()..color = const Color(0xFF2E7D4A),
+      Paint()..color = const Color(0xFF7D5FB0),
     );
   }
 }
