@@ -167,6 +167,18 @@ plays its own way, unlike Classic's endless rising rows:
   the character's ears, face and so on drawn on it, each with its own colours and sky.
 - Everything is saved on the device the moment it is earned (`app/lib/progress/`).
 
+## Ads (app; phones and tablets only)
+See `app/lib/services/ads.dart` and docs/ads.md. Windows, web and screenshot runs show no ads.
+- Banner: bottom of the home screen and level map. Never during a round.
+- Full-screen ad: when leaving a finished round, after every 3–5 finished rounds (random each
+  time), never before level 11, never within 90 s of another full-screen ad, and the count starts
+  again after a reward video.
+- Reward videos (always the player's choice):
+  - out of drops: **+5 drops, keep going** (once per round; the round then earns no "no help" credit);
+  - after a win: **double coins** for that round;
+  - shop: **+40 free coins**, 5 a day.
+- Music pauses while a full-screen ad shows. Ads are rated G; consent comes first where the law asks.
+
 ## Game over
 - A rising row would push any cell above row 9 в†’ game over.
 - Every column is full в†’ game over.

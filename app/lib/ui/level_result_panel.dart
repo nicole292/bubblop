@@ -32,7 +32,19 @@ class LevelResultPanel extends StatelessWidget {
     this.frame,
     this.undoCost,
     this.onUndo,
+    this.onWatchDrops,
+    this.onDoubleCoins,
+    this.coinsDoubled = false,
   });
+
+  /// Watch a video for +5 drops and carry on (null: not offered).
+  final VoidCallback? onWatchDrops;
+
+  /// Watch a video to double the coins of a win (null: not offered).
+  final VoidCallback? onDoubleCoins;
+
+  /// The coins were doubled.
+  final bool coinsDoubled;
 
   /// Your character, peeking over the card, and its frame.
   final String avatar;
@@ -109,7 +121,11 @@ class LevelResultPanel extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (clear.firstTime) ...[
-          _CoinBadge(coins: clear.coins),
+          _CoinBadge(coins: coinsDoubled ? clear.coins * 2 : clear.coins, doubled: coinsDoubled),
+          if (onDoubleCoins != null && !coinsDoubled) ...[
+            const SizedBox(height: 10),
+            WatchAdButton(label: 'Double coins', onPressed: onDoubleCoins!),
+          ],
           if (clear.gift != GiftKind.none && clear.giftContents != null) ...[
             const SizedBox(height: 12),
             GiftBox(
@@ -153,6 +169,10 @@ class LevelResultPanel extends StatelessWidget {
         const SizedBox(height: 10),
         if (undoCost case final cost? when onUndo != null) ...[
           UndoPill(cost: cost, onPressed: onUndo!),
+          const SizedBox(height: 10),
+        ],
+        if (onWatchDrops != null) ...[
+          WatchAdButton(label: '+5 drops, keep going', onPressed: onWatchDrops!),
           const SizedBox(height: 10),
         ],
         BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
@@ -286,12 +306,14 @@ class AchievementChips extends StatelessWidget {
 
 /// The coins a level paid, as a gold badge at the top of the card.
 class _CoinBadge extends StatelessWidget {
-  const _CoinBadge({required this.coins});
+  const _CoinBadge({required this.coins, this.doubled = false});
   final int coins;
+  final bool doubled;
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
+      key: ValueKey(doubled),
       tween: Tween(begin: 0.6, end: 1),
       duration: const Duration(milliseconds: 500),
       curve: Curves.elasticOut,
@@ -309,8 +331,54 @@ class _CoinBadge extends StatelessWidget {
           children: [
             const CoinIcon(size: 28),
             const SizedBox(width: 6),
-            Text('+$coins coins', style: PopType.of(19, 1000, color: const Color(0xFF7A4A00), numbers: true)),
+            Text(doubled ? '+$coins coins ×2!' : '+$coins coins', style: PopType.of(19, 1000, color: const Color(0xFF7A4A00), numbers: true)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Watch a video" for a reward: a purple pill with a play icon. Used on
+/// the level cards and in the shop.
+class WatchAdButton extends StatelessWidget {
+  const WatchAdButton({super.key, required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$label, watch a video',
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFA68BFF), Color(0xFF7B5CFF)]),
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: const [BoxShadow(color: Color(0xFF5B3FD9), offset: Offset(0, 4)), BoxShadow(color: Color(0x407B5CFF), blurRadius: 10, offset: Offset(0, 6))],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF7B5CFF), size: 24),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: PopType.of(17, 1000, color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

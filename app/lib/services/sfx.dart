@@ -20,6 +20,7 @@ class Sfx {
   var _song = 0;
   SoundHandle? _musicHandle;
   bool _hidden = false;
+  bool _adShowing = false;
 
   static const _musicVolume = 0.15;
 
@@ -123,6 +124,12 @@ class Sfx {
     _musicHandle = h;
   }
 
+  /// Pauses the music while a full-screen ad plays.
+  void adShowing(bool showing) {
+    _adShowing = showing;
+    _syncMusic();
+  }
+
   void _setHidden(bool hidden) {
     _hidden = hidden;
     _syncMusic();
@@ -131,7 +138,7 @@ class Sfx {
   /// Starts, pauses or resumes the music to match the setting.
   void _syncMusic() {
     if (!_songs.containsKey(_song)) return;
-    final want = _settings.music && !_hidden;
+    final want = _settings.music && !_hidden && !_adShowing;
     final soloud = SoLoud.instance;
     try {
       final handle = _musicHandle;

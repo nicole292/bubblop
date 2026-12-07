@@ -18,7 +18,8 @@ Everything below matches what the game really does (checked against the code of
   (under Games).
 
 ### Price
-Free. No ads, no in-app purchases.
+Free, with ads (Google AdMob). No in-app purchases.
+Google Play shows "Contains ads"; the App Store shows the ads in App Privacy.
 
 ### Contact and web pages
 - Developer name (Google Play): `Elishakov Studio`
@@ -72,7 +73,7 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ★ Big, juicy chain reactions with sound and vibration
 ★ Relaxing background music (turn it off any time)
 ★ Bigger and sharper on tablets and iPad
-★ Plays offline · No account needed · No ads · No data collected
+★ Plays offline · No account needed · No in-app purchases
 
 ### Graphics (in docs/store/assets/)
 | Play Console field | File |
@@ -86,7 +87,7 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ## App Store
 
 ### Promotional text [170] (can be changed any time without a new version)
-Drop, match 4 and pop! 1,500 levels, chain reactions, bombs and cute 3D shapes that bring their own colours. One thumb, quick rounds, no ads.
+Drop, match 4 and pop! 1,500 levels, chain reactions, bombs and cute 3D shapes that bring their own colours. One thumb, quick rounds, free to play.
 
 ### Description [4000]
 Paste this plain-text version (App Store Connect refuses `★` and `**`):
@@ -122,7 +123,7 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Big, juicy chain reactions with sound and vibration
 - Relaxing background music (turn it off any time)
 - Bigger and sharper on tablets and iPad
-- No ads, no account or email needed: just a made-up player name
+- No account or email needed: just a made-up player name
 ```
 
 ### What's New in 1.5.0 (Google Play release notes, App Store What's New after launch)
@@ -155,7 +156,7 @@ App Store Connect has no What's New box on an app's first release (Bubblop isn't
 ### Notes for App Review
 Paste into **App Review Information → Notes** (and reply with it to the 5.6 message):
 ```
-Bubblop has no hidden features, no remote switches and no content that changes after review. It works fully offline, with no accounts, ads, in-app purchases or data collection. Everything in the screenshots is in this build; some of it opens as the player progresses:
+Bubblop has no hidden features, no remote switches and no content that changes after review. It works offline, with no accounts and no in-app purchases. It shows Google AdMob ads (rated G): a banner on the home screen and level map, a full-screen ad at most once every 3-5 rounds after level 10, and optional reward videos (+5 drops after running out, double coins after a win, free coins in the shop). Ads are the only content served from outside the app. Everything in the screenshots is in this build; some of it opens as the player progresses:
 
 - Levels: tap "LEVEL 1" or "Levels" on the home screen. Each level unlocks the next; there are 1,500.
 - Bombs: in any round, popping 30 balls charges the bomb button (top right). Tap it, then a column.
@@ -190,29 +191,31 @@ asks for a different size first, the guide explains how to remake them.
 
 ## Questionnaire answers (same facts for both stores)
 
-The game: no accounts, no ads, no analytics, no in-app purchases, no internet use, no
-chat or user content, no location, no camera or microphone. It saves best score, games
+The game: no accounts, no analytics, no in-app purchases, no chat, no location permission, no camera
+or microphone. It uses the internet for the leaderboards (a made-up name, a Blop picture and scores)
+and for **Google AdMob ads**, whose SDK collects the advertising ID, IP-based rough location,
+device info and ad interactions for advertising, fraud prevention and analytics of the ads. It saves best score, games
 played, settings and "tutorial done" on the device only.
 
 ### Google Play → App content
 | Section | Answer |
 |---|---|
 | Privacy policy | the privacy URL above |
-| Ads | **No, my app does not contain ads** |
+| Ads | **Yes, my app contains ads** |
 | App access | **All functionality is available without special access** |
-| Content rating (IARC questionnaire) | Category **Game**; answer **No** to violence, fear, sexuality, language, controlled substances, gambling, user interaction/chat, sharing location, digital purchases. Expected result: Everyone / PEGI 3 |
+| Content rating (IARC questionnaire) | Category **Game**; answer **No** to violence, fear, sexuality, language, controlled substances, gambling, user interaction/chat, sharing location, digital purchases. (Ads are not part of the IARC questions; the store adds "Contains ads".) Expected result: Everyone / PEGI 3 |
 | Target audience | **13–15, 16–17 and 18+** (choosing under 13 adds the Families policy rules) |
-| "Could your app appeal to children?" | Answer honestly. Bright colours can appeal to children; if Google decides it does, the game still complies (no ads, no data) |
-| Data safety | **Does your app collect or share any of the required user data types? → No**. Encryption in transit: not applicable (no data sent). Account deletion: not applicable (no accounts) |
-| Advertising ID | **No** (the app does not use it) |
+| "Could your app appeal to children?" | Answer honestly. Bright colours can appeal to children; if Google decides it does, its ads are already set to rated G and use the consent form, but Families policy would also need AdMob's child-directed setting; ask before choosing under 13 |
+| Data safety | **Yes**, it collects data. Declare: **Device or other IDs** (advertising ID; collected and shared with Google for Advertising, Fraud prevention, Analytics), **Approximate location** (from IP; same purposes), **App interactions** and **Diagnostics** (ad SDK; same purposes), plus **Name → User IDs/other: player name** for the leaderboards (App functionality). Data is encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (Delete my name in Ranks) |
+| Advertising ID | **Yes**, for **Advertising or marketing** (the AdMob SDK adds the AD_ID permission) |
 | Government app / financial features / health | **No** / **None** / **No** |
 | News app | **No** |
 
 ### App Store Connect
 | Section | Answer |
 |---|---|
-| App Privacy → Data collection | **No, we do not collect data from this app** → shows "Data Not Collected" |
-| Age rating | Answer **None** / **No** to every item (no violence, no gambling, no user-generated content, no messaging, no web access, no ads). Expected result: **4+** |
+| App Privacy → Data collection | **Yes**. Declare **Identifiers → Device ID** (Third-Party Advertising; used for tracking), **Location → Coarse Location**, **Usage Data → Advertising Data, Product Interaction** and **Diagnostics** (all: Third-Party Advertising / Analytics), plus **User Content → Other: player name** (App Functionality, not linked to tracking). Because AdMob can track, the app asks permission first (App Tracking Transparency) |
+| Age rating | Answer **None** / **No** to every item (no violence, no gambling, no messaging, no web access). Answer **Yes** to "Advertising" if asked. Expected result: **4+** |
 | Export compliance | Already answered in the app (`ITSAppUsesNonExemptEncryption = NO`), so App Store Connect should not ask |
 | Content rights | **Yes**, the app contains third-party content, and **yes**, you have the rights: the background music is three Pixabay tracks under the Pixabay Content License (free for commercial use in apps, no credit required; credited in README.md), and the font Nunito is under the SIL Open Font License |
 | Made for Kids | **No** (leave unticked; it is a general-audience game) |

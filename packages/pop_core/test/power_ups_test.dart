@@ -44,6 +44,20 @@ void main() {
       expect(Game(seed: 5).addDrops(5), isFalse);
     });
 
+    test('a round out of drops can carry on with more (a rewarded video)', () {
+      final game = Game(seed: 5, config: const RulesConfig(rowsRise: false), dropLimit: 2);
+      expect(game.canRevive, isFalse, reason: 'still playing');
+      game.drop(0);
+      game.drop(1);
+      expect(game.isOver, isTrue);
+      expect(game.canRevive, isTrue);
+      expect(game.revive(5), isTrue);
+      expect(game.isOver, isFalse);
+      expect(game.dropsLeft, 5);
+      expect(game.drop(2).accepted, isTrue);
+      expect(Game(seed: 5).revive(5), isFalse, reason: 'Endless has no drop limit');
+    });
+
     test('lightning pops the balls in the bottom row', () {
       final game = Game(seed: 3, board: Board.parse('''
         G.....
