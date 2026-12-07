@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../game/palette.dart';
 import 'avatar_maker.dart' show AvatarLook;
 import 'buttons.dart';
 import 'type.dart';
@@ -32,13 +33,12 @@ class ResultTheme {
   /// A very soft tint, for icon backgrounds.
   Color get pale => Color.lerp(light, Colors.white, 0.72)!;
 
-  /// The main button (Play again, Next level, Try again) in this colour.
+  /// The main button (Play again, Next level, Try again): the game's
+  /// usual orange-pink.
   Widget button({required String label, required IconData icon, required VoidCallback onPressed}) => BigButton(
     label: label,
     icon: icon,
     onPressed: onPressed,
-    colors: [Color.lerp(light, mid, 0.35)!, deep],
-    baseColor: dark,
     festive: false,
   );
 
@@ -401,11 +401,17 @@ class CornerAction extends StatelessWidget {
             child: Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(
-                color: theme.pale,
+              // The game's usual orange-pink, like the big buttons.
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Palette.buttonStart, Palette.buttonEnd],
+                ),
                 shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Palette.buttonBase, offset: Offset(0, 3))],
               ),
-              child: Icon(icon, color: theme.deep, size: 22),
+              child: Icon(icon, color: Colors.white, size: 22),
             ),
           ),
         ),
