@@ -312,32 +312,47 @@ class BoardComponent extends Component {
       ..maskFilter = null
       ..color = Palette.card;
     canvas.drawRRect(card, paint);
-    // Winter: the top of the card (behind the header, down to the well)
-    // turns Christmas red, with faint snowflakes and a gold trim under it.
+    // Winter: a red panel behind the header row (score and level), inset in the card with
+    // rounded corners and gold piping, with faint snowflakes and snow on top.
+    RRect? plate;
     if (Season.winter) {
-      final band = Rect.fromLTRB(card.left, card.top, card.right, layout.wellTop - cell * 0.1);
-      canvas.save();
-      canvas.clipRRect(card);
-      canvas.drawRect(
-          band,
+      final inset = cell * 0.13;
+      plate = RRect.fromLTRBR(
+        card.left + inset,
+        card.top + inset,
+        card.right - inset,
+        layout.headerRect.bottom - cell * 0.02,
+        Radius.circular(card.tlRadiusX - inset * 0.6),
+      );
+      final box = plate.outerRect;
+      canvas.drawRRect(plate.shift(Offset(0, cell * 0.05)), Paint()..color = const Color(0x33A01A2C));
+      canvas.drawRRect(
+          plate,
           Paint()
-            ..shader = Gradient.linear(band.topCenter, band.bottomCenter, const [Color(0xFFEE4A58), Color(0xFFC8283D)]));
+            ..shader = Gradient.linear(box.topCenter, box.bottomCenter, const [Color(0xFFF0505D), Color(0xFFD3303F)]));
+      canvas.save();
+      canvas.clipRRect(plate);
       final flake = Paint()
-        ..color = const Color(0x2EFFFFFF)
+        ..color = const Color(0x33FFFFFF)
         ..strokeWidth = cell * 0.035
         ..strokeCap = StrokeCap.round;
       final random = math.Random(11);
-      for (var i = 0; i < 14; i++) {
-        final c = Offset(band.left + random.nextDouble() * band.width, band.top + random.nextDouble() * band.height);
-        final r = cell * (0.08 + random.nextDouble() * 0.08);
+      for (var i = 0; i < 9; i++) {
+        final c = Offset(box.left + random.nextDouble() * box.width, box.top + box.height * (0.4 + random.nextDouble() * 0.55));
+        final r = cell * (0.07 + random.nextDouble() * 0.07);
         for (var k = 0; k < 3; k++) {
           final a = k * math.pi / 3;
           final d = Offset(math.cos(a), math.sin(a)) * r;
           canvas.drawLine(c - d, c + d, flake);
         }
       }
-      canvas.drawRect(Rect.fromLTRB(band.left, band.bottom - cell * 0.07, band.right, band.bottom), Paint()..color = const Color(0xFFFFC94A));
       canvas.restore();
+      canvas.drawRRect(
+          plate.deflate(cell * 0.025),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = cell * 0.05
+            ..color = const Color(0xFFFFC94A));
     }
     // At night a faint lit rim lifts the card off the sky.
     canvas.drawRRect(
@@ -364,6 +379,6 @@ class BoardComponent extends Component {
     }
     canvas.restore();
     // Winter: a cap of snow on the card.
-    if (Season.winter) paintBoardSnow(canvas, card, cell * 0.5);
+    if (plate != null) paintBoardSnow(canvas, plate, cell * 0.5);
   }
 }
