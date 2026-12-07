@@ -161,9 +161,9 @@ class _BestBar extends StatelessWidget {
                 height: 20,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: Palette.well,
+                  color: theme.track,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Palette.pipEmpty, width: 1.5),
+                  border: Border.all(color: theme.trackEdge, width: 1.5),
                 ),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: ratio),
@@ -221,7 +221,7 @@ class _BestBar extends StatelessWidget {
       const SizedBox(height: 4),
       Text(
         'Your best score: $best',
-        style: PopType.of(13, 900, color: Palette.inkSoft, numbers: true),
+        style: PopType.of(13, 900, color: theme.soft, numbers: true),
       ),
     ],
   );

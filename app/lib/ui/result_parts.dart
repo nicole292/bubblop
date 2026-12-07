@@ -28,8 +28,19 @@ class ResultTheme {
   final Color deep;
   final Color dark;
 
-  /// A very soft tint, for icon backgrounds.
-  Color get pale => Color.lerp(light, Colors.white, 0.72)!;
+  /// A very soft pink, for icon backgrounds and the light button.
+  Color get pale => const Color(0xFFFFEEF3);
+
+  /// Small print (REWARDS, "Your best score"): a muted rose, so it sits
+  /// with the pinks instead of the game's cool grey.
+  Color get soft => const Color(0xFFB97A90);
+
+  /// The empty part of a bar, and its rim.
+  Color get track => const Color(0xFFFFF4F7);
+  Color get trackEdge => const Color(0xFFFFDCE6);
+
+  /// A warm shadow under the big titles.
+  Color get titleShadow => const Color(0x40D9406E);
 
   /// The main button (Play again, Next level, Try again): the game's
   /// usual orange-pink.
@@ -67,8 +78,8 @@ class UndoMoveButton extends StatelessWidget {
           icon: Icons.undo_rounded,
           height: 48,
           colors: [Colors.white, theme.pale],
-          baseColor: Color.lerp(theme.light, Colors.white, 0.35)!,
-          textColor: theme.deep,
+          baseColor: theme.trackEdge,
+          textColor: theme.dark,
           festive: false,
           onPressed: onPressed,
         ),
@@ -392,17 +403,12 @@ class CornerAction extends StatelessWidget {
             child: Container(
               width: 38,
               height: 38,
-              // The game's usual orange-pink, like the big buttons.
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Palette.buttonStart, Palette.buttonEnd],
-                ),
+              decoration: BoxDecoration(
+                color: theme.pale,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Palette.buttonBase, offset: Offset(0, 3))],
+                border: Border.all(color: theme.trackEdge, width: 1.5),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, color: theme.dark, size: 22),
             ),
           ),
         ),
@@ -450,7 +456,7 @@ class RibbonPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         p.shift(const Offset(0, 3)),
-        Paint()..color = const Color(0x333A2D9E),
+        Paint()..color = colors.fold.withValues(alpha: 0.22),
       );
       canvas.drawPath(p, tailPaint);
       // The fold where the tail tucks under the band.
@@ -473,7 +479,7 @@ class RibbonPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       band.shift(const Offset(0, 3)),
-      Paint()..color = const Color(0x443A2D9E),
+      Paint()..color = colors.fold.withValues(alpha: 0.3),
     );
     canvas.drawPath(
       band,
