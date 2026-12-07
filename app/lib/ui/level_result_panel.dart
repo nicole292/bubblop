@@ -75,7 +75,7 @@ class LevelResultPanel extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
             padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-            decoration: resultCardDecoration(won: clear != null),
+            decoration: resultCardDecoration(),
             child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
           ),
         ),
@@ -99,7 +99,7 @@ class LevelResultPanel extends StatelessWidget {
         const SizedBox(height: 2),
         SunRays(size: 200, child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: StarRow(stars: clear.stars, size: 54))),
         const SizedBox(height: 2),
-        OutlinedTitle(text: cheer, colors: const [Color(0xFFFFB347), Color(0xFFFF5C8A)], shadow: const Color(0x55B8336A)),
+        OutlinedTitle(text: cheer, outline: false),
         const SizedBox(height: 12),
         if (clear.firstTime) ...[
           _Rewards(
@@ -126,14 +126,14 @@ class LevelResultPanel extends StatelessWidget {
     );
   }
 
-  /// A loss: the level on a red ribbon, what happened, how close each
+  /// A loss: the level on the ribbon, what happened, how close each
   /// goal got, then Try again.
   Widget _lost() {
     final close = hud.goals.every((g) => g.progress >= g.goal.target * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${hud.levelNumber}', colors: RibbonColors.red),
+        TitleRibbon(text: 'LEVEL ${hud.levelNumber}'),
         const SizedBox(height: 10),
         OutlinedTitle(
           text: close
@@ -141,15 +141,14 @@ class LevelResultPanel extends StatelessWidget {
               : hud.dropsLeft == 0
               ? 'Out of drops!'
               : 'Out of room!',
-          colors: const [Color(0xFFFF6B6B), Color(0xFFD62F45)],
-          shadow: const Color(0x559E1C30),
+          outline: false,
           size: 34,
         ),
         const SizedBox(height: 14),
         for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
         if (undoCost case final cost? when onUndo != null) ...[
-          UndoPill(cost: cost, onPressed: onUndo!),
+          UndoPill(cost: cost, onPressed: onUndo!, colors: resultAccent, base: resultAccentDark),
           const SizedBox(height: 10),
         ],
         BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, snow: false),
@@ -160,31 +159,22 @@ class LevelResultPanel extends StatelessWidget {
   }
 }
 
-/// The end-of-round card: white, tinted peach at the top for a win (soft
-/// red for a loss), with a thick white rim and a soft purple shadow.
-BoxDecoration resultCardDecoration({required bool won}) => BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color.lerp(Palette.card, won ? const Color(0xFFFFE3CC) : const Color(0xFFFFDCDC), 0.55)!, Palette.card],
-        stops: const [0, 0.42],
-      ),
+/// The end-of-round card: one plain box with a soft shadow.
+BoxDecoration resultCardDecoration() => BoxDecoration(
+      color: Palette.card,
       borderRadius: BorderRadius.circular(32),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 3),
       boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
     );
 
-/// What a win paid, in a soft panel with a small heading.
+/// What a win paid, under a small heading.
 class _Rewards extends StatelessWidget {
   const _Rewards({required this.children});
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(20)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -227,9 +217,8 @@ class _GoalResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final goal = view.goal;
     final fraction = (view.progress / goal.target).clamp(0.0, 1.0);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-      decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(16)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
       child: Column(
         children: [
           Row(
@@ -260,7 +249,7 @@ class _GoalResult extends StatelessWidget {
                 value: fraction,
                 minHeight: 8,
                 backgroundColor: Palette.pipEmpty,
-                color: view.met ? Palette.success : Palette.accent,
+                color: view.met ? Palette.success : resultAccentDark,
               ),
             ),
           ],

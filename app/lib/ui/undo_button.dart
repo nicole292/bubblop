@@ -106,9 +106,17 @@ class RewindArrowPainter extends CustomPainter {
 /// "Undo move" on the lost-round cards, with its price: a purple
 /// candy button with the looping arrow.
 class UndoPill extends StatelessWidget {
-  const UndoPill({super.key, required this.cost, required this.onPressed});
+  const UndoPill({
+    super.key,
+    required this.cost,
+    required this.onPressed,
+    this.colors = const [_undoLight, undoColor],
+    this.base = _undoDark,
+  });
   final int cost;
   final VoidCallback onPressed;
+  final List<Color> colors;
+  final Color base;
 
   @override
   Widget build(BuildContext context) {
@@ -120,14 +128,14 @@ class UndoPill extends StatelessWidget {
         child: Ink(
           height: 52,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [_undoLight, undoColor],
+              colors: colors,
             ),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
-            boxShadow: const [BoxShadow(color: _undoDark, offset: Offset(0, 4))],
+            boxShadow: [BoxShadow(color: base, offset: const Offset(0, 4))],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

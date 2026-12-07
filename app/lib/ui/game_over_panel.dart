@@ -71,11 +71,11 @@ class GameOverPanel extends StatelessWidget {
           expression: isBest ? Expression.wow : Expression.sad,
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-            decoration: resultCardDecoration(won: isBest),
+            decoration: resultCardDecoration(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TitleRibbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER', colors: isBest ? RibbonColors.gold : RibbonColors.red),
+                TitleRibbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER'),
                 const SizedBox(height: 2),
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: hud.score.toDouble()),
@@ -84,16 +84,12 @@ class GameOverPanel extends StatelessWidget {
                   builder: (context, v, _) {
                     final score = Text(
                       '${v.round()}',
-                      style: PopType.panelScore.copyWith(color: isBest ? Palette.gold : Palette.ink),
+                      style: PopType.panelScore.copyWith(color: isBest ? resultAccentDark : Palette.ink),
                     );
                     return isBest ? SunRays(size: 200, child: score) : score;
                   },
                 ),
-                OutlinedTitle(
-                  text: cheer,
-                  size: 24,
-                  colors: isBest ? const [Color(0xFFFFD45C), Color(0xFFF29100)] : const [Color(0xFFFF6B6B), Color(0xFFD62F45)],
-                ),
+                OutlinedTitle(text: cheer, size: 24, outline: false),
                 const SizedBox(height: 12),
                 if (!isBest && best > 0) ...[
                   _BestBar(ratio: ratio, best: best, toGo: best - hud.score),
@@ -101,7 +97,7 @@ class GameOverPanel extends StatelessWidget {
                 ] else
                   const SizedBox(height: 6),
                 if (undoCost case final cost? when onUndo != null) ...[
-                  UndoPill(cost: cost, onPressed: onUndo!),
+                  UndoPill(cost: cost, onPressed: onUndo!, colors: resultAccent, base: resultAccentDark),
                   const SizedBox(height: 10),
                 ],
                 Row(

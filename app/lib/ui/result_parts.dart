@@ -8,6 +8,11 @@ import 'type.dart';
 /// ribbon, golden rays behind the stars, a big outlined title and round
 /// action buttons with a word under them.
 
+/// The one accent colour of the end-of-round cards: the game's coral
+/// pink (the big buttons' colour), light to deep, and its dark edge.
+const resultAccent = [Color(0xFFFF8A7A), Color(0xFFFF4F7E)];
+const resultAccentDark = Color(0xFFD9406E);
+
 /// The colours of a [RibbonPainter].
 class RibbonColors {
   const RibbonColors({
@@ -190,8 +195,16 @@ class _RaysPainter extends CustomPainter {
 /// A big cheerful title: a colour gradient, a thick white outline and a
 /// soft drop shadow, like the titles in most casual games.
 class OutlinedTitle extends StatelessWidget {
-  const OutlinedTitle({super.key, required this.text, required this.colors, this.size = 38, this.shadow = const Color(0x553A2D9E)});
+  const OutlinedTitle({
+    super.key,
+    required this.text,
+    this.colors = resultAccent,
+    this.size = 38,
+    this.shadow = const Color(0x40D9406E),
+    this.outline = true,
+  });
   final String text;
+  final bool outline;
   final List<Color> colors;
   final double size;
   final Color shadow;
@@ -207,10 +220,10 @@ class OutlinedTitle extends StatelessWidget {
             text,
             style: base.copyWith(
               foreground: Paint()
+                ..color = outline ? Colors.white : Colors.transparent
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = size * 0.2
-                ..strokeJoin = StrokeJoin.round
-                ..color = Colors.white,
+                ..strokeJoin = StrokeJoin.round,
               color: null,
               shadows: [Shadow(color: shadow, blurRadius: 6, offset: const Offset(0, 3))],
             ),
@@ -234,8 +247,8 @@ class RoundAction extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.colors = const [Color(0xFFA48BFF), Color(0xFF7B5CFF)],
-    this.lip = const Color(0xFF5236C9),
+    this.colors = resultAccent,
+    this.lip = resultAccentDark,
   });
 
   final IconData icon;
