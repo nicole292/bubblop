@@ -71,12 +71,40 @@ class LevelResultPanel extends StatelessWidget {
           avatar: avatar,
           frame: frame,
           size: 84,
-          expression: clear == null ? Expression.sad : (clear.stars == 3 ? Expression.wow : Expression.happy),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-            decoration: resultCardDecoration(),
-            child: SingleChildScrollView(child: clear != null ? _won(clear) : _lost()),
+          expression: clear == null
+              ? Expression.sad
+              : (clear.stars == 3 ? Expression.wow : Expression.happy),
+          child: Stack(
+            children: [
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
+                decoration: resultCardDecoration(),
+                child: SingleChildScrollView(
+                  child: clear != null ? _won(clear) : _lost(),
+                ),
+              ),
+              // Small corner buttons: the level map, and Replay after a win.
+              Positioned(
+                left: 24,
+                top: 8,
+                child: CornerAction(
+                  icon: Icons.map_rounded,
+                  label: 'Levels',
+                  onTap: onLevels,
+                ),
+              ),
+              if (clear != null)
+                Positioned(
+                  right: 24,
+                  top: 8,
+                  child: CornerAction(
+                    icon: Icons.replay_rounded,
+                    label: 'Replay',
+                    onTap: onReplay,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -95,9 +123,15 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${clear.level}'),
+        TitleRibbon(text: 'LEVEL ${clear.level}', colors: RibbonColors.blue),
         const SizedBox(height: 2),
-        SunRays(size: 200, child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: StarRow(stars: clear.stars, size: 54))),
+        SunRays(
+          size: 200,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: StarRow(stars: clear.stars, size: 54),
+          ),
+        ),
         const SizedBox(height: 2),
         OutlinedTitle(text: cheer, outline: false),
         const SizedBox(height: 12),
@@ -105,7 +139,8 @@ class LevelResultPanel extends StatelessWidget {
           _Rewards(
             children: [
               _CoinBadge(coins: clear.coins),
-              if (clear.gift != GiftKind.none && clear.giftContents != null) ...[
+              if (clear.gift != GiftKind.none &&
+                  clear.giftContents != null) ...[
                 const SizedBox(height: 10),
                 GiftBox(
                   kind: clear.gift,
@@ -117,11 +152,18 @@ class LevelResultPanel extends StatelessWidget {
             ],
           ),
         ] else if (clear.newBest)
-          Text('New best: ${clear.score} points!', style: PopType.of(15, 900, color: Palette.gold, numbers: true)),
+          Text(
+            'New best: ${clear.score} points!',
+            style: PopType.of(15, 900, color: Palette.gold, numbers: true),
+          ),
         const SizedBox(height: 18),
-        if (!last) BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext, snow: false),
-        const SizedBox(height: 14),
-        _SmallActions(onReplay: onReplay, onLevels: onLevels),
+        if (!last)
+          BigButton(
+            label: 'Next level',
+            icon: Icons.arrow_forward_rounded,
+            onPressed: onNext,
+            snow: false,
+          ),
       ],
     );
   }
@@ -133,7 +175,10 @@ class LevelResultPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRibbon(text: 'LEVEL ${hud.levelNumber}'),
+        TitleRibbon(
+          text: 'LEVEL ${hud.levelNumber}',
+          colors: RibbonColors.blue,
+        ),
         const SizedBox(height: 10),
         OutlinedTitle(
           text: close
@@ -145,15 +190,26 @@ class LevelResultPanel extends StatelessWidget {
           size: 34,
         ),
         const SizedBox(height: 14),
-        for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
+        for (final g in hud.goals) ...[
+          _GoalResult(view: g, showBar: true),
+          const SizedBox(height: 8),
+        ],
         const SizedBox(height: 10),
         if (undoCost case final cost? when onUndo != null) ...[
-          UndoPill(cost: cost, onPressed: onUndo!, colors: resultAccent, base: resultAccentDark),
-          const SizedBox(height: 10),
+          UndoPill(
+            cost: cost,
+            onPressed: onUndo!,
+            colors: resultAccent,
+            base: resultAccentDark,
+          ),
+          const SizedBox(height: 14),
         ],
-        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, snow: false),
-        const SizedBox(height: 14),
-        _SmallActions(onLevels: onLevels),
+        BigButton(
+          label: 'Try again',
+          icon: Icons.replay_rounded,
+          onPressed: onReplay,
+          snow: false,
+        ),
       ],
     );
   }
@@ -161,10 +217,12 @@ class LevelResultPanel extends StatelessWidget {
 
 /// The end-of-round card: one plain box with a soft shadow.
 BoxDecoration resultCardDecoration() => BoxDecoration(
-      color: Palette.card,
-      borderRadius: BorderRadius.circular(32),
-      boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
-    );
+  color: Palette.card,
+  borderRadius: BorderRadius.circular(32),
+  boxShadow: const [
+    BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12)),
+  ],
+);
 
 /// What a win paid, under a small heading.
 class _Rewards extends StatelessWidget {
@@ -178,32 +236,14 @@ class _Rewards extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('REWARDS', style: PopType.of(11, 1000, color: Palette.inkSoft, spacing: 1.6)),
+          Text(
+            'REWARDS',
+            style: PopType.of(11, 1000, color: Palette.inkSoft, spacing: 1.6),
+          ),
           const SizedBox(height: 6),
           ...children,
         ],
       ),
-    );
-  }
-}
-
-/// Round buttons under the big one: Replay (on a win) and Levels.
-class _SmallActions extends StatelessWidget {
-  const _SmallActions({this.onReplay, required this.onLevels});
-  final VoidCallback? onReplay;
-  final VoidCallback onLevels;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (onReplay != null) ...[
-          RoundAction(icon: Icons.replay_rounded, label: 'Replay', onTap: onReplay!),
-          const SizedBox(width: 26),
-        ],
-        RoundAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
-      ],
     );
   }
 }
@@ -224,7 +264,11 @@ class _GoalResult extends StatelessWidget {
           Row(
             children: [
               view.met
-                  ? Icon(Icons.check_circle_rounded, size: 24, color: Palette.success)
+                  ? Icon(
+                      Icons.check_circle_rounded,
+                      size: 24,
+                      color: Palette.success,
+                    )
                   : GoalIcon(kind: goal.kind, size: 24),
               const SizedBox(width: 10),
               Expanded(
@@ -237,7 +281,12 @@ class _GoalResult extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 goalCount(goal, view.progress),
-                style: PopType.of(15, 900, color: view.met ? Palette.success : Palette.inkSoft, numbers: true),
+                style: PopType.of(
+                  15,
+                  900,
+                  color: view.met ? Palette.success : Palette.inkSoft,
+                  numbers: true,
+                ),
               ),
             ],
           ),
@@ -312,17 +361,33 @@ class _CoinBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 5, 16, 5),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFFFF3C4), Color(0xFFFFE08A)]),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFF3C4), Color(0xFFFFE08A)],
+          ),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: const Color(0xFFF0A000), width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x40F0A000), blurRadius: 10, offset: Offset(0, 3))],
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40F0A000),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const CoinIcon(size: 28),
             const SizedBox(width: 6),
-            Text('+$coins coins', style: PopType.of(19, 1000, color: const Color(0xFF7A4A00), numbers: true)),
+            Text(
+              '+$coins coins',
+              style: PopType.of(
+                19,
+                1000,
+                color: const Color(0xFF7A4A00),
+                numbers: true,
+              ),
+            ),
           ],
         ),
       ),

@@ -8,10 +8,11 @@ import 'type.dart';
 /// ribbon, golden rays behind the stars, a big outlined title and round
 /// action buttons with a word under them.
 
-/// The one accent colour of the end-of-round cards: the game's coral
-/// pink (the big buttons' colour), light to deep, and its dark edge.
-const resultAccent = [Color(0xFFFF8A7A), Color(0xFFFF4F7E)];
-const resultAccentDark = Color(0xFFD9406E);
+/// The one accent colour of the end-of-round cards: a fresh sky blue
+/// (it sits well with the sky behind the game and the orange big button),
+/// light to deep, and its dark edge.
+const resultAccent = [Color(0xFF6CCBF8), Color(0xFF2F95E8)];
+const resultAccentDark = Color(0xFF1F72C4);
 
 /// The colours of a [RibbonPainter].
 class RibbonColors {
@@ -49,6 +50,16 @@ class RibbonColors {
     fold: Color(0xFF3A2896),
     edge: Color(0xFF5E43D6),
     textShadow: Color(0xFF4A33B8),
+  );
+
+  /// Sky blue: the end-of-round cards.
+  static const blue = RibbonColors(
+    band: [Color(0xFF8AD6FA), Color(0xFF4FB2F2), Color(0xFF2F95E8)],
+    tailTop: Color(0xFF55AEEB),
+    tailBottom: Color(0xFF2479C9),
+    fold: Color(0xFF15518F),
+    edge: Color(0xFF2479C9),
+    textShadow: Color(0xFF1A63AA),
   );
 
   /// Red: a lost level or a finished Classic round.
@@ -200,7 +211,7 @@ class OutlinedTitle extends StatelessWidget {
     required this.text,
     this.colors = resultAccent,
     this.size = 38,
-    this.shadow = const Color(0x40D9406E),
+    this.shadow = const Color(0x401F72C4),
     this.outline = true,
   });
   final String text;
@@ -239,80 +250,33 @@ class OutlinedTitle extends StatelessWidget {
   }
 }
 
-/// A raised round button with an icon and a word under it (Replay, Levels,
-/// Home on the end-of-round cards).
-class RoundAction extends StatefulWidget {
-  const RoundAction({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.colors = resultAccent,
-    this.lip = resultAccentDark,
-  });
-
+/// A small round icon button for a card's top corner (Home, Levels,
+/// Replay on the end-of-round cards).
+class CornerAction extends StatelessWidget {
+  const CornerAction({super.key, required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final List<Color> colors;
-  final Color lip;
-
-  @override
-  State<RoundAction> createState() => _RoundActionState();
-}
-
-class _RoundActionState extends State<RoundAction> {
-  bool _down = false;
 
   @override
   Widget build(BuildContext context) {
-    const s = 50.0;
-    const depth = 4.0;
-    return Semantics(
-      button: true,
-      label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: s,
-              height: s + depth,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: s,
-                    child: DecoratedBox(decoration: BoxDecoration(color: widget.lip, shape: BoxShape.circle)),
-                  ),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 70),
-                    left: 0,
-                    right: 0,
-                    top: _down ? depth : 0,
-                    height: s,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: widget.colors),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
-                      ),
-                      child: Icon(widget.icon, color: Colors.white, size: 26),
-                    ),
-                  ),
-                ],
-              ),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(color: Color(0xFFE4F3FD), shape: BoxShape.circle),
+              child: Icon(icon, color: resultAccentDark, size: 22),
             ),
-            const SizedBox(height: 4),
-            Text(widget.label, style: PopType.of(12, 900, color: widget.lip)),
-          ],
+          ),
         ),
       ),
     );

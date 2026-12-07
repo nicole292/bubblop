@@ -89,7 +89,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         _play(tutorial: false, level: Campaign.level(DevOptions.startLevel));
         if (DevOptions.result.isNotEmpty) {
-          Future.delayed(const Duration(milliseconds: 800), () {
+          // A loss waits a little, so a script can drop a ball first (to show Undo).
+          Future.delayed(Duration(milliseconds: DevOptions.result == 'win' ? 800 : 3500), () {
             if (mounted) game.debugFinish(win: DevOptions.result == 'win');
           });
         }

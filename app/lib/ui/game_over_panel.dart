@@ -47,10 +47,10 @@ class GameOverPanel extends StatelessWidget {
     final cheer = isBest
         ? 'You beat your best!'
         : best > 0 && ratio >= 0.9
-            ? 'Soooo close!'
-            : ratio >= 0.5
-                ? 'Nice try!'
-                : 'Keep popping!';
+        ? 'Soooo close!'
+        : ratio >= 0.5
+        ? 'Nice try!'
+        : 'Keep popping!';
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 420),
@@ -69,46 +69,74 @@ class GameOverPanel extends StatelessWidget {
           avatar: avatar,
           frame: frame,
           expression: isBest ? Expression.wow : Expression.sad,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
-            decoration: resultCardDecoration(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TitleRibbon(text: isBest ? 'NEW BEST!' : 'ROUND OVER'),
-                const SizedBox(height: 2),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: hud.score.toDouble()),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) {
-                    final score = Text(
-                      '${v.round()}',
-                      style: PopType.panelScore.copyWith(color: isBest ? resultAccentDark : Palette.ink),
-                    );
-                    return isBest ? SunRays(size: 200, child: score) : score;
-                  },
-                ),
-                OutlinedTitle(text: cheer, size: 24, outline: false),
-                const SizedBox(height: 12),
-                if (!isBest && best > 0) ...[
-                  _BestBar(ratio: ratio, best: best, toGo: best - hud.score),
-                  const SizedBox(height: 16),
-                ] else
-                  const SizedBox(height: 6),
-                if (undoCost case final cost? when onUndo != null) ...[
-                  UndoPill(cost: cost, onPressed: onUndo!, colors: resultAccent, base: resultAccentDark),
-                  const SizedBox(height: 10),
-                ],
-                Row(
+          child: Stack(
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 50, 20, 18),
+                decoration: resultCardDecoration(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    RoundAction(icon: Icons.home_rounded, label: 'Home', onTap: onHome),
-                    const SizedBox(width: 12),
-                    Expanded(child: BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain, snow: false)),
+                    TitleRibbon(
+                      text: isBest ? 'NEW BEST!' : 'ROUND OVER',
+                      colors: RibbonColors.blue,
+                    ),
+                    const SizedBox(height: 2),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: hud.score.toDouble()),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, v, _) {
+                        final score = Text(
+                          '${v.round()}',
+                          style: PopType.panelScore.copyWith(
+                            color: isBest ? resultAccentDark : Palette.ink,
+                          ),
+                        );
+                        return isBest
+                            ? SunRays(size: 200, child: score)
+                            : score;
+                      },
+                    ),
+                    OutlinedTitle(text: cheer, size: 24, outline: false),
+                    const SizedBox(height: 12),
+                    if (!isBest && best > 0) ...[
+                      _BestBar(
+                        ratio: ratio,
+                        best: best,
+                        toGo: best - hud.score,
+                      ),
+                      const SizedBox(height: 16),
+                    ] else
+                      const SizedBox(height: 6),
+                    if (undoCost case final cost? when onUndo != null) ...[
+                      UndoPill(
+                        cost: cost,
+                        onPressed: onUndo!,
+                        colors: resultAccent,
+                        base: resultAccentDark,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    BigButton(
+                      label: 'Play again',
+                      icon: Icons.replay_rounded,
+                      onPressed: onPlayAgain,
+                      snow: false,
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Positioned(
+                left: 8,
+                top: 8,
+                child: CornerAction(
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  onTap: onHome,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -125,37 +153,39 @@ class _BestBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+    children: [
+      Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 14,
-                  decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(7)),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: ratio),
-                    duration: const Duration(milliseconds: 1000),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, v, _) => FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: v.clamp(0.04, 1.0),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Palette.buttonStart, Palette.buttonEnd]),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
+          Expanded(
+            child: Container(
+              height: 14,
+              decoration: BoxDecoration(
+                color: Palette.well,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: ratio),
+                duration: const Duration(milliseconds: 1000),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v.clamp(0.04, 1.0),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Palette.buttonStart, Palette.buttonEnd],
                       ),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 24),
-            ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text('$toGo more to beat your best ($best)',
-              style: PopType.of(13, 800, color: Palette.inkSoft, numbers: true)),
+          const SizedBox(width: 6),
+          Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 24),
         ],
-      );
+      ),
+    ],
+  );
 }

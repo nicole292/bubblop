@@ -103,8 +103,9 @@ class RewindArrowPainter extends CustomPainter {
   bool shouldRepaint(RewindArrowPainter old) => old.color != color;
 }
 
-/// "Undo move" on the lost-round cards, with its price: a purple
-/// candy button with the looping arrow.
+/// "Undo move" on the end-of-round cards: a candy button with the looping
+/// arrow, and its price (FREE or coins) as a small tag on its top-right
+/// corner.
 class UndoPill extends StatelessWidget {
   const UndoPill({
     super.key,
@@ -120,40 +121,39 @@ class UndoPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(26),
-        onTap: onPressed,
-        child: Ink(
-          height: 52,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: colors,
-            ),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
-            boxShadow: [BoxShadow(color: base, offset: const Offset(0, 4))],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const CustomPaint(size: Size.square(28), painter: RewindArrowPainter()),
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('Undo move', style: PopType.of(17, 1000, color: Colors.white)),
-                ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: onPressed,
+            child: Ink(
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [BoxShadow(color: base, offset: const Offset(0, 4))],
               ),
-              const SizedBox(width: 8),
-              UndoPrice(cost: cost, size: 1.15),
-            ],
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CustomPaint(size: Size.square(26), painter: RewindArrowPainter()),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Undo move', style: PopType.of(17, 1000, color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-      ),
+        Positioned(right: -4, top: -8, child: IgnorePointer(child: UndoPrice(cost: cost, size: 0.8))),
+      ],
     );
   }
 }
