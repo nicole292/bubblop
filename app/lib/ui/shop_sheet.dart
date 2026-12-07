@@ -132,8 +132,8 @@ class _ShopSheet extends StatelessWidget {
   }
 }
 
-/// The top: purple, with the title, your coins, close, and a striped shop
-/// awning along the bottom edge.
+/// The top: purple with twinkles, the title, your coins and close, over a
+/// striped shop canopy hanging from a gold rod.
 class _Header extends StatelessWidget {
   const _Header({required this.coins});
   final int coins;
@@ -143,7 +143,7 @@ class _Header extends StatelessWidget {
     return CustomPaint(
       painter: _AwningPainter(),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 8, 30),
+        padding: const EdgeInsets.fromLTRB(18, 14, 8, _AwningPainter.height),
         child: Row(
           children: [
             CustomPaint(size: const Size(34, 34), painter: _ShopIconPainter()),
@@ -179,40 +179,95 @@ class _Header extends StatelessWidget {
 }
 
 class _AwningPainter extends CustomPainter {
+  /// How much of the header the awning takes at the bottom.
+  static const height = 42.0;
+
+  static Path _twinkle(Offset at, double s) {
+    final p = Path();
+    for (var i = 0; i < 8; i++) {
+      final a = -math.pi / 2 + i * math.pi / 4;
+      final d = i.isEven ? s : s * 0.3;
+      final q = at + Offset(math.cos(a) * d, math.sin(a) * d);
+      i == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
+    }
+    return p..close();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    const scallop = 16.0;
-    final body = Rect.fromLTWH(0, 0, size.width, size.height - scallop);
+    final rodY = size.height - height + 2;
+    final body = Rect.fromLTWH(0, 0, size.width, rodY + 4);
     canvas.drawRect(
         body,
         Paint()
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA68BFF), Color(0xFF7B5CFF)],
+            colors: [Color(0xFFB09AFF), Color(0xFF8E6BFF), Color(0xFF6A4BE0)],
           ).createShader(body));
-    // Sparkles in the sky of the header.
-    final dot = Paint()..color = Colors.white.withValues(alpha: 0.35);
-    for (final (x, y, r) in const [(0.55, 0.2, 2.5), (0.62, 0.62, 1.8), (0.42, 0.7, 1.5), (0.72, 0.28, 1.6)]) {
-      canvas.drawCircle(Offset(size.width * x, body.height * y), r, dot);
+    // A soft glow and twinkles in the header.
+    canvas.drawCircle(Offset(size.width * 0.78, 0), body.height * 0.9,
+        Paint()
+          ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)])
+              .createShader(Rect.fromCircle(center: Offset(size.width * 0.78, 0), radius: body.height * 0.9)));
+    final twinkle = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    for (final (x, y, r) in const [(0.5, 0.22, 5.0), (0.58, 0.66, 3.0), (0.43, 0.72, 2.4), (0.7, 0.3, 2.6), (0.08, 0.2, 2.2)]) {
+      canvas.drawPath(_twinkle(Offset(size.width * x, body.height * y), r), twinkle);
     }
-    // The awning: stripes ending in scallops.
-    final n = (size.width / 34).round();
+
+    // The canopy: fabric stripes ending in scallops, hanging from a rod.
+    final n = math.max(8, (size.width / 30).round());
     final w = size.width / n;
-    final top = body.bottom - 14;
-    for (var i = 0; i < n; i++) {
-      final color = i.isEven ? const Color(0xFFFF5C8A) : Colors.white;
+    final top = rodY + 3;
+    final edge = top + 20;
+    Path stripe(int i) {
       final x = i * w;
-      final p = Path()
+      return Path()
         ..moveTo(x, top)
         ..lineTo(x + w, top)
-        ..lineTo(x + w, body.bottom)
-        ..arcToPoint(Offset(x, body.bottom), radius: Radius.circular(w / 2))
+        ..lineTo(x + w, edge)
+        ..arcToPoint(Offset(x, edge), radius: Radius.circular(w / 2))
         ..close();
-      canvas.drawPath(p.shift(const Offset(0, 3)), Paint()..color = const Color(0x22000000));
-      canvas.drawPath(p, Paint()..color = color);
     }
-    canvas.drawRect(Rect.fromLTWH(0, top, size.width, 3), Paint()..color = const Color(0x22000000));
+
+    // Its shadow on the shop below.
+    for (var i = 0; i < n; i++) {
+      canvas.drawPath(stripe(i).shift(const Offset(0, 5)), Paint()..color = const Color(0x1A3A2D9E));
+    }
+    for (var i = 0; i < n; i++) {
+      final pink = i.isEven;
+      final x = i * w;
+      final rect = Rect.fromLTWH(x, top, w, edge - top + w / 2);
+      final path = stripe(i);
+      canvas.drawPath(
+          path,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: pink ? const [Color(0xFFFFA62B), Color(0xFFFF6F7E), Color(0xFFFF5C8A)] : const [Colors.white, Color(0xFFFFF4F7), Color(0xFFFFE6EE)],
+            ).createShader(rect));
+      // Folds: light on the left, a little shade on the right.
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawRect(Rect.fromLTWH(x + w * 0.14, top, w * 0.16, rect.height), Paint()..color = Colors.white.withValues(alpha: pink ? 0.28 : 0.6));
+      canvas.drawRect(Rect.fromLTWH(x + w * 0.8, top, w * 0.2, rect.height), Paint()..color = const Color(0xFF3A2D9E).withValues(alpha: 0.07));
+      canvas.restore();
+      // A trim along the scallop.
+      canvas.drawArc(Rect.fromCircle(center: Offset(x + w / 2, edge), radius: w / 2 - 1.5), 0, math.pi, false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = pink ? const Color(0xFFFFD23F) : const Color(0xFFFFC2D6));
+    }
+    // The rod, with round ends.
+    final rod = RRect.fromRectAndRadius(Rect.fromLTWH(-4, rodY, size.width + 8, 7), const Radius.circular(4));
+    canvas.drawRRect(rod.shift(const Offset(0, 2)), Paint()..color = const Color(0x333A2D9E));
+    canvas.drawRRect(
+        rod,
+        Paint()
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF0A8), Color(0xFFFFC21A), Color(0xFFD99A00)])
+              .createShader(rod.outerRect));
   }
 
   @override

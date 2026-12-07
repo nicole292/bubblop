@@ -280,10 +280,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onMap: () => _show(_Mode.levels),
                   onClassic: () => _play(),
                   online: widget.online,
-                  onAchievements: () {
-                    _awardsBack = _Mode.home;
-                    _show(_Mode.achievements);
-                  },
                   onRanks: () => _show(_Mode.ranks),
                   onSpinWin: () {
                     widget.sfx.newBest();

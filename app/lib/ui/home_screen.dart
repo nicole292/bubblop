@@ -9,7 +9,6 @@ import '../game/season.dart';
 import '../render/winter.dart';
 import '../progress/cosmetics.dart';
 import '../online/online.dart';
-import '../progress/medals.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import '../services/settings.dart';
@@ -18,7 +17,6 @@ import 'glass.dart';
 import 'avatar.dart';
 import 'daily_gift_sheet.dart';
 import 'lucky_spin.dart';
-import 'medal_badge.dart';
 import 'settings_sheet.dart';
 import 'shop_sheet.dart';
 import 'orb_icon.dart';
@@ -40,7 +38,6 @@ class HomeScreen extends StatefulWidget {
     required this.onMap,
     required this.onClassic,
     required this.online,
-    required this.onAchievements,
     required this.onRanks,
     required this.onSpinWin,
     required this.onStyle,
@@ -58,7 +55,6 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onClassic;
 
   final Online online;
-  final VoidCallback onAchievements;
 
   /// Opens the leaderboards.
   final VoidCallback onRanks;
@@ -296,28 +292,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             label: 'Shapes',
                             size: 52,
                             onPressed: widget.onStyle,
-                          ),
-                        ),
-                        SizedBox(
-                          width: 84,
-                          child: GlassIconButton(
-                            icon: Icons.military_tech_rounded,
-                            // Your best medal (or a locked one to aim for).
-                            picture: Builder(builder: (context) {
-                              final best = MedalCode.best(widget.progress.medals, count: 1);
-                              return MedalBadge(
-                                kind: best.isEmpty ? MedalKind.streak : best.first.$1,
-                                tier: best.isEmpty ? MedalTier.bronze : best.first.$2,
-                                size: 40,
-                              );
-                            }),
-                            tooltip: 'Medals',
-                            label: 'Medals',
-                            size: 52,
-                            onPressed: () {
-                              widget.onTap();
-                              widget.onAchievements();
-                            },
                           ),
                         ),
                         SizedBox(

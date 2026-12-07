@@ -16,10 +16,10 @@ import 'medal_badge.dart';
 import 'type.dart';
 import 'welcome_screen.dart';
 
-/// Everyone who plays, ranked: this week's points (top 10 win coins every
-/// Monday), all stars, the best Classic score and medal points. You're at
-/// the top with your medals; the top three stand on a podium; tap anyone
-/// for their card; your place is pinned at the bottom with who to beat next.
+/// Everyone who plays, ranked on three boards: this week's points (top 10
+/// win coins every Monday), all stars, and medal points (with your medal
+/// case). You're at the top; the top three stand on a podium; tap anyone for
+/// their card; your place is pinned at the bottom with who to beat next.
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({
     super.key,
@@ -83,10 +83,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 children: [
                   GlassBackButton(onPressed: widget.onBack),
                   Expanded(
-                    child: Text(
-                      'RANKS',
-                      textAlign: TextAlign.center,
-                      style: PopType.of(26, 1000, color: Colors.white, spacing: 1),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD23F), size: 28),
+                        const SizedBox(width: 6),
+                        Text('RANKS', style: PopType.of(26, 1000, color: Colors.white, spacing: 1)),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -124,17 +127,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     );
   }
 
-  /// You, at the top of the list (it scrolls away to make room).
-  Widget _me() => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: ListenableBuilder(
-      listenable: Listenable.merge([widget.online, widget.progress]),
-      builder: (context, _) => _MeCard(
-            online: widget.online,
-            progress: widget.progress,
-            onEdit: _editProfile,
-            onMedals: widget.onMedals,
-          ),
+  /// You, at the top of the list (it scrolls away to make room), and on
+  /// the Medals board your medal case.
+  Widget _me() => ListenableBuilder(
+    listenable: Listenable.merge([widget.online, widget.progress]),
+    builder: (context, _) => Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _MeCard(online: widget.online, progress: widget.progress, onEdit: _editProfile),
+        ),
+        if (_board == Board.medals || !widget.online.available)
+          _MedalCase(progress: widget.progress, onOpen: widget.onMedals),
+      ],
     ),
   );
 
@@ -197,7 +202,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 children: [
                   _me(),
                   if (_board == Board.week) const _PrizeBanner(),
-                  if (_board == Board.medals) const _MedalsBanner(),
                   if (entries.isEmpty)
                     _Card(
                       child: Text('No one yet. Be the first!', textAlign: TextAlign.center, style: PopType.of(18, 1000)),
@@ -311,109 +315,162 @@ class _Card extends StatelessWidget {
   );
 }
 
-/// You, at the top: your character, name, medal points and stars, and
-/// your medal case with every medal (the ones still to win are locked).
-/// Tap the case for all your medals; tap the rest to change your name or
-/// character.
+/// You, at the top: your Blop, name, stars and medal points. Tap to change
+/// your name or Blop.
 class _MeCard extends StatelessWidget {
-  const _MeCard({required this.online, required this.progress, required this.onEdit, this.onMedals});
+  const _MeCard({required this.online, required this.progress, required this.onEdit});
   final Online online;
   final Progress progress;
   final VoidCallback onEdit;
-  final VoidCallback? onMedals;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(IconData icon, Color color, String text) => Container(
+          padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 3),
+              Text(text, style: PopType.of(13, 1000, color: Colors.white, numbers: true)),
+            ],
+          ),
+        );
+    return Semantics(
+      button: true,
+      label: 'Your profile',
+      child: GestureDetector(
+        onTap: onEdit,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFA68BFF), Color(0xFF7B5CFF), Color(0xFF6A4BE0)]),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
+            boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: Row(
+            children: [
+              PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 66),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(online.name ?? 'You', overflow: TextOverflow.ellipsis, style: PopType.of(20, 1000, color: Colors.white)),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        chip(Icons.star_rounded, const Color(0xFFFFE27A), _formatted(progress.totalStars)),
+                        chip(Icons.military_tech_rounded, const Color(0xFFFFB8D6), '${progress.medalPoints}'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: Color(0x332A1F80), blurRadius: 6, offset: Offset(0, 2))],
+                ),
+                child: const Icon(Icons.brush_rounded, color: Palette.accent, size: 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Your medal case: every medal (the ones still to win are locked), what
+/// each tier is worth, and a tap for all your medals.
+class _MedalCase extends StatelessWidget {
+  const _MedalCase({required this.progress, this.onOpen});
+  final Progress progress;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final medals = progress.medals;
     final won = medals.values.where((t) => t != MedalTier.none).length;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFA68BFF), Color(0xFF7B5CFF)]),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
-        boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
-      ),
-      child: Column(
-        children: [
-          Semantics(
-            button: true,
-            label: 'Your profile',
-            child: GestureDetector(
-              onTap: onEdit,
-              behavior: HitTestBehavior.opaque,
-              child: Row(
+    return Semantics(
+      button: true,
+      label: 'My medals, $won of ${MedalKind.values.length}',
+      child: GestureDetector(
+        onTap: onOpen,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: Palette.card,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 68),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(online.name ?? 'You', overflow: TextOverflow.ellipsis, style: PopType.of(20, 1000, color: Colors.white)),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            const Icon(Icons.military_tech_rounded, size: 16, color: Colors.white),
-                            Text(' ${progress.medalPoints} medal pts   ',
-                                style: PopType.of(13, 1000, color: Colors.white, numbers: true)),
-                            const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFE27A)),
-                            Text(' ${_formatted(progress.totalStars)}', style: PopType.of(13, 1000, color: Colors.white, numbers: true)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  Text('MY MEDALS', style: PopType.of(13, 1000, color: Palette.accent, spacing: 1.2)),
+                  const SizedBox(width: 8),
                   Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), shape: BoxShape.circle),
-                    child: const Icon(Icons.edit_rounded, color: Colors.white, size: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: Palette.well, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$won/${MedalKind.values.length}', style: PopType.of(12, 1000, color: Palette.inkSoft, numbers: true)),
                   ),
-                  const SizedBox(width: 4),
+                  const Spacer(),
+                  if (onOpen != null) ...[
+                    Text('See all', style: PopType.of(12, 1000, color: Palette.inkSoft)),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: Palette.inkSoft),
+                  ],
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // The medal case.
-          Semantics(
-            button: true,
-            label: 'My medals, $won of ${MedalKind.values.length}',
-            child: GestureDetector(
-              onTap: onMedals,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(18)),
-                child: Column(
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final size = math.min(52.0, (box.maxWidth - 5 * 6) / 6);
+                  return Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final k in MedalKind.values)
+                        Tooltip(
+                          message: '${k.title}: ${medals[k]!.label}',
+                          child: MedalBadge(kind: k, tier: medals[k]!, size: size, ribbon: false),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        Text('MY MEDALS', style: PopType.of(11, 1000, color: Palette.accent, spacing: 1.2)),
-                        const Spacer(),
-                        Text('$won/${MedalKind.values.length}', style: PopType.of(12, 1000, color: Palette.inkSoft, numbers: true)),
-                        if (onMedals != null) Icon(Icons.chevron_right_rounded, size: 18, color: Palette.inkSoft),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        children: [
-                          for (final k in MedalKind.values)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                              child: MedalBadge(kind: k, tier: medals[k]!, size: 30, ribbon: false),
-                            ),
-                        ],
+                    for (final t in MedalTier.values.skip(1)) ...[
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(color: t.color, shape: BoxShape.circle),
                       ),
-                    ),
+                      const SizedBox(width: 3),
+                      Text('${t.label} ${t.points} pt${t.points == 1 ? '' : 's'}', style: PopType.of(12, 900, color: Palette.inkSoft, numbers: true)),
+                      const SizedBox(width: 10),
+                    ],
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -423,6 +480,9 @@ class _Tabs extends StatelessWidget {
   const _Tabs({required this.value, required this.onChanged});
   final Board value;
   final ValueChanged<Board> onChanged;
+
+  /// The three boards shown.
+  static const boards = [Board.week, Board.stars, Board.medals];
 
   static IconData _icon(Board b) => switch (b) {
     Board.week => Icons.local_fire_department_rounded,
@@ -435,26 +495,40 @@ class _Tabs extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: glass(24),
+      decoration: glass(26),
       child: Row(
         children: [
-          for (final b in Board.values)
+          for (final b in boards)
             Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(b),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 50,
-                  decoration: BoxDecoration(color: b == value ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(_icon(b), size: 20, color: b == value ? Palette.accent : Colors.white),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(b.label, style: PopType.of(12, 1000, color: b == value ? Palette.accent : Colors.white)),
+              child: Semantics(
+                button: true,
+                selected: b == value,
+                child: GestureDetector(
+                  onTap: () => onChanged(b),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: b == value
+                          ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Palette.buttonStart, Palette.buttonEnd])
+                          : null,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: b == value ? const [BoxShadow(color: Color(0x40FF5C8A), blurRadius: 8, offset: Offset(0, 3))] : null,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(_icon(b), size: 19, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(b.label, style: PopType.of(14, 1000, color: Colors.white)),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -472,67 +546,71 @@ class _PrizeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = 7 - (dayNumber(DateTime.now()) + 3) % 7;
+    const brown = Color(0xFF7A4A00);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFF1C9), Color(0xFFFFE08A)]),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF0A000), width: 2),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4CC), Color(0xFFFFE08A)]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFF5B400), width: 2),
       ),
-      child: Column(
+      child: Row(
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('Top 10 win coins every Monday!', style: PopType.of(15, 1000, color: const Color(0xFF7A4A00))),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD23F), Color(0xFFFF9A1A)]),
+            ),
+            child: const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 28),
           ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (place, coins) in const [('1st', 500), ('2nd', 300), ('3rd', 200), ('4–10th', 100)]) ...[
-                  Text(place, style: PopType.of(13, 900, color: const Color(0xFF7A4A00))),
-                  const SizedBox(width: 3),
-                  const CoinIcon(size: 15),
-                  Text('$coins', style: PopType.of(13, 1000, color: const Color(0xFF7A4A00), numbers: true)),
-                  const SizedBox(width: 10),
-                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('Top 10 win coins!', style: PopType.of(16, 1000, color: brown)),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFFFF5C8A), borderRadius: BorderRadius.circular(10)),
+                      child: Text(days == 1 ? 'Ends tonight' : '$days days left', style: PopType.of(11, 1000, color: Colors.white)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (place, coins) in const [('1st', 500), ('2nd', 300), ('3rd', 200), ('4–10', 100)]) ...[
+                        Text(place, style: PopType.of(12, 900, color: brown)),
+                        const SizedBox(width: 2),
+                        const CoinIcon(size: 14),
+                        Text('$coins', style: PopType.of(12, 1000, color: brown, numbers: true)),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          Text(days == 1 ? 'Ends tonight' : 'Ends in $days days', style: PopType.of(12, 900, color: const Color(0xB37A4A00))),
         ],
       ),
     );
   }
-}
-
-/// How medal points work, on the Medals board.
-class _MedalsBanner extends StatelessWidget {
-  const _MedalsBanner();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(20)),
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final t in MedalTier.values.skip(1)) ...[
-            MedalBadge(kind: MedalKind.perfect, tier: t, size: 24, ribbon: false),
-            const SizedBox(width: 3),
-            Text('${t.label} = ${t.points}', style: PopType.of(13, 900, numbers: true)),
-            const SizedBox(width: 10),
-          ],
-        ],
-      ),
-    ),
-  );
 }
 
 const _places = [Color(0xFFFFC21A), Color(0xFFB8C4D6), Color(0xFFE09155)];

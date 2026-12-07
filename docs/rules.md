@@ -134,7 +134,7 @@ plays its own way, unlike Classic's endless rising rows:
   (pops every ball of the next colour, `Game.rainbowPop`), Freeze 40 (no new rows for 5
   drops, `Game.freezeRows`), +5 drops 30 (levels with a drop limit, `Game.addDrops`). None
   of them uses a drop. The shop opens from the bar, a level's card and the home coins.
-  It has a striped awning header, Special offers (gift / bag / chest packs with a SAVE
+  It has a purple header over a striped canopy on a gold rod, Special offers (gift / bag / chest packs with a SAVE
   sticker and the full price crossed out) and Power-up tiles with a count stepper
   (`app/lib/ui/shop_sheet.dart`).
 - Undo (the first button in the power-up bar, and on the lost-round cards): takes back the
@@ -159,9 +159,9 @@ plays its own way, unlike Classic's endless rising rows:
 - Each shape other than the plain ball brings its own five ball colours and sky
   (`ShapeThemes` in `app/lib/progress/cosmetics.dart`), and pops into its own little bits.
 - Home: the big button plays the next level; the round buttons below open the level map
-  (Levels), the Shapes screen, Medals and How to play. The weekly spin wheel floats at the
-  left under the coins; Ranks is at the top right. Awards (and medals) also open from the
-  trophy on the level map.
+  (Levels), the Shapes screen and How to play. The weekly spin wheel floats at the
+  left under the coins; Ranks is at the top right. Medals live in Ranks (the medal case on
+  the Medals board) and also open from the trophy on the level map.
 - **Character shapes** (puppy, chick, panda, piggy, fox, penguin, koala, owl, ghost, alien,
   robot, dino, dragon, unicorn; `app/lib/render/character_pieces.dart`): a shaded ball with
   the character's ears, face and so on drawn on it, each with its own colours and sky.
@@ -241,23 +241,28 @@ unchanged (101 moves, against 103).
   resets the streak, never the medal), Perfectionist (3-star levels), Climber (levels),
   Popper, Chain king (×3 chains), High scorer (Classic best), Loyal (daily gift streak),
   Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
-  Collector (shapes, frames and character parts owned). A toast shows each new medal.
-  Every kind has its own badge shape, colours and picture (`MedalPainter` in
-  `app/lib/ui/medal_badge.dart`) with a bronze/silver/gold/diamond rim; medals not yet won
-  show as grey silhouettes with a lock. Ranks shows the player's medal case (all 11; tap to
-  open Medals) and each row's best 5 medals.
+  Collector (shapes, frames and Blop parts owned). A toast shows each new medal.
+  Every kind has its own outline, a little scene inside (embers, a night sky, mountains,
+  underwater rays, space…) and a full-colour picture (`MedalPainter` in
+  `app/lib/ui/medal_badge.dart`), in a bronze/silver/gold/diamond rim. Higher tiers add
+  trims: silver studs, a gold star banner, and a glowing diamond with sparkles. Medals not
+  yet won are grey silhouettes with a lock. The Medals board in Ranks shows the player's
+  medal case (all 11; tap for the Medals screen); every row shows its best 5 medals.
 - **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3–14
-  letters, numbers or _, rude words refused) and a character built on first launch. Boards:
-  this week's points (points from won levels, reset every Monday; top 10 win 500/300/200/100
-  coins the next week), all stars, the Classic best and medal points. Tapping a player opens
-  their card: character, levels, stars, Classic best and all their medals. Names can be reported (3 reports hide
+  letters, numbers or _, rude words refused) and a Blop dressed up on first launch. Three
+  boards: This week (points from won levels, reset every Monday; top 10 win 500/300/200/100
+  coins the next week), Stars (all stars) and Medals (medal points). The Classic best is on
+  each player's card: Blop, levels, stars, Classic best and all their medals. Names can be reported (3 reports hide
   one) and deleted by their owner.
-- **Characters** (`app/lib/ui/avatar_maker.dart`, `character_builder.dart`): built from
-  scratch from 13 parts: skin, head shape, hair, hair colour, eyes, brows, mouth, nose, ears,
-  cheeks, hat, extra and backdrop, plus a "Surprise me!" dice. The basic options are free,
-  the fancy ones (rainbow or galaxy skin, flame hair, laser eyes, dragon wings, crown…) cost
-  coins. Saved as `@` + 13 letters (at most 20 on the server); old animal saves like
-  `fox:3a102` turn into a matching built look.
+- **Blop** (`app/lib/ui/avatar_maker.dart`, `character_builder.dart`): Bubblop's own
+  character, a glossy, squishy bubble creature with a curl on top, little arms and feet.
+  Every player's profile picture is their own Blop, dressed up from 12 parts: colour, body
+  (bubble, drop, bean, mochi, jelly, cloud, heart, ghost), top (curl, sprout, antenna, ears,
+  horns, dino spikes, unicorn horn, flame, wings…), pattern, eyes, mouth, cheeks, brows, pose
+  (wave, cheer, squish, holding a bubble, heart, lollipop or star wand), hat, extra and
+  backdrop, plus a "Surprise me!" dice. Basic parts are free, fancy ones cost coins. Saved
+  as `~` + 12 letters (at most 20 on the server); older saves (`@` faces, animals like
+  `fox:3a102`) turn into a Blop keeping colour, ears, eyes, hat and so on.
 - **App icon**: drawn by `app/tool/render_icon_test.dart` (a laughing yellow ball with two
   friends on a purple-pink sunburst), then `dart run flutter_launcher_icons`.
 - **Frames** for the character, bought with coins on the Shapes screen

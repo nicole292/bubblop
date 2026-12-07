@@ -12,20 +12,19 @@ import 'characters.dart';
 import 'glass.dart';
 import 'type.dart';
 
-/// The parts of a character, one tab each.
+/// The parts of a Blop, one tab each.
 enum _Tab {
   skin('Colour', Icons.palette_rounded),
-  head('Shape', Icons.egg_rounded),
-  hair('Hair', Icons.content_cut_rounded),
-  hairColor('Hair colour', Icons.brush_rounded),
+  shape('Body', Icons.egg_rounded),
+  topper('Top', Icons.auto_awesome_rounded),
+  marking('Pattern', Icons.texture_rounded),
   eyes('Eyes', Icons.visibility_rounded),
-  brows('Brows', Icons.face_rounded),
   mouth('Mouth', Icons.sentiment_very_satisfied_rounded),
-  nose('Nose', Icons.water_drop_rounded),
-  ears('Ears', Icons.hearing_rounded),
   cheeks('Cheeks', Icons.favorite_rounded),
+  brows('Brows', Icons.face_rounded),
+  pose('Pose', Icons.waving_hand_rounded),
   hat('Hat', Icons.school_rounded),
-  extra('Extras', Icons.auto_awesome_rounded),
+  extra('Extras', Icons.diamond_rounded),
   backdrop('Back', Icons.wallpaper_rounded);
 
   const _Tab(this.label, this.icon);
@@ -34,23 +33,22 @@ enum _Tab {
 
   List<LookPart> get options => switch (this) {
         skin => Skin.values,
-        head => HeadShape.values,
-        hair => Hair.values,
-        hairColor => HairColor.values,
+        shape => BodyShape.values,
+        topper => Topper.values,
+        marking => Marking.values,
         eyes => EyeStyle.values,
-        brows => Brows.values,
         mouth => Mouth.values,
-        nose => Nose.values,
-        ears => Ears.values,
         cheeks => Cheeks.values,
+        brows => Brows.values,
+        pose => Pose.values,
         hat => Hat.values,
         extra => Extra.values.where((e) => e != Extra.freckles).toList(),
         backdrop => Backdrop.values,
       };
 }
 
-/// Build a character from scratch: face colour, shape, hair, eyes, brows,
-/// mouth, nose, ears, cheeks, hat, extras and backdrop. Basic parts are
+/// Dress up your Blop: colour, body, what's on top, pattern, eyes, mouth,
+/// cheeks, brows, pose, hat, extras and backdrop. Basic parts are
 /// free; the fancy ones cost coins, bought once with a tap (and an "Unlock"
 /// card). Each tile shows your character wearing that part.
 class CharacterBuilder extends StatefulWidget {
@@ -82,9 +80,7 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
   bool _owns(LookPart p) => p.price == 0 || widget.progress.ownsItem(lookPartId(p));
 
   List<(AvatarLook, LookPart, String)> _options() {
-    var l = widget.look;
-    // Hair colours on a bald head would all look the same.
-    if (_tab == _Tab.hairColor && l.hair == Hair.none) l = l.withPart(Hair.short);
+    final l = widget.look;
     return [for (final p in _tab.options) (l.withPart(p), p, p.label)];
   }
 
@@ -394,7 +390,7 @@ class _EditorState extends State<_Editor> {
                 Row(
                   children: [
                     const SizedBox(width: 48),
-                    Expanded(child: Text('MY CHARACTER', textAlign: TextAlign.center, style: PopType.panelTitle)),
+                    Expanded(child: Text('MY BLOP', textAlign: TextAlign.center, style: PopType.panelTitle)),
                     IconButton(
                       tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),

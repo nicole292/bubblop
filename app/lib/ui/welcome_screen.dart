@@ -220,7 +220,7 @@ class _NameFormState extends State<NameForm> {
                   style: PopType.of(12, 800, color: _error != null ? Palette.danger : Palette.inkSoft),
                 ),
               ),
-              Text('Build your character', style: PopType.of(16, 1000)),
+              Text('Dress up your Blop', style: PopType.of(16, 1000)),
               const SizedBox(height: 8),
               CharacterBuilder(
                 look: _look,

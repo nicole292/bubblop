@@ -272,8 +272,8 @@ class DemoApi implements LeaderboardApi {
       'SnowyPuffin', 'LuckyLlama', 'PixelHippo', 'CherryMoose', 'SparklyFrog', 'Bouncy_Bear',
     ];
     const avatars = [
-      '@a26a014159001', '@d613183013999', '@c0308d146290a', '@5199a3211900a', '@h6c5793543b19', '@97e5744118c07', '@d0a1892559c14', '@f10b4a4a74e07',
-      '@b291701423071', '@5768423846a32', '@2223a30724008', '@b52b895a07c86', '@c6617a3031705', '@110928050190a', '@8595710777105', '@87db280352e08',
+      '~76c1d2717d90', '~f33255756533', '~048023510941', '~57c714505449', '~77645555583a', '~763332406566', '~b7b8c5485327', '~5160a2371716',
+      '~65d580883b04', '~94a1b1858a09', '~b06811474d7a', '~336562656532', '~83c292a51b83', '~g0d0d2935887', '~c6a093a18148', '~95a082825347',
     ];
     const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown', 'hearts', 'flowers', 'stars', 'neon'];
     for (final (i, n) in names.indexed) {

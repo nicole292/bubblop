@@ -192,7 +192,7 @@ class StyleScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('My character', style: PopType.of(22, 1000, color: Colors.white)),
+                      Text('My Blop', style: PopType.of(22, 1000, color: Colors.white)),
                       const SizedBox(height: 2),
                       Text('Hats, colours, eyes and more!', style: PopType.of(13, 800, color: const Color(0xE6FFFFFF))),
                       const SizedBox(height: 8),

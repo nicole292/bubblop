@@ -7,7 +7,7 @@ import 'package:project_pop/ui/avatar_maker.dart';
 import 'package:project_pop/ui/characters.dart';
 
 void main() {
-  group('character look', () {
+  group('Blop look', () {
     test('every look survives saving and loading, within the server limit', () {
       final r = math.Random(1);
       for (var i = 0; i < 200; i++) {
@@ -16,15 +16,21 @@ void main() {
         expect(code.length, lessThanOrEqualTo(20), reason: code);
         expect(AvatarLook.parse(code), look);
       }
-      final last = AvatarLook.parse('@${List.filled(13, 'z').join()}');
+      final last = AvatarLook.parse('~${List.filled(12, 'z').join()}');
       expect(last.skin, Skin.values.first, reason: 'unknown letters fall back to the first option');
     });
 
-    test('old animal saves become built looks, keeping their hat', () {
+    test('old saves become Blops, keeping what they can', () {
       final fox = AvatarLook.parse('fox:00b06');
-      expect(fox.ears, Ears.fox);
+      expect(fox.topper, Topper.cat);
       expect(fox.hat, Hat.values[11]);
-      expect(AvatarLook.parse('nonsense!').ears, Ears.cat);
+      expect(AvatarLook.parse('nonsense!').topper, Topper.cat);
+      // An earlier built face: gold skin, bunny ears, hearts eyes, crown.
+      final face = AvatarLook.parse('@e040090000e00');
+      expect(face.skin, Skin.gold);
+      expect(face.topper, Topper.bunny);
+      expect(face.eyes, EyeStyle.hearts);
+      expect(face.hat, Hat.crown);
     });
 
     test('basic parts are free, the awesome ones cost coins', () {
