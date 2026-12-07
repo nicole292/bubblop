@@ -41,102 +41,71 @@ void paintSnowCap(Canvas canvas, RRect box, double unit, {int seed = 3}) {
   );
 }
 
-/// Snow on a light card (the board), where plain white would vanish: a
-/// puffy layer along the top that fades from white to icy blue, soft
-/// lumps hanging over the edge with a blurred shadow, and a few small
-/// icicles. [unit] sets the lump size.
-void paintBoardSnow(Canvas canvas, RRect box, double unit, {int seed = 7}) {
-  final random = math.Random(seed);
+/// A string of Christmas lights draped along the top of [box]: a dark
+/// green wire hanging in shallow swags between little hooks, with glowing
+/// bulbs in red, gold, green and blue. [cell] sets the size.
+void paintFairyLights(Canvas canvas, RRect box, double cell) {
+  const colors = [Color(0xFFFF4D5E), Color(0xFFFFC233), Color(0xFF3DD07A), Color(0xFF4DA8FF)];
   final r = box.tlRadiusX;
-  final top = box.top - unit * 0.04;
-  final base = box.top + unit * 0.22;
-  // The snow follows the card's rounded corners down a little at each end.
-  final left = box.left + r * 0.12;
-  final right = box.right - r * 0.12;
-  final path = Path()..moveTo(left, box.top + r * 0.55);
-  path.cubicTo(box.left - unit * 0.05, box.top + r * 0.1, box.left + r * 0.2, top, box.left + r, top);
-  // A gently rolling top.
-  var x = box.left + r;
-  while (x < box.right - r) {
-    final next = math.min(box.right - r, x + unit * (1.6 + random.nextDouble() * 1.2));
-    path.quadraticBezierTo((x + next) / 2, top - unit * (0.03 + random.nextDouble() * 0.05), next, top);
-    x = next;
+  final left = box.left + r * 0.55;
+  final right = box.right - r * 0.55;
+  final y = box.top + cell * 0.02;
+  final swags = math.max(3, ((right - left) / (cell * 1.55)).round());
+  final w = (right - left) / swags;
+  final sag = cell * 0.16;
+  final wire = Path()..moveTo(left, y);
+  final bulbs = <(Offset, Color)>[];
+  var k = 0;
+  for (var i = 0; i < swags; i++) {
+    final x0 = left + i * w;
+    final x1 = x0 + w;
+    wire.quadraticBezierTo((x0 + x1) / 2, y + sag * 2, x1, y);
+    // Two bulbs on each swag, hanging from the wire.
+    for (final t in const [0.3, 0.7]) {
+      final px = x0 + w * t;
+      final py = y + sag * 2 * 2 * t * (1 - t);
+      bulbs.add((Offset(px, py), colors[k++ % colors.length]));
+    }
   }
-  path.cubicTo(box.right - r * 0.2, top, box.right + unit * 0.05, box.top + r * 0.1, right, box.top + r * 0.55);
-  // Back along the underside in round lumps; remember the dips for icicles.
-  final dips = <Offset>[];
-  final underside = Path()..moveTo(right, box.top + r * 0.55);
-  x = right;
-  while (x > left) {
-    final w = unit * (1.1 + random.nextDouble() * 0.9);
-    final next = math.max(left, x - w);
-    final sag = unit * (0.35 + random.nextDouble() * 0.35);
-    final y = base + (next == left || x == right ? -unit * 0.05 : 0);
-    path.cubicTo(x - (x - next) * 0.1, y + sag * 1.25, next + (x - next) * 0.1, y + sag * 1.25, next, y);
-    underside.cubicTo(x - (x - next) * 0.1, y + sag * 1.25, next + (x - next) * 0.1, y + sag * 1.25, next, y);
-    if (next > left + unit && random.nextDouble() < 0.55) dips.add(Offset(next, y));
-    x = next;
-  }
-  path.close();
-
-  // A soft shadow on the card, then the snow itself.
   canvas.drawPath(
-    path.shift(Offset(0, unit * 0.16)),
-    Paint()
-      ..color = const Color(0x808FB4E0)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * 0.16),
-  );
-  final bounds = path.getBounds();
-  canvas.drawPath(
-    path,
-    Paint()
-      ..shader = Gradient.linear(
-        Offset(0, bounds.top),
-        Offset(0, bounds.bottom),
-        const [Color(0xFFFFFFFF), Color(0xFFF2F8FF), Color(0xFFC9DFF7)],
-        const [0, 0.45, 1],
-      ),
-  );
-  // Shade inside the bottom of every lump, so each one looks round, and a
-  // crisp icy edge so the snow stands out on the white card.
-  canvas.save();
-  canvas.clipPath(path);
-  canvas.drawPath(
-    underside,
+    wire,
     Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = unit * 0.3
-      ..color = const Color(0xFFB7D3F3)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * 0.08),
+      ..strokeWidth = cell * 0.045
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF1F6B3A),
   );
-  canvas.restore();
-  canvas.drawPath(
-    path,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = unit * 0.06
-      ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFF9CC0E8),
-  );
-  // Small icicles hanging from some of the dips between lumps.
-  for (final d in dips) {
-    final len = unit * (0.35 + random.nextDouble() * 0.4);
-    final half = unit * 0.11;
-    final icicle = Path()
-      ..moveTo(d.dx - half, d.dy - unit * 0.04)
-      ..quadraticBezierTo(d.dx - half * 0.3, d.dy + len * 0.6, d.dx, d.dy + len)
-      ..quadraticBezierTo(d.dx + half * 0.3, d.dy + len * 0.6, d.dx + half, d.dy - unit * 0.04)
-      ..close();
-    canvas.drawPath(
-      icicle,
+  // Hooks where the swags meet.
+  for (var i = 0; i <= swags; i++) {
+    canvas.drawCircle(Offset(left + i * w, y), cell * 0.045, Paint()..color = const Color(0xFF175530));
+  }
+  for (final (at, color) in bulbs) {
+    final bw = cell * 0.17;
+    final bh = cell * 0.25;
+    final socket = Rect.fromCenter(center: at + Offset(0, cell * 0.04), width: bw * 0.62, height: cell * 0.08);
+    final bulb = Rect.fromLTWH(at.dx - bw / 2, socket.bottom - cell * 0.01, bw, bh);
+    // A soft glow, the bulb, a highlight, then the socket.
+    canvas.drawCircle(
+      bulb.center,
+      cell * 0.24,
       Paint()
-        ..shader = Gradient.linear(
-          d,
-          d + Offset(0, len),
-          const [Color(0xFFD6E9FF), Color(0xFF8FBCEB)],
+        ..color = color.withValues(alpha: 0.4)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.12),
+    );
+    canvas.drawOval(
+      bulb,
+      Paint()
+        ..shader = Gradient.radial(
+          bulb.center - Offset(bw * 0.15, bh * 0.15),
+          bh * 0.7,
+          [Color.lerp(color, const Color(0xFFFFFFFF), 0.45)!, color],
         ),
     );
-    canvas.drawCircle(d + Offset(-half * 0.25, len * 0.3), unit * 0.035, Paint()..color = const Color(0xFFFFFFFF));
+    canvas.drawOval(
+      Rect.fromLTWH(bulb.left + bw * 0.2, bulb.top + bh * 0.16, bw * 0.24, bh * 0.3),
+      Paint()..color = const Color(0xB3FFFFFF),
+    );
+    canvas.drawRRect(RRect.fromRectAndRadius(socket, Radius.circular(cell * 0.02)), Paint()..color = const Color(0xFF2E7D4A));
   }
 }
 

@@ -5,7 +5,6 @@ import 'package:pop_core/pop_core.dart' show GoalKind;
 
 import '../game/hud_state.dart';
 import '../game/palette.dart';
-import '../game/season.dart';
 import '../render/orb_sprites.dart';
 import 'bomb_icon.dart';
 import 'goal_icon.dart';
@@ -72,11 +71,10 @@ class HudBar extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'LEVEL ${hud.levelNumber}',
-                            // White on the red winter card.
                             style: PopType.of(
                               13,
                               1000,
-                              color: Season.winter ? Colors.white : Palette.accent,
+                              color: Palette.accent,
                               spacing: 1.1,
                             ),
                           ),
@@ -515,7 +513,7 @@ class _ScoreState extends State<_Score> with SingleTickerProviderStateMixin {
                 duration: const Duration(milliseconds: 450),
                 curve: Curves.easeOutCubic,
                 builder: (context, v, _) =>
-                    Text('${v.round()}', style: Season.winter ? PopType.score.copyWith(color: Colors.white) : PopType.score),
+                    Text('${v.round()}', style: PopType.score),
               ),
             ),
           ),
