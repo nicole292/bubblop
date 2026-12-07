@@ -312,23 +312,23 @@ class BoardComponent extends Component {
       ..maskFilter = null
       ..color = Palette.card;
     canvas.drawRRect(card, paint);
-    // Winter: the whole card turns Christmas red, with faint snowflakes
-    // and a gold trim just inside the edge (the well stays as it is).
+    // Winter: the top of the card (behind the header, down to the well)
+    // turns Christmas red, with faint snowflakes and a gold trim under it.
     if (Season.winter) {
-      final box = card.outerRect;
-      canvas.drawRRect(
-          card,
-          Paint()
-            ..shader = Gradient.linear(box.topCenter, box.bottomCenter, const [Color(0xFFEE4A58), Color(0xFFC8283D)]));
+      final band = Rect.fromLTRB(card.left, card.top, card.right, layout.wellTop - cell * 0.1);
       canvas.save();
       canvas.clipRRect(card);
+      canvas.drawRect(
+          band,
+          Paint()
+            ..shader = Gradient.linear(band.topCenter, band.bottomCenter, const [Color(0xFFEE4A58), Color(0xFFC8283D)]));
       final flake = Paint()
         ..color = const Color(0x2EFFFFFF)
         ..strokeWidth = cell * 0.035
         ..strokeCap = StrokeCap.round;
       final random = math.Random(11);
-      for (var i = 0; i < 60; i++) {
-        final c = Offset(box.left + random.nextDouble() * box.width, box.top + random.nextDouble() * box.height);
+      for (var i = 0; i < 14; i++) {
+        final c = Offset(band.left + random.nextDouble() * band.width, band.top + random.nextDouble() * band.height);
         final r = cell * (0.08 + random.nextDouble() * 0.08);
         for (var k = 0; k < 3; k++) {
           final a = k * math.pi / 3;
@@ -336,13 +336,8 @@ class BoardComponent extends Component {
           canvas.drawLine(c - d, c + d, flake);
         }
       }
+      canvas.drawRect(Rect.fromLTRB(band.left, band.bottom - cell * 0.07, band.right, band.bottom), Paint()..color = const Color(0xFFFFC94A));
       canvas.restore();
-      canvas.drawRRect(
-          card.deflate(cell * 0.09),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = cell * 0.05
-            ..color = const Color(0xFFFFC94A));
     }
     // At night a faint lit rim lifts the card off the sky.
     canvas.drawRRect(
@@ -359,15 +354,6 @@ class BoardComponent extends Component {
     );
     paint.color = Palette.well;
     canvas.drawRRect(well, paint);
-    // Winter: a white rim sets the well off the red card.
-    if (Season.winter) {
-      canvas.drawRRect(
-          well.inflate(cell * 0.03),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = cell * 0.06
-            ..color = const Color(0xE6FFFFFF));
-    }
     canvas.save();
     canvas.clipRRect(well);
     // Alternate lanes, so columns are easy to tell apart.
