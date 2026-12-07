@@ -312,6 +312,19 @@ class BoardComponent extends Component {
       ..maskFilter = null
       ..color = Palette.card;
     canvas.drawRRect(card, paint);
+    // Winter: a festive red band across the top of the card, with a gold
+    // trim, for the snow to sit on.
+    if (Season.winter) {
+      final band = Rect.fromLTRB(card.left, card.top, card.right, card.top + cell * 0.56);
+      canvas.save();
+      canvas.clipRRect(card);
+      canvas.drawRect(
+          band,
+          Paint()
+            ..shader = Gradient.linear(band.topCenter, band.bottomCenter, const [Color(0xFFF2525E), Color(0xFFD12E43)]));
+      canvas.drawRect(Rect.fromLTRB(band.left, band.bottom - cell * 0.07, band.right, band.bottom), Paint()..color = const Color(0xFFFFC94A));
+      canvas.restore();
+    }
     // At night a faint lit rim lifts the card off the sky.
     canvas.drawRRect(
         card.deflate(0.6),
@@ -337,6 +350,6 @@ class BoardComponent extends Component {
     }
     canvas.restore();
     // Winter: a cap of snow on the card.
-    if (Season.winter) paintSnowCap(canvas, card, cell * 0.55);
+    if (Season.winter) paintBoardSnow(canvas, card.shift(Offset(0, -cell * 0.14)), cell * 0.5);
   }
 }

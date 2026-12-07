@@ -12,7 +12,7 @@ import 'undo_button.dart';
 
 /// The tool tray above the board while playing (frosted white), laid out like the booster
 /// bars of most puzzle games: your coins with a "+" (the way into the
-/// shop) on the left, and the boosters on raised square tiles on the right:
+/// shop) on the left, and the boosters on raised round buttons on the right:
 /// Undo (a plain arrow) with its price, then each power-up with how many you have, or a
 /// green "+" to buy some. Special balls earned this round join the tiles.
 /// Laid out at [designHeight] and scaled to fit, like the header.
@@ -79,7 +79,7 @@ class PowerBar extends StatelessWidget {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 4),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(PowerBar.designHeight / 2),
                   color: _trayLip,
                   boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 6))],
                 ),
@@ -87,7 +87,7 @@ class PowerBar extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 4),
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(PowerBar.designHeight / 2),
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -238,7 +238,7 @@ class _CountDot extends StatelessWidget {
   }
 }
 
-/// A raised square tile that presses down when tapped, with something in
+/// A raised round button that presses down when tapped, with something in
 /// its top-right corner (a count or a "+") and an optional glow.
 class _Tile extends StatefulWidget {
   const _Tile({
@@ -288,7 +288,7 @@ class _TileState extends State<_Tile> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0xFFD3C5FF),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(_Tile.size / 2),
                 boxShadow: [
                   if (glow != null)
                     BoxShadow(
@@ -308,7 +308,7 @@ class _TileState extends State<_Tile> {
             height: s,
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(_Tile.size / 2),
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -322,8 +322,8 @@ class _TileState extends State<_Tile> {
           if (widget.corner case final corner?)
             AnimatedPositioned(
               duration: const Duration(milliseconds: 70),
-              right: -6,
-              top: (pressed ? lip : 0) - 6,
+              right: -5,
+              top: (pressed ? lip : 0) - 5,
               child: corner,
             ),
         ],
