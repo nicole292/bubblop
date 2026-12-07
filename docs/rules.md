@@ -1,10 +1,10 @@
-# Project POP — Gameplay Rules (v0.3)
+﻿# Project POP вЂ” Gameplay Rules (v0.3)
 
 Status: draft spec for the first prototype. Every number here lives in
 `RulesConfig` (packages/pop_core) so it can be tuned without code changes.
 
 ## Board
-- 6 columns × 11 rows, portrait. Row 0 is the bottom.
+- 6 columns Г— 11 rows, portrait. Row 0 is the bottom.
 - **A round starts with 1 row of shells at the bottom and 2 rows of ordinary balls on
   top**, coloured so that no group is already complete (v0.3). Early drops can complete
   groups that crack the shells below.
@@ -17,19 +17,19 @@ Status: draft spec for the first prototype. Every number here lives in
 
 ## Queue and randomness
 - The current orb plus the next 2 are visible.
-- Colours come from a shuffled **bag** (each active colour ×2 per bag).
+- Colours come from a shuffled **bag** (each active colour Г—2 per bag).
 - All randomness comes from a single seeded RNG, so the same seed always produces the same game.
 - Start with 4 colours; the 5th joins at level 5.
 
 ## Resolving a move (deterministic)
 1. The orb lands in the lowest empty cell of the chosen column.
 2. Set chain step k = 1.
-3. Find every group of **≥ 4** same-colour orbs connected orthogonally (no diagonals). Shells never join groups.
+3. Find every group of **в‰Ґ 4** same-colour orbs connected orthogonally (no diagonals). Shells never join groups.
 4. If there are none, the move ends.
 5. Pop all of those groups at once.
 6. Every shell orthogonally adjacent to a popped orb cracks and becomes a normal orb of its colour.
 7. Every **bomb** orthogonally adjacent to a popped orb goes off: it clears every cell in
-   the 3×3 square around it (orbs, shells and stones alike). A bomb caught in a blast goes
+   the 3Г—3 square around it (orbs, shells and stones alike). A bomb caught in a blast goes
    off in turn.
 8. Apply gravity: everything falls straight down.
 9. k = k + 1 and go back to step 3.
@@ -40,10 +40,10 @@ Status: draft spec for the first prototype. Every number here lives in
   rows are dealt exactly as before (the generator is not touched).
 - **The player's bomb** (app): the bomb button at the top charges as balls pop (or are
   blasted): 30 in a round fills it. Then tap it and a column: the bomb goes off where it
-  would land (on the top cell of a full column), clearing that 3×3 square, then everything
+  would land (on the top cell of a full column), clearing that 3Г—3 square, then everything
   falls and chains as usual (`Game.dropBomb`). It counts as a drop but leaves the ball
   queue alone, and the charge starts again from empty. Its own blast is chain step 1 with
-  no groups; pops it causes are steps 2, 3…, and only steps with pops count as a chain.
+  no groups; pops it causes are steps 2, 3вЂ¦, and only steps with pops count as a chain.
 
 ## Pressure (shells)
 - A countdown starts at 9 pips. Every drop ticks it by 1.
@@ -51,7 +51,7 @@ Status: draft spec for the first prototype. Every number here lives in
   and pushes everything up by one. The countdown resets to the current level's interval.
 - If a column is full when the row would rise, the round ends, unless that drop popped
   something: then the row waits one more drop, a last chance to make room.
-- Interval: 9 at level 1, down 1 every **2** levels, minimum 4 (9, 9, 8, 8, 7, 7, 6, 6, 5…).
+- Interval: 9 at level 1, down 1 every **2** levels, minimum 4 (9, 9, 8, 8, 7, 7, 6, 6, 5вЂ¦).
 - **The next row is visible** before it rises, so its shell colours can be planned for.
   Rows are generated one rise ahead; a level-up affects the row after the previewed one.
 - Optional `chainRelief` (off by default): a 2+ step chain adds drops back to the
@@ -60,12 +60,12 @@ Status: draft spec for the first prototype. Every number here lives in
   never change which orbs you are dealt. They are visible faintly through the glass.
 
 ## Scoring
-- Group of n orbs: `10n + 15(n−4)(n−3)` → 4 = 40, 5 = 80, 6 = 150, 7 = 250.
-- Chain step k multiplies everything popped in that step by **k²**.
-- Several colours popping in the same step: +50% for each extra colour (applied before k²).
-- Cracked shell: 5 × k².
-- Each cell a bomb clears (not the bomb itself): 10 × k².
-- Board fully cleared after a move: +1000 × level.
+- Group of n orbs: `10n + 15(nв€’4)(nв€’3)` в†’ 4 = 40, 5 = 80, 6 = 150, 7 = 250.
+- Chain step k multiplies everything popped in that step by **kВІ**.
+- Several colours popping in the same step: +50% for each extra colour (applied before kВІ).
+- Cracked shell: 5 Г— kВІ.
+- Each cell a bomb clears (not the bomb itself): 10 Г— kВІ.
+- Board fully cleared after a move: +1000 Г— level.
 
 ## Levels (in-round difficulty)
 - Level up every 30 orbs cleared.
@@ -93,7 +93,7 @@ plays its own way, unlike Classic's endless rising rows:
 - Goals, all of which must be met before the round ends:
   - **Score** N points (the round's score),
   - **Pop** N balls (balls popped in groups; cracked shells don't count),
-  - **Chain** ×N (a chain of N steps from one drop),
+  - **Chain** Г—N (a chain of N steps from one drop),
   - **Crack** N shells (shells cracked open next to a pop, or blasted),
   - **Blast** N bombs (bombs that rose with the rows going off; the player's own bombs
     don't count). Blasted balls also count towards **Pop**.
@@ -110,19 +110,19 @@ plays its own way, unlike Classic's endless rising rows:
 - The level is **won the moment its goals are met** (after that move plays out), even if
   the same move would also have ended the round. A round that ends first is a loss and
   records nothing.
-- Levels 1–20 have one goal (score, pop, chain and crack are each introduced alone, small
-  targets first); 21–30 raise the targets and combine two familiar goals; 31–40 bring
+- Levels 1вЂ“20 have one goal (score, pop, chain and crack are each introduced alone, small
+  targets first); 21вЂ“30 raise the targets and combine two familiar goals; 31вЂ“40 bring
   bombs (Blast is introduced alone in level 31) and stones.
 - Targets and seeds were set with `dart run tool/levels.dart` (a greedy bot that never plans
-  chains): early levels are won by the bot ~95–100% of the time, later ones 15–85%. A
+  chains): early levels are won by the bot ~95вЂ“100% of the time, later ones 15вЂ“85%. A
   winning move list for every level is in `test/level_solutions.dart`, and
   `levels_test.dart` replays it, so every level is proven winnable.
 - Level 1 plays on the tutorial board for a player who hasn't done the tutorial.
 
 ## Rewards (app, cosmetic only)
-- First clear of a level: 10 coins (levels 1–9), 15 (10–19), 20 (20–29), 25 (30–40). Replays pay
+- First clear of a level: 10 coins (levels 1вЂ“9), 15 (10вЂ“19), 20 (20вЂ“29), 25 (30вЂ“40). Replays pay
   nothing more and only keep the best score.
-- Gift box after every third level (3, 6 … 39, except the special ones): 30–120 coins
+- Gift box after every third level (3, 6 вЂ¦ 39, except the special ones): 30вЂ“120 coins
   (fixed, shown).
 - Special gift after 10, 20, 30, 40: 100 coins plus Kitties / Donuts / Planets / Cherries.
 - Achievements (each once): First win 20, Chain reaction 20, Complete 5 levels 40,
@@ -168,8 +168,8 @@ plays its own way, unlike Classic's endless rising rows:
 - Everything is saved on the device the moment it is earned (`app/lib/progress/`).
 
 ## Game over
-- A rising row would push any cell above row 9 → game over.
-- Every column is full → game over.
+- A rising row would push any cell above row 9 в†’ game over.
+- Every column is full в†’ game over.
 - Columns at row 8 and above show a warning (presentation only).
 
 ## Animation timing (presentation only; never affects rules)
@@ -177,19 +177,19 @@ plays its own way, unlike Classic's endless rising rows:
 |---|---|
 | Drop fall | 90 ms + 15 ms per row fallen |
 | Landing squash | 90 ms |
-| Chain step: highlight → pop + crack → gravity | 100 + 150 + 150 ms |
-| Later chain steps | −15% each, floor ≈ 250 ms per step |
+| Chain step: highlight в†’ pop + crack в†’ gravity | 100 + 150 + 150 ms |
+| Later chain steps | в€’15% each, floor в‰€ 250 ms per step |
 | Row rise | 250 ms |
-| Input during animation | remaining animations play at 3× speed; the move is accepted immediately |
+| Input during animation | remaining animations play at 3Г— speed; the move is accepted immediately |
 
 ## Experiment: shells vs stones
-A debug toggle switches risen rows between **Shells** (crack → reveal colour) and
+A debug toggle switches risen rows between **Shells** (crack в†’ reveal colour) and
 **Stones** (grey blocks that vanish when hit). Compare longest chain, % of chains that
-involve a revealed shell, moves survived, and subjective strategy/fun ratings (1–5).
+involve a revealed shell, moves survived, and subjective strategy/fun ratings (1вЂ“5).
 Keep shells only if they clearly win.
 
 **Result (2026-10-15): shells win.** Playtest: shells 4/5 strategy, 4/5 fun; stones 2/5, 2/5.
-Simulation (500 games, greedy bot): shells produce ~6× more chains than stones, and
+Simulation (500 games, greedy bot): shells produce ~6Г— more chains than stones, and
 ~83% of chains are fed by a cracked shell. Shells are the default; stones stay as a
 debug toggle for comparison only.
 
@@ -201,7 +201,7 @@ keep comparing against it. Revisit only for a genuinely different mechanic.
 Run `dart run tool/simulate.dart` in packages/pop_core to compare configurations.
 - v0.1 stacked two difficulty jumps at level 4 (5th colour + interval 5); the median
   bot game ended there. v0.2 halves the pressure ramp and moves colour 5 to level 5:
-  median game 85 → 103 moves, with the same pop and chain rates.
+  median game 85 в†’ 103 moves, with the same pop and chain rates.
 - 3-match pops on ~44% of moves (vs ~28%) and keeps the board emptier; likely less
   planning. 4-match stays the default; 3-match stays a debug toggle for playtests.
 - Chain relief had no measurable effect for the bot; left off to keep the rules simple.
@@ -215,40 +215,40 @@ balls** gave a pop within 5 moves in **66%** of games and the most chains (2.0 p
 unchanged (101 moves, against 103).
 
 ## Added in 1.5.0
-- **Stars:** every win is 1–3 stars by how few drops it took
+- **Stars:** every win is 1вЂ“3 stars by how few drops it took
   (`Campaign.starsFor`, thresholds in `packages/pop_core/lib/src/level_stars.dart`, made by
   `tool/star_thresholds.dart` from the bot's win lengths). A level keeps its best; the map
   shows them and the total.
 - **Daily gift:** opens once a day on the home screen; a 7-day streak of coins and power-ups
   (`app/lib/progress/daily.dart`). Missing a day starts the streak again.
-- **Fever:** chains fill the meter (×2 chain a third, ×3 two thirds); full, every move scores
+- **Fever:** chains fill the meter (Г—2 chain a third, Г—3 two thirds); full, every move scores
   double (`Game.pointsMultiplier`) for the next 6 drops.
-- **Special balls** earned in a round: a ×3 chain gives a rainbow ball (pops every ball of
+- **Special balls** earned in a round: a Г—3 chain gives a rainbow ball (pops every ball of
   the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
   bottom row). Used from the power-up bar; undo gives them back.
 - **Lucky spin:** once a week (weeks start on Monday) from the wheel at the left of the home
   screen: coins, power-ups and, sometimes, a shape not owned yet.
 - **Winter** in December: snow on the board, buttons and home screen, festive ball colours
   and an icy sky, snowflake pops for plain balls (`app/lib/game/season.dart`).
-- **More awards**, counted from lifetime stats (stars, balls popped, ×3 chains, Fever, gift
+- **More awards**, counted from lifetime stats (stars, balls popped, Г—3 chains, Fever, gift
   streak, wins without power-ups or undo).
 - **Map:** one candy road of levels climbing up the screen, level 1 at the bottom, through
   lands of 20 levels each (candy, forest, beach, snow, space, then round again) with their
   own tint and things by the road. Finished levels are glossy balls with their stars on top;
   every 10th level is a bigger BOSS ball; the player's character waits by the next level.
-- **Medals** (`app/lib/progress/medals.dart`): 11 kinds, each bronze → silver → gold →
-  diamond (50/100/250/500 coins, 1–4 medal points): Hot streak (levels won in a row; a loss
+- **Medals** (`app/lib/progress/medals.dart`): 11 kinds, each bronze в†’ silver в†’ gold в†’
+  diamond (50/100/250/500 coins, 1вЂ“4 medal points): Hot streak (levels won in a row; a loss
   resets the streak, never the medal), Perfectionist (3-star levels), Climber (levels),
-  Popper, Chain king (×3 chains), High scorer (Classic best), Loyal (daily gift streak),
+  Popper, Chain king (Г—3 chains), High scorer (Classic best), Loyal (daily gift streak),
   Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
   Collector (shapes, frames and Blop parts owned). A toast shows each new medal.
   Every kind has its own outline, a little scene inside (embers, a night sky, mountains,
-  underwater rays, space…) and a full-colour picture (`MedalPainter` in
+  underwater rays, spaceвЂ¦) and a full-colour picture (`MedalPainter` in
   `app/lib/ui/medal_badge.dart`), in a bronze/silver/gold/diamond rim. Higher tiers add
   trims: silver studs, a gold star banner, and a glowing diamond with sparkles. Medals not
   yet won are grey silhouettes with a lock. The Medals board in Ranks shows the player's
   medal case (all 11; tap for the Medals screen); every row shows its best 5 medals.
-- **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3–14
+- **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3вЂ“14
   letters, numbers or _, rude words refused) and a Blop dressed up on first launch. Three
   boards: This week (points from won levels, reset every Monday; top 10 win 500/300/200/100
   coins the next week), Stars (all stars) and Medals (medal points). The Classic best is on
@@ -258,13 +258,13 @@ unchanged (101 moves, against 103).
   character, a glossy, squishy bubble creature with a curl on top, little arms and feet.
   Every player's profile picture is their own Blop, dressed up from 12 parts: colour, body
   (bubble, drop, bean, mochi, jelly, cloud, heart, ghost), top (curl, sprout, antenna, ears,
-  horns, dino spikes, unicorn horn, flame, wings…), pattern, eyes, mouth, cheeks, brows, pose
+  horns, dino spikes, unicorn horn, flame, wingsвЂ¦), pattern, eyes, mouth, cheeks, brows, pose
   (wave, cheer, squish, holding a bubble, heart, lollipop or star wand), hat, extra and
   backdrop, plus a "Surprise me!" dice. Basic parts are free, fancy ones cost coins. Saved
   as `~` + 12 letters (at most 20 on the server); older saves (`@` faces, animals like
   `fox:3a102`) turn into a Blop keeping colour, ears, eyes, hat and so on.
-- **App icon**: drawn by `app/tool/render_icon_test.dart` (a laughing yellow ball with two
-  friends on a purple-pink sunburst), then `dart run flutter_launcher_icons`.
+- **App icon**: drawn by `app/tool/render_icon_test.dart` (Blop cheering as it pops out of a
+  bubble in a glowing burst, game balls dropping in, ball stacks in the corners), then `dart run flutter_launcher_icons`.
 - **Frames** for the character, bought with coins on the Shapes screen
   (`app/lib/progress/extras.dart`). Wins play confetti, with fireworks for 3 stars or a new
   Classic best (no shop option).
