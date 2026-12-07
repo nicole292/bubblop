@@ -9,9 +9,9 @@ import '../online/online.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import 'avatar.dart';
+import 'avatar_maker.dart';
 import 'buttons.dart';
 import 'character_builder.dart';
-import 'characters.dart';
 import 'glass.dart';
 import 'home_screen.dart' show BubblopLogo, FloatingBalls;
 import 'type.dart';
@@ -117,7 +117,7 @@ class NameForm extends StatefulWidget {
 class _NameFormState extends State<NameForm> {
   final _random = math.Random();
   late final _text = TextEditingController(text: widget.online.name ?? '');
-  late Look _look = Look.parse(widget.online.avatar);
+  late AvatarLook _look = AvatarLook.parse(widget.online.avatar);
   String? _error;
   bool _busy = false;
 
@@ -248,7 +248,7 @@ class _NameFormState extends State<NameForm> {
 /// speech bubble: "Hi! I'm FizzyOtter27".
 class _Hello extends StatelessWidget {
   const _Hello({required this.look, required this.name, this.clock});
-  final Look look;
+  final AvatarLook look;
   final String name;
   final Animation<double>? clock;
 
@@ -285,13 +285,13 @@ class _Hello extends StatelessWidget {
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.elasticOut), child: child),
                 child: Container(
-                  key: ValueKey(look.character),
+                  key: ValueKey(look.skin),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 5),
                     boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 16, offset: Offset(0, 6))],
                   ),
-                  child: CharacterFace(look: look, size: 118),
+                  child: AvatarFace(look: look, size: 118),
                 ),
               ),
             ),

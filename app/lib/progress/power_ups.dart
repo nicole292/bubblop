@@ -22,7 +22,7 @@ enum PowerUp {
   swap('Swap', 'Swap your next ball with the one after it', 25, Color(0xFF14B8A6)),
 
   /// Starts Fever right away.
-  fever('Fever boost', 'Start Fever now: double points for $feverDrops drops', 45, Color(0xFFFF6A1A));
+  fever('Fever boost', 'Start Fever now: double points for $feverDrops drops', 45, Color(0xFFFF4D6D));
 
   const PowerUp(this.label, this.about, this.price, this.color);
 

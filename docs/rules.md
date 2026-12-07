@@ -134,6 +134,9 @@ plays its own way, unlike Classic's endless rising rows:
   (pops every ball of the next colour, `Game.rainbowPop`), Freeze 40 (no new rows for 5
   drops, `Game.freezeRows`), +5 drops 30 (levels with a drop limit, `Game.addDrops`). None
   of them uses a drop. The shop opens from the bar, a level's card and the home coins.
+  It has a striped awning header, Special offers (gift / bag / chest packs with a SAVE
+  sticker and the full price crossed out) and Power-up tiles with a count stepper
+  (`app/lib/ui/shop_sheet.dart`).
 - Undo (the first button in the power-up bar, and on the lost-round cards): takes back the
   last move exactly (`Game.snapshot` / `Game.restore`), up to 30 in a row, and gives back a
   power-up the move used. The first undo of each round is free, then 25 coins each. Not after
@@ -239,16 +242,24 @@ unchanged (101 moves, against 103).
   Popper, Chain king (×3 chains), High scorer (Classic best), Loyal (daily gift streak),
   Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
   Collector (shapes, frames and character parts owned). A toast shows each new medal.
+  Every kind has its own badge shape, colours and picture (`MedalPainter` in
+  `app/lib/ui/medal_badge.dart`) with a bronze/silver/gold/diamond rim; medals not yet won
+  show as grey silhouettes with a lock. Ranks shows the player's medal case (all 11; tap to
+  open Medals) and each row's best 5 medals.
 - **Leaderboards** (`app/lib/online/`, server in `docs/leaderboard/`): a player name (3–14
   letters, numbers or _, rude words refused) and a character built on first launch. Boards:
   this week's points (points from won levels, reset every Monday; top 10 win 500/300/200/100
   coins the next week), all stars, the Classic best and medal points. Tapping a player opens
   their card: character, levels, stars, Classic best and all their medals. Names can be reported (3 reports hide
   one) and deleted by their owner.
-- **Characters** (`app/lib/ui/characters.dart`, `character_builder.dart`): every animal is
-  free; a look is the animal plus fur, eyes, hat, extra and backdrop. The basic options are
-  free, the fancy ones (gold or galaxy fur, crown, wizard hat, star shades…) cost coins.
-  Saved as a short code like `fox:3a102` (at most 20 letters on the server).
+- **Characters** (`app/lib/ui/avatar_maker.dart`, `character_builder.dart`): built from
+  scratch from 13 parts: skin, head shape, hair, hair colour, eyes, brows, mouth, nose, ears,
+  cheeks, hat, extra and backdrop, plus a "Surprise me!" dice. The basic options are free,
+  the fancy ones (rainbow or galaxy skin, flame hair, laser eyes, dragon wings, crown…) cost
+  coins. Saved as `@` + 13 letters (at most 20 on the server); old animal saves like
+  `fox:3a102` turn into a matching built look.
+- **App icon**: drawn by `app/tool/render_icon_test.dart` (a laughing yellow ball with two
+  friends on a purple-pink sunburst), then `dart run flutter_launcher_icons`.
 - **Frames** for the character, bought with coins on the Shapes screen
   (`app/lib/progress/extras.dart`). Wins play confetti, with fireworks for 3 stars or a new
   Classic best (no shop option).

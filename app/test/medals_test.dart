@@ -1,26 +1,39 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_pop/progress/medals.dart';
 import 'package:project_pop/progress/progress.dart';
+import 'package:project_pop/ui/avatar_maker.dart';
 import 'package:project_pop/ui/characters.dart';
 
 void main() {
   group('character look', () {
     test('every look survives saving and loading, within the server limit', () {
-      for (final c in Character.values) {
-        final look = Look(c, fur: Fur.values.last, eyes: Eyes.values.last, hat: Hat.values.last, extra: Extra.values.last, backdrop: Backdrop.values.last);
+      final r = math.Random(1);
+      for (var i = 0; i < 200; i++) {
+        final look = AvatarLook.random(r);
         final code = look.encode();
         expect(code.length, lessThanOrEqualTo(20), reason: code);
-        expect(Look.parse(code), look);
+        expect(AvatarLook.parse(code), look);
       }
-      expect(Look.parse('fox').character, Character.fox, reason: 'old saves are just a name');
-      expect(Look.parse('nonsense!').character, Character.cat);
+      final last = AvatarLook.parse('@${List.filled(13, 'z').join()}');
+      expect(last.skin, Skin.values.first, reason: 'unknown letters fall back to the first option');
+    });
+
+    test('old animal saves become built looks, keeping their hat', () {
+      final fox = AvatarLook.parse('fox:00b06');
+      expect(fox.ears, Ears.fox);
+      expect(fox.hat, Hat.values[11]);
+      expect(AvatarLook.parse('nonsense!').ears, Ears.cat);
     });
 
     test('basic parts are free, the awesome ones cost coins', () {
-      expect(Fur.natural.price, 0);
-      expect(Hat.crown.price, greaterThan(0));
-      final look = Look.parse('cat').copyWith(hat: Hat.crown, fur: Fur.rainbow);
-      expect(look.paidParts.toSet(), {Hat.crown, Fur.rainbow});
+      for (final values in AvatarLook.slots) {
+        expect(values.first.price, 0, reason: '${values.first.runtimeType} needs a free first option');
+        expect(values.where((p) => p.price == 0).length, greaterThan(1));
+      }
+      final look = const AvatarLook().withPart(Hat.crown).withPart(Skin.rainbow);
+      expect(look.paidParts.toSet(), {Hat.crown, Skin.rainbow});
     });
   });
 

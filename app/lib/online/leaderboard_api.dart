@@ -36,7 +36,7 @@ class BoardEntry {
   final int rank;
   final String name;
 
-  /// The player's built character (a saved Look, e.g. "fox:3a102").
+  /// The player's built character (a saved AvatarLook, e.g. "@0a5…").
   final String avatar;
 
   /// Their medals, one tier digit per MedalKind (medals.dart).
@@ -272,8 +272,8 @@ class DemoApi implements LeaderboardApi {
       'SnowyPuffin', 'LuckyLlama', 'PixelHippo', 'CherryMoose', 'SparklyFrog', 'Bouncy_Bear',
     ];
     const avatars = [
-      'cat:00a03', 'dog:02100', 'bunny:51402', 'bear', 'frog:0030a', 'chick:23067', 'panda:02c08', 'fox:00b06',
-      'penguin:21709', 'owl:00825', 'alien:9590a', 'robot:0703', 'dino:4140', 'dragon:6xe68', 'unicorn:a2d29', 'ghost:03b07',
+      '@a26a014159001', '@d613183013999', '@c0308d146290a', '@5199a3211900a', '@h6c5793543b19', '@97e5744118c07', '@d0a1892559c14', '@f10b4a4a74e07',
+      '@b291701423071', '@5768423846a32', '@2223a30724008', '@b52b895a07c86', '@c6617a3031705', '@110928050190a', '@8595710777105', '@87db280352e08',
     ];
     const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown', 'hearts', 'flowers', 'stars', 'neon'];
     for (final (i, n) in names.indexed) {

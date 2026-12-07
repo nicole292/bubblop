@@ -603,8 +603,8 @@ abstract final class CharacterArt {
       case _:
         break;
     }
-    _extra(canvas, c, r, look, eyeX, eyeY);
-    if (hat) _hat(canvas, c, r, look.hat);
+    drawExtra(canvas, c, r, look.extra, eyeX, eyeY);
+    if (hat) drawHat(canvas, c, r, look.hat);
   }
 
   static void _pointyEars(Canvas canvas, Offset c, double r, Paint fill, Paint inner, {double tall = 1}) {
@@ -780,12 +780,14 @@ abstract final class CharacterArt {
     }
   }
 
-  static void _extra(Canvas canvas, Offset c, double r, Look look, double eyeX, double eyeY) {
+  /// Freckles, glasses, a bow tie… for a head of radius [r] at [c], with
+  /// the eyes at ±[eyeX], [eyeY] from [c].
+  static void drawExtra(Canvas canvas, Offset c, double r, Extra extra, double eyeX, double eyeY) {
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    switch (look.extra) {
+    switch (extra) {
       case Extra.none:
         return;
       case Extra.freckles:
@@ -797,7 +799,7 @@ abstract final class CharacterArt {
         }
       case Extra.bowTie || Extra.medal || Extra.scarf:
         final y = c.dy + r * 0.95;
-        if (look.extra == Extra.scarf) {
+        if (extra == Extra.scarf) {
           final band = RRect.fromRectAndRadius(
               Rect.fromCenter(center: Offset(c.dx, y - r * 0.08), width: r * 1.7, height: r * 0.34), Radius.circular(r * 0.17));
           canvas.drawRRect(band, Paint()..color = const Color(0xFFE8344E));
@@ -810,7 +812,7 @@ abstract final class CharacterArt {
           canvas.drawRRect(
               RRect.fromRectAndRadius(Rect.fromLTWH(c.dx + r * 0.35, y - r * 0.05, r * 0.26, r * 0.5), Radius.circular(r * 0.08)),
               Paint()..color = const Color(0xFFC81E3A));
-        } else if (look.extra == Extra.bowTie) {
+        } else if (extra == Extra.bowTie) {
           final bow = Paint()..color = const Color(0xFF7B5CFF);
           canvas.drawPath(
             Path()
@@ -851,12 +853,12 @@ abstract final class CharacterArt {
         final rim = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = r * 0.06
-          ..color = look.extra == Extra.starShades ? const Color(0xFFFF4D9A) : _ink;
+          ..color = extra == Extra.starShades ? const Color(0xFFFF4D9A) : _ink;
         final lens = r * 0.24;
         for (final side in [-1.0, 1.0]) {
-          if (look.extra == Extra.monocle && side < 0) continue;
+          if (extra == Extra.monocle && side < 0) continue;
           final at = c + Offset(side * eyeX, eyeY);
-          switch (look.extra) {
+          switch (extra) {
             case Extra.sunglasses:
               final shape = RRect.fromRectAndRadius(
                   Rect.fromCenter(center: at, width: lens * 2.1, height: lens * 1.6), Radius.circular(lens * 0.55));
@@ -873,7 +875,7 @@ abstract final class CharacterArt {
               canvas.drawCircle(at, lens, rim);
           }
         }
-        if (look.extra == Extra.monocle) {
+        if (extra == Extra.monocle) {
           final at = c + Offset(eyeX, eyeY);
           canvas.drawPath(
             Path()
@@ -906,7 +908,8 @@ abstract final class CharacterArt {
     }
   }
 
-  static void _hat(Canvas canvas, Offset c, double r, Hat hat) {
+  /// [hat] on a head of radius [r] at [c] (its top at c.dy - 0.86 r).
+  static void drawHat(Canvas canvas, Offset c, double r, Hat hat) {
     final top = c.dy - r * 0.86;
     final x = c.dx;
     final outline = Paint()
@@ -1116,12 +1119,15 @@ abstract final class CharacterArt {
   }
 
   /// The round backdrop behind the face, filling the circle in [rect].
-  static void backdrop(Canvas canvas, Rect rect, Look look) {
+  static void backdrop(Canvas canvas, Rect rect, Look look) => drawBackdrop(canvas, rect, look.backdrop, look.character.background);
+
+  /// [backdrop] filling [rect]; [soft] is the plain one's colour.
+  static void drawBackdrop(Canvas canvas, Rect rect, Backdrop backdrop, Color soft) {
     final c = rect.center;
     final s = rect.width;
-    switch (look.backdrop) {
+    switch (backdrop) {
       case Backdrop.soft:
-        canvas.drawRect(rect, Paint()..color = look.character.background);
+        canvas.drawRect(rect, Paint()..color = soft);
       case Backdrop.mint:
         canvas.drawRect(rect, Paint()..color = const Color(0xFFCFF5E4));
       case Backdrop.peach:

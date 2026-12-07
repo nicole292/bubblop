@@ -3,14 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../progress/extras.dart';
+import 'avatar_maker.dart';
 import 'characters.dart';
 
-/// A player's picture: their built character ([Look], saved as text) in
+/// A player's picture: their built character ([AvatarLook], saved as text) in
 /// its round backdrop, inside the frame they chose (bought with coins).
 class PlayerAvatar extends StatelessWidget {
   const PlayerAvatar({super.key, required this.avatar, this.frame, required this.size, this.expression = Expression.happy});
 
-  /// A saved [Look] ("fox", "fox:3a102").
+  /// A saved [AvatarLook] ("@0a3…"; old saves like "fox" still work).
   final String avatar;
   final NameFrame? frame;
   final double size;
@@ -33,7 +34,7 @@ class PlayerAvatar extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 4, offset: const Offset(0, 2))],
             ),
-            child: CharacterFace(look: Look.parse(avatar), size: inner, expression: expression),
+            child: AvatarFace(look: AvatarLook.parse(avatar), size: inner, expression: expression),
           ),
           IgnorePointer(child: CustomPaint(size: Size.square(size), painter: FramePainter(frame, inner: inner / size))),
         ],

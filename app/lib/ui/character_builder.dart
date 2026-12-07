@@ -6,6 +6,7 @@ import '../game/palette.dart';
 import '../online/online.dart';
 import '../progress/progress.dart';
 import 'avatar.dart';
+import 'avatar_maker.dart';
 import 'buttons.dart';
 import 'characters.dart';
 import 'glass.dart';
@@ -13,9 +14,16 @@ import 'type.dart';
 
 /// The parts of a character, one tab each.
 enum _Tab {
-  animal('Animal', Icons.pets_rounded),
-  fur('Colour', Icons.palette_rounded),
-  eyes('Eyes', Icons.remove_red_eye_rounded),
+  skin('Colour', Icons.palette_rounded),
+  head('Shape', Icons.egg_rounded),
+  hair('Hair', Icons.content_cut_rounded),
+  hairColor('Hair colour', Icons.brush_rounded),
+  eyes('Eyes', Icons.visibility_rounded),
+  brows('Brows', Icons.face_rounded),
+  mouth('Mouth', Icons.sentiment_very_satisfied_rounded),
+  nose('Nose', Icons.water_drop_rounded),
+  ears('Ears', Icons.hearing_rounded),
+  cheeks('Cheeks', Icons.favorite_rounded),
   hat('Hat', Icons.school_rounded),
   extra('Extras', Icons.auto_awesome_rounded),
   backdrop('Back', Icons.wallpaper_rounded);
@@ -23,12 +31,28 @@ enum _Tab {
   const _Tab(this.label, this.icon);
   final String label;
   final IconData icon;
+
+  List<LookPart> get options => switch (this) {
+        skin => Skin.values,
+        head => HeadShape.values,
+        hair => Hair.values,
+        hairColor => HairColor.values,
+        eyes => EyeStyle.values,
+        brows => Brows.values,
+        mouth => Mouth.values,
+        nose => Nose.values,
+        ears => Ears.values,
+        cheeks => Cheeks.values,
+        hat => Hat.values,
+        extra => Extra.values.where((e) => e != Extra.freckles).toList(),
+        backdrop => Backdrop.values,
+      };
 }
 
-/// Build a character: pick an animal (all free), then its colour, eyes,
-/// hat, extra and backdrop. Basic parts are free; the fancy ones cost
-/// coins, bought once with a tap (and a "Buy?" card). Each tile shows your
-/// character wearing that part.
+/// Build a character from scratch: face colour, shape, hair, eyes, brows,
+/// mouth, nose, ears, cheeks, hat, extras and backdrop. Basic parts are
+/// free; the fancy ones cost coins, bought once with a tap (and an "Unlock"
+/// card). Each tile shows your character wearing that part.
 class CharacterBuilder extends StatefulWidget {
   const CharacterBuilder({
     super.key,
@@ -39,9 +63,9 @@ class CharacterBuilder extends StatefulWidget {
     this.columns = 5,
   });
 
-  final Look look;
+  final AvatarLook look;
   final Progress progress;
-  final ValueChanged<Look> onChanged;
+  final ValueChanged<AvatarLook> onChanged;
   final VoidCallback onTap;
 
   /// Tiles per row.
@@ -52,24 +76,25 @@ class CharacterBuilder extends StatefulWidget {
 }
 
 class _CharacterBuilderState extends State<CharacterBuilder> {
-  _Tab _tab = _Tab.animal;
+  _Tab _tab = _Tab.skin;
+  final _random = math.Random();
 
   bool _owns(LookPart p) => p.price == 0 || widget.progress.ownsItem(lookPartId(p));
 
-  List<(Look, LookPart?, String)> _options() {
-    final l = widget.look;
-    return switch (_tab) {
-      _Tab.animal => [for (final c in Character.values) (l.copyWith(character: c), null, c.label)],
-      _Tab.fur => [for (final f in Fur.values) (l.copyWith(fur: f), f, f.label)],
-      _Tab.eyes => [for (final e in Eyes.values) (l.copyWith(eyes: e), e, e.label)],
-      _Tab.hat => [for (final h in Hat.values) (l.copyWith(hat: h), h, h.label)],
-      _Tab.extra => [for (final x in Extra.values) (l.copyWith(extra: x), x, x.label)],
-      _Tab.backdrop => [for (final b in Backdrop.values) (l.copyWith(backdrop: b), b, b.label)],
-    };
+  List<(AvatarLook, LookPart, String)> _options() {
+    var l = widget.look;
+    // Hair colours on a bald head would all look the same.
+    if (_tab == _Tab.hairColor && l.hair == Hair.none) l = l.withPart(Hair.short);
+    return [for (final p in _tab.options) (l.withPart(p), p, p.label)];
   }
 
-  Future<void> _pick(Look look, LookPart? part) async {
-    if (part == null || _owns(part)) {
+  void _surprise() {
+    widget.onTap();
+    widget.onChanged(AvatarLook.random(_random, canUse: (p) => _owns(p) && p != Extra.freckles));
+  }
+
+  Future<void> _pick(AvatarLook look, LookPart part) async {
+    if (_owns(part)) {
       widget.onTap();
       widget.onChanged(look);
       return;
@@ -107,7 +132,7 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
             children: [
               Text('UNLOCK', style: PopType.panelTitle),
               const SizedBox(height: 10),
-              CharacterFace(look: look, size: 130, expression: Expression.wow),
+              AvatarFace(look: look, size: 130, expression: Expression.wow),
               const SizedBox(height: 10),
               Text(part.label, style: PopType.of(26, 1000, color: Palette.accent)),
               const SizedBox(height: 6),
@@ -138,48 +163,74 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
       builder: (context, _) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The tabs, as round icon chips.
+          // The parts, as round icon chips in a row you can swipe, and a
+          // dice for a surprise character.
           SizedBox(
-            height: 58,
+            height: 60,
             child: Row(
               children: [
-                for (final t in _Tab.values)
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        widget.onTap();
-                        setState(() => _tab = t);
-                      },
-                      child: Column(
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: t == _tab
-                                  ? const LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [Palette.buttonStart, Palette.buttonEnd],
-                                    )
-                                  : null,
-                              color: t == _tab ? null : Palette.well,
+                Expanded(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final t in _Tab.values)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            widget.onTap();
+                            setState(() => _tab = t);
+                          },
+                          child: SizedBox(
+                            width: 58,
+                            child: Column(
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: t == _tab
+                                        ? const LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [Palette.buttonStart, Palette.buttonEnd],
+                                          )
+                                        : null,
+                                    color: t == _tab ? null : Palette.well,
+                                  ),
+                                  child: Icon(t.icon, size: 20, color: t == _tab ? Colors.white : Palette.inkSoft),
+                                ),
+                                const SizedBox(height: 2),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(t.label,
+                                      style: PopType.of(11, 900, color: t == _tab ? Palette.accent : Palette.inkSoft)),
+                                ),
+                              ],
                             ),
-                            child: Icon(t.icon, size: 21, color: t == _tab ? Colors.white : Palette.inkSoft),
                           ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(t.label,
-                                style: PopType.of(11, 900, color: t == _tab ? Palette.accent : Palette.inkSoft)),
-                          ),
-                        ],
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: 'Surprise me!',
+                  child: GestureDetector(
+                    onTap: _surprise,
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF9B7BFF), Color(0xFF7B5CFF)]),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: const [BoxShadow(color: Color(0x557B5CFF), blurRadius: 8, offset: Offset(0, 3))],
                       ),
+                      child: const Icon(Icons.casino_rounded, color: Colors.white, size: 26),
                     ),
                   ),
+                ),
               ],
             ),
           ),
@@ -198,7 +249,7 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
                       look: look,
                       label: label,
                       size: tile,
-                      price: part == null || _owns(part) ? 0 : part.price,
+                      price: _owns(part) ? 0 : part.price,
                       selected: look == widget.look,
                       onTap: () => _pick(look, part),
                     ),
@@ -221,7 +272,7 @@ class _Tile extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
-  final Look look;
+  final AvatarLook look;
   final String label;
   final double size;
 
@@ -253,7 +304,7 @@ class _Tile extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    CharacterFace(look: look, size: size - 11),
+                    AvatarFace(look: look, size: size - 11),
                     if (locked)
                       Positioned(
                         right: -4,
@@ -319,7 +370,7 @@ class _Editor extends StatefulWidget {
 }
 
 class _EditorState extends State<_Editor> {
-  late Look _look = Look.parse(widget.online.avatar);
+  late AvatarLook _look = AvatarLook.parse(widget.online.avatar);
 
   @override
   Widget build(BuildContext context) {

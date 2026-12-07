@@ -320,6 +320,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 progress: widget.progress,
                 onBack: () => _show(_Mode.home),
                 onTap: _tap,
+                onMedals: () {
+                  _awardsBack = _Mode.ranks;
+                  _show(_Mode.achievements);
+                },
               ),
             ),
           if (_mode == _Mode.levels || _mode == _Mode.achievements || _mode == _Mode.style)
