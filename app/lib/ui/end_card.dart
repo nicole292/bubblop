@@ -211,20 +211,26 @@ class EndTitle extends StatelessWidget {
   }
 }
 
-/// One number in a soft tile, with what it is under it.
+/// One number in a soft tile, with a small icon and what it is under it.
+/// Tiles side by side share one number style, so they always match.
 class EndStat extends StatelessWidget {
-  const EndStat({super.key, required this.value, required this.label, this.icon, this.highlight = false});
+  const EndStat({super.key, required this.value, required this.label, required this.icon, this.highlight = false});
+
+  /// The number, as text (see [EndStat.numberStyle]).
   final Widget value;
   final String label;
-  final Widget? icon;
+  final IconData icon;
 
-  /// A new best: a gold rim and a warm tint.
+  /// A new best: a gold rim, a warm tint and a soft glow.
   final bool highlight;
+
+  static TextStyle get numberStyle => PopType.of(28, 1000, numbers: true).copyWith(height: 1.15);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: highlight ? const Color(0xFFFFF6DA) : Palette.well,
         borderRadius: BorderRadius.circular(20),
@@ -232,42 +238,44 @@ class EndStat extends StatelessWidget {
         boxShadow: highlight ? [BoxShadow(color: Palette.gold.withValues(alpha: 0.35), blurRadius: 14)] : null,
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          FittedBox(fit: BoxFit.scaleDown, child: value),
+          const SizedBox(height: 2),
           Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[icon!, const SizedBox(width: 6)],
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: value)),
+              Icon(icon, size: 15, color: Palette.gold),
+              const SizedBox(width: 4),
+              Text(label, style: PopType.of(11, 1000, color: Palette.inkSoft, spacing: 1.2)),
             ],
           ),
-          const SizedBox(height: 1),
-          Text(label, style: PopType.of(11, 900, color: Palette.inkSoft, spacing: 1.2)),
         ],
       ),
     );
   }
 }
 
-/// A round white bubble button with a word under it, for the actions under
-/// the big button (Home, Replay, Levels, Undo). An optional [tag] sits on
-/// its top-right, like the undo price.
-class BubbleAction extends StatefulWidget {
-  const BubbleAction({super.key, required this.icon, required this.label, required this.onTap, this.tag});
+/// A wide, light second-choice button (Home, Undo, Levels, Replay): white
+/// with a soft lip, icon and word side by side, and an optional [tag] on its
+/// top-right corner (the undo price).
+class EndAction extends StatefulWidget {
+  const EndAction({super.key, required this.icon, required this.label, required this.onTap, this.tag});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final Widget? tag;
 
   @override
-  State<BubbleAction> createState() => _BubbleActionState();
+  State<EndAction> createState() => _EndActionState();
 }
 
-class _BubbleActionState extends State<BubbleAction> {
+class _EndActionState extends State<EndAction> {
   bool _down = false;
 
   @override
   Widget build(BuildContext context) {
+    const lip = 4.0;
     return Semantics(
       button: true,
       label: widget.label,
@@ -279,36 +287,38 @@ class _BubbleActionState extends State<BubbleAction> {
           setState(() => _down = false);
           widget.onTap();
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 90),
-                  width: 54,
-                  height: 54,
-                  margin: EdgeInsets.only(top: _down ? 3 : 0, bottom: _down ? 0 : 3),
+            SizedBox(
+              height: 50 + lip,
+              child: AnimatedPadding(
+                duration: const Duration(milliseconds: 80),
+                padding: EdgeInsets.only(top: _down ? lip : 0, bottom: _down ? 0 : lip),
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Palette.card, Palette.well],
-                    ),
-                    border: Border.all(color: Palette.pipEmpty, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(color: Palette.pipEmpty, offset: Offset(0, _down ? 0 : 3)),
+                    color: Palette.card,
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(color: Palette.pipEmpty, width: 2),
+                    boxShadow: [BoxShadow(color: Palette.pipEmpty, offset: Offset(0, _down ? 0 : lip))],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(widget.icon, color: Palette.ink, size: 20),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(widget.label, style: PopType.of(15, 1000, color: Palette.ink)),
+                        ),
+                      ),
                     ],
                   ),
-                  child: Icon(widget.icon, color: Palette.ink, size: 26),
                 ),
-                if (widget.tag != null) Positioned(right: -10, top: -6, child: IgnorePointer(child: widget.tag!)),
-              ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(widget.label, style: PopType.of(12, 900, color: Palette.inkSoft)),
+            if (widget.tag != null) Positioned(right: -6, top: -9, child: IgnorePointer(child: widget.tag!)),
           ],
         ),
       ),
@@ -316,14 +326,15 @@ class _BubbleActionState extends State<BubbleAction> {
   }
 }
 
-/// Undo as a bubble action, with its price (FREE or coins) on the corner.
-class UndoBubble extends StatelessWidget {
-  const UndoBubble({super.key, required this.cost, required this.onTap});
+/// Undo as a wide second-choice button, with its price (FREE or coins) on
+/// the corner.
+class UndoAction extends StatelessWidget {
+  const UndoAction({super.key, required this.cost, required this.onTap});
   final int cost;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => BubbleAction(
+  Widget build(BuildContext context) => EndAction(
     icon: Icons.undo_rounded,
     label: 'Undo',
     onTap: onTap,
@@ -331,18 +342,17 @@ class UndoBubble extends StatelessWidget {
   );
 }
 
-/// A row of bubble actions, evenly spaced.
-class BubbleActions extends StatelessWidget {
-  const BubbleActions({super.key, required this.children});
+/// The second-choice buttons under the big one, sharing the card's width.
+class EndActions extends StatelessWidget {
+  const EndActions({super.key, required this.children});
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) const SizedBox(width: 26),
-        children[i],
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(child: children[i]),
       ],
     ],
   );

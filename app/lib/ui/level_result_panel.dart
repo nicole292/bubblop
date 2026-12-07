@@ -114,12 +114,12 @@ class LevelResultPanel extends StatelessWidget {
         const SizedBox(height: 18),
         if (!last) ...[
           BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext, festive: false),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
         ],
-        BubbleActions(
+        EndActions(
           children: [
-            BubbleAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
-            BubbleAction(icon: Icons.replay_rounded, label: 'Replay', onTap: onReplay),
+            EndAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
+            EndAction(icon: Icons.replay_rounded, label: 'Replay', onTap: onReplay),
           ],
         ),
       ],
@@ -146,11 +146,11 @@ class LevelResultPanel extends StatelessWidget {
         for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
         BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, festive: false),
-        const SizedBox(height: 12),
-        BubbleActions(
+        const SizedBox(height: 10),
+        EndActions(
           children: [
-            BubbleAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
-            if (undoCost case final cost? when onUndo != null) UndoBubble(cost: cost, onTap: onUndo!),
+            EndAction(icon: Icons.map_rounded, label: 'Levels', onTap: onLevels),
+            if (undoCost case final cost? when onUndo != null) UndoAction(cost: cost, onTap: onUndo!),
           ],
         ),
       ],

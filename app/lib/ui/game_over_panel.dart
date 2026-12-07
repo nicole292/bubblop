@@ -7,7 +7,6 @@ import 'avatar.dart';
 import 'buttons.dart';
 import 'characters.dart';
 import 'end_card.dart';
-import 'type.dart';
 
 /// The end of a Classic round: your character peeks out of the bubbly sky
 /// at the top of the card (sad, or amazed at a new best), a cheer, your
@@ -81,12 +80,13 @@ class GameOverPanel extends StatelessWidget {
                     Expanded(
                       child: EndStat(
                         label: 'SCORE',
+                        icon: Icons.star_rounded,
                         highlight: isBest,
                         value: TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0, end: hud.score.toDouble()),
                           duration: const Duration(milliseconds: 900),
                           curve: Curves.easeOutCubic,
-                          builder: (context, v, _) => Text('${v.round()}', style: PopType.of(28, 1000, numbers: true)),
+                          builder: (context, v, _) => Text('${v.round()}', style: EndStat.numberStyle),
                         ),
                       ),
                     ),
@@ -94,19 +94,19 @@ class GameOverPanel extends StatelessWidget {
                     Expanded(
                       child: EndStat(
                         label: 'BEST',
-                        icon: Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 22),
-                        value: Text('$best', style: PopType.of(28, 1000, numbers: true)),
+                        icon: Icons.emoji_events_rounded,
+                        value: Text('$best', style: EndStat.numberStyle),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain, festive: false),
-                const SizedBox(height: 12),
-                BubbleActions(
+                const SizedBox(height: 10),
+                EndActions(
                   children: [
-                    BubbleAction(icon: Icons.home_rounded, label: 'Home', onTap: onHome),
-                    if (undoCost case final cost? when onUndo != null) UndoBubble(cost: cost, onTap: onUndo!),
+                    EndAction(icon: Icons.home_rounded, label: 'Home', onTap: onHome),
+                    if (undoCost case final cost? when onUndo != null) UndoAction(cost: cost, onTap: onUndo!),
                   ],
                 ),
               ],
