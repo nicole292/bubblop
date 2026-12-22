@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import '../game/faces.dart';
 import '../dev/shot_driver.dart';
 import '../game/palette.dart';
-import '../game/season.dart';
-import '../render/winter.dart';
 import '../progress/cosmetics.dart';
 import '../online/online.dart';
 import '../progress/progress.dart';
@@ -21,6 +19,7 @@ import 'settings_sheet.dart';
 import 'shop_sheet.dart';
 import 'orb_icon.dart';
 import 'swatches.dart';
+import 'slow_clock.dart';
 import 'type.dart';
 
 /// The first thing players see: a light, glowing sky with glossy balls
@@ -69,17 +68,18 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
-  late final _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  )..repeat();
+class _HomeScreenState extends State<HomeScreen> {
+  late final _clock = SlowClock(const Duration(seconds: 6));
 
   /// A slow minute-long loop for the drifting balls.
-  late final _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(minutes: 1),
-  )..repeat();
+  late final _drift = SlowClock(const Duration(minutes: 1));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _clock.follow(context);
+    _drift.follow(context);
+  }
 
   @override
   void initState() {
@@ -142,8 +142,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           Positioned.fill(
             child: FloatingBalls(clock: _drift, sprites: widget.sprites),
           ),
-          if (Season.winter)
-            Positioned.fill(child: IgnorePointer(child: _Snowfall(clock: _drift))),
           SafeArea(
             child: ListenableBuilder(
               listenable: Listenable.merge([settings, widget.progress, widget.online]),
@@ -790,18 +788,23 @@ class _SpinButton extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       if (ready)
-                        Container(
-                          width: 52,
-                          height: 52,
+                        OverflowBox(
+                          maxWidth: 76,
+                          maxHeight: 76,
+                          child: Container(
+                          width: 76,
+                          height: 76,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFFD45C).withValues(alpha: 0.5 + 0.3 * math.sin(t * 4)),
-                                blurRadius: 14,
-                                spreadRadius: 2,
-                              ),
-                            ],
+                            // A gradient: far cheaper than a blur drawn again every frame.
+                            gradient: RadialGradient(
+                              colors: [
+                                const Color(0xFFFFD45C).withValues(alpha: 0.7 + 0.3 * math.sin(t * 4)),
+                                const Color(0x00FFD45C),
+                              ],
+                              stops: const [0.68, 1],
+                            ),
+                        ),
                           ),
                         ),
                       Transform.rotate(
@@ -882,41 +885,3 @@ Future<void> showWeeklyPrize(BuildContext context, {required int rank, required 
         ),
       ),
     );
-
-/// Snow drifting down the home screen during the winter event.
-class _Snowfall extends StatelessWidget {
-  const _Snowfall({required this.clock});
-  final Animation<double> clock;
-
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _SnowPainter(clock), size: Size.infinite);
-}
-
-class _SnowPainter extends CustomPainter {
-  _SnowPainter(this.clock) : super(repaint: clock);
-  final Animation<double> clock;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // The clock loops once a minute; every flake keeps its own speed and
-    // place, so the snow falls smoothly and never jumps.
-    final t = clock.value * 60;
-    final random = math.Random(5);
-    final paint = Paint();
-    for (var i = 0; i < 46; i++) {
-      final x0 = random.nextDouble() * size.width;
-      final speed = 20 + random.nextDouble() * 34;
-      final r = 1.5 + random.nextDouble() * 3;
-      final start = random.nextDouble() * (size.height + 20);
-      final y = (start + t * speed) % (size.height + 20) - 10;
-      final x = x0 + math.sin(t * 0.8 + i) * 10;
-      paint.color = Color.fromRGBO(255, 255, 255, 0.55 + r * 0.1);
-      canvas.drawCircle(Offset(x, y), r, paint);
-    }
-    paintSnowDrifts(canvas, size);
-  }
-
-  @override
-  bool shouldRepaint(_SnowPainter old) => false;
-}

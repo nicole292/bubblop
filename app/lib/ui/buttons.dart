@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
-import '../game/season.dart';
-import '../render/winter.dart';
 import '../services/settings.dart';
 import 'type.dart';
 
@@ -17,7 +15,6 @@ class BigButton extends StatefulWidget {
     this.colors = const [Palette.buttonStart, Palette.buttonEnd],
     this.baseColor = Palette.buttonBase,
     this.height = 60,
-    this.festive = true,
     this.textColor = Colors.white,
   });
 
@@ -28,8 +25,6 @@ class BigButton extends StatefulWidget {
   final Color baseColor;
   final double height;
 
-  /// Whether the winter event hangs Christmas lights on it.
-  final bool festive;
   final Color textColor;
 
   @override
@@ -49,17 +44,9 @@ class _BigButtonState extends State<BigButton> {
         setState(() => _down = false);
         widget.onPressed();
       },
-      child: Season.winter && widget.festive
-          ? _festive(_button(depth))
-          : _button(depth),
+      child: _button(depth),
     );
   }
-
-  /// The winter event hangs Christmas lights on the big buttons.
-  Widget _festive(Widget button) => CustomPaint(
-    foregroundPainter: _LightsPainter(widget.height),
-    child: button,
-  );
 
   Widget _button(double depth) {
     return AnimatedContainer(
@@ -108,31 +95,6 @@ class _BigButtonState extends State<BigButton> {
       ),
     );
   }
-}
-
-/// A string of Christmas lights draped along the top of a big button.
-class _LightsPainter extends CustomPainter {
-  _LightsPainter(this.height);
-  final double height;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // The wire runs just above the button so the bulbs only dip over its
-    // top edge, clear of the label.
-    final box = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        0,
-        size.height - height - height * 0.14,
-        size.width,
-        height,
-      ),
-      Radius.circular(height / 2),
-    );
-    paintFairyLights(canvas, box, height * 0.55);
-  }
-
-  @override
-  bool shouldRepaint(_LightsPainter old) => old.height != height;
 }
 
 /// A secondary action: white pill with ink text.

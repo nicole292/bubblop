@@ -20,6 +20,9 @@ import '../game/dev_options.dart';
 ///     `shot NAME` · `burst NAME COUNT SECONDS_APART`
 ///     Coordinates are logical pixels inside the phone.
 ///
+///     POP_SHOT=file reads the script from build/shot_script.txt instead, so
+///     one build can run many scripts.
+///
 ///   --dart-define=POP_SHOT_SCALE=3  saves at 3× (default 2), e.g. 440x956 → 1320×2868.
 class DevPhone extends StatefulWidget {
   const DevPhone({super.key, required this.child});
@@ -50,7 +53,7 @@ class _DevPhoneState extends State<DevPhone> {
     _size = Size(double.parse(m[1]!), double.parse(m[2]!));
     _safe = EdgeInsets.only(top: double.parse(m[3] ?? '0'), bottom: double.parse(m[4] ?? '0'));
     if (DevPhone._script.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _run(DevPhone._script));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _run(DevPhone._script == 'file' ? File('build/shot_script.txt').readAsStringSync() : DevPhone._script));
     }
   }
 
@@ -60,6 +63,10 @@ class _DevPhoneState extends State<DevPhone> {
       final parts = line.trim().split(RegExp(r'\s+'));
       if (parts.first.isEmpty) continue;
       switch (parts.first) {
+        case 'type':
+          // Into the text field that has the focus.
+          final field = FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<EditableTextState>();
+          field?.userUpdateTextEditingValue(TextEditingValue(text: parts[1]), SelectionChangedCause.keyboard);
         case 'wait':
           await _wait(double.parse(parts[1]));
         case 'tap':

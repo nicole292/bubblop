@@ -8,8 +8,6 @@ import '../render/orb_sprites.dart';
 import 'board_layout.dart';
 import 'dev_options.dart';
 import 'faces.dart';
-import 'season.dart';
-import '../render/winter.dart';
 import 'orb_painter.dart';
 import 'palette.dart';
 import 'pop_game.dart';
@@ -336,8 +334,5 @@ class BoardComponent extends Component {
       canvas.drawRRect(RRect.fromRectAndRadius(lane, Radius.circular(cell * 0.42)), paint);
     }
     canvas.restore();
-    // Winter: a cap of snow on the card.
-    // Winter: a string of Christmas lights along the top of the card.
-    if (Season.winter) paintFairyLights(canvas, card, cell);
   }
 }

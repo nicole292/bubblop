@@ -77,8 +77,8 @@ class GlossyBall extends StatelessWidget {
   /// Varies the finish pattern (the colour's index in its set).
   final int seed;
 
-  /// The plain glossy ball, for painters ([_PiecePainter]).
-  static void _paintBall(Canvas canvas, Offset c, double r, Color color) {
+  /// The plain glossy ball, for painters ([_PiecePainter], the look lines).
+  static void paintBall(Canvas canvas, Offset c, double r, Color color) {
     canvas.drawCircle(
       c,
       r,
@@ -86,7 +86,7 @@ class GlossyBall extends StatelessWidget {
         ..shader = RadialGradient(
           center: const Alignment(-0.35, -0.45),
           radius: 0.95,
-          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12 * Palette.shade)!],
           stops: const [0, 0.6, 1],
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
@@ -116,7 +116,7 @@ class GlossyBall extends StatelessWidget {
         gradient: RadialGradient(
           center: const Alignment(-0.35, -0.45),
           radius: 0.95,
-          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12 * Palette.shade)!],
           stops: const [0, 0.6, 1],
         ),
       ),
@@ -134,7 +134,7 @@ class GlossyBall extends StatelessWidget {
 }
 
 /// [GlossyBall]'s look, cut to a piece outline.
-// (The plain ball is painted by GlossyBall._paintBall for finish previews.)
+// (The plain ball is painted by GlossyBall.paintBall for finish previews.)
 class _ShapePainter extends CustomPainter {
   _ShapePainter(this.color, this.shape);
   final Color color;
@@ -153,7 +153,7 @@ class _ShapePainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-0.3, -0.4),
           radius: 0.85,
-          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12 * Palette.shade)!],
           stops: const [0, 0.6, 1],
         ).createShader(cover),
     );
@@ -193,11 +193,11 @@ class _PiecePainter extends CustomPainter {
     canvas.restore();
     final character = pieceCharacter(shape);
     if (character != null) {
-      paintCharacterPiece(canvas, c, r, character, color, () => GlossyBall._paintBall(canvas, c, r * characterHead, color));
+      paintCharacterPiece(canvas, c, r, character, color, () => GlossyBall.paintBall(canvas, c, r * characterHead, color));
     } else if (art != null) {
       PieceArt.paint(canvas, art, color, frame);
     } else if (shape == PieceShape.ball) {
-      GlossyBall._paintBall(canvas, c, r, color);
+      GlossyBall.paintBall(canvas, c, r, color);
     } else {
       _ShapePainter(color, shape).paint(canvas, size);
     }

@@ -92,7 +92,9 @@ class OrbSprites {
         ..setFloat(3, color.r)
         ..setFloat(4, color.g)
         ..setFloat(5, color.b)
-        ..setFloat(6, mode);
+        ..setFloat(6, mode)
+        ..setFloat(7, Palette.shine)
+        ..setFloat(8, Palette.shade);
       canvas.drawRect(full, Paint()..shader = shader);
       shader.dispose();
     }

@@ -101,7 +101,7 @@ class GameOverPanel extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain, festive: false),
+                BigButton(label: 'Play again', icon: Icons.replay_rounded, onPressed: onPlayAgain),
                 const SizedBox(height: 10),
                 EndActions(
                   children: [

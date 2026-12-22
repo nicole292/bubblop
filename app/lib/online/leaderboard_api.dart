@@ -31,8 +31,12 @@ class BoardEntry {
     this.levels = 0,
     this.stars = 0,
     this.best = 0,
+    this.bot = false,
     required this.value,
   });
+
+  /// A game character, not a person (online/crew.dart). Always labelled.
+  final bool bot;
   final int rank;
   final String name;
 
@@ -50,6 +54,19 @@ class BoardEntry {
   /// A NameFrame's name, or '' for none.
   final String frame;
   final int value;
+
+  BoardEntry withRank(int rank) => BoardEntry(
+        rank: rank,
+        name: name,
+        avatar: avatar,
+        frame: frame,
+        medals: medals,
+        levels: levels,
+        stars: stars,
+        best: best,
+        bot: bot,
+        value: value,
+      );
 
   factory BoardEntry.fromJson(Map<String, dynamic> j) => BoardEntry(
         rank: (j['rank'] as num).toInt(),

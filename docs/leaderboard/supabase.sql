@@ -79,7 +79,10 @@ language plpgsql stable as $$
 declare
   plain text := translate(lower(p_name), '013457_', 'oieast');
 begin
-  if p_name is null or p_name !~ '^[A-Za-z0-9_]{3,14}$' then return 'bad_name'; end if;
+  -- Letters of any language (like the app, online/names.dart); 2 are enough
+  -- outside the Latin alphabet.
+  if p_name is null or p_name !~ '^[[:alnum:]_\u0900-\u0DFF\u0E00-\u0E7F]{2,14}$' then return 'bad_name'; end if;
+  if p_name ~ '^[A-Za-z0-9_]{0,2}$' then return 'bad_name'; end if;
   if exists (select 1 from public.banned_words w where position(w.word in plain) > 0) then return 'bad_name'; end if;
   return null;
 end $$;

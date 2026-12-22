@@ -73,6 +73,7 @@ class Progress extends ChangeNotifier {
       if (level != null) _best[level] = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
     }
     _rewarded.addAll((prefs.getStringList(_rewardedKey) ?? const []).map(int.tryParse).whereType<int>());
+    _skipped.addAll((prefs.getStringList(_skippedKey) ?? const []).map(int.tryParse).whereType<int>());
     _unlocked = math.max(prefs.getInt(_unlockedKey) ?? 1, _derivedUnlocked);
     _coins = prefs.getInt(_coinsKey) ?? 0;
     for (final entry in prefs.getStringList(_stockKey) ?? const <String>[]) {
@@ -124,6 +125,7 @@ class Progress extends ChangeNotifier {
 
   static const _completedKey = 'progress.completed';
   static const _rewardedKey = 'progress.rewarded';
+  static const _skippedKey = 'progress.skipped';
   static const _unlockedKey = 'progress.unlocked';
   static const _coinsKey = 'progress.coins';
   static const _stockKey = 'progress.stock';
@@ -166,6 +168,9 @@ class Progress extends ChangeNotifier {
 
   final _best = <int, int>{};
   final _rewarded = <int>{};
+
+  /// Levels passed with coins ([skipLevel]), not won yet.
+  final _skipped = <int>{};
   int _unlocked = 1;
   int _coins = 0;
   final _stock = <PowerUp, int>{};
@@ -189,7 +194,7 @@ class Progress extends ChangeNotifier {
 
   int get _derivedUnlocked {
     var next = 1;
-    while (_best.containsKey(next)) {
+    while (_best.containsKey(next) || _skipped.contains(next)) {
       next++;
     }
     return math.min(next, Campaign.count);
@@ -200,6 +205,39 @@ class Progress extends ChangeNotifier {
   bool isUnlocked(int level) => level >= 1 && level <= _unlocked;
   bool isCompleted(int level) => _best.containsKey(level);
   int get completedCount => _best.length;
+
+  /// Passed with coins and not won yet. It can still be played for its
+  /// stars, coins and gift.
+  bool isSkipped(int level) => _skipped.contains(level);
+
+  /// What skipping [level] costs: a few levels' worth of coins, growing
+  /// with what levels pay.
+  static int skipPrice(int level) => level <= 20
+      ? 150
+      : level <= 60
+      ? 200
+      : 300;
+
+  /// The level a skip would pass, or null when there is nothing to skip
+  /// (the last level can't be).
+  int? get skippableLevel => allCompleted || currentLevel >= Campaign.count ? null : currentLevel;
+
+  /// Pays to pass the current level and opens the next one. Returns the
+  /// level skipped, or null (paying nothing) if it can't be.
+  int? skipLevel() {
+    final level = skippableLevel;
+    if (level == null || _coins < skipPrice(level)) return null;
+    _coins -= skipPrice(level);
+    _skipped.add(level);
+    _unlocked = math.max(_unlocked, _derivedUnlocked);
+    _save();
+    notifyListeners();
+    return level;
+  }
+
+  /// The highest level shown on the map: levels come out of the clouds ten
+  /// at a time.
+  int get visibleLevels => math.min(Campaign.count, ((currentLevel - 1) ~/ 10 + 1) * 10);
   bool get allCompleted => completedCount >= Campaign.count;
   int? bestScore(int level) => _best[level];
 
@@ -217,6 +255,7 @@ class Progress extends ChangeNotifier {
     final firstTime = !_rewarded.contains(level);
     final previousBest = _best[level];
     _best[level] = math.max(_best[level] ?? 0, score);
+    _skipped.remove(level);
     final starsBefore = _stars[level] ?? 0;
     _stars[level] = math.max(starsBefore, stars.clamp(1, 3));
     if (clean) _stats[Metric.cleanWins] = stat(Metric.cleanWins) + 1;
@@ -669,6 +708,7 @@ class Progress extends ChangeNotifier {
     if (prefs == null) return;
     prefs.setStringList(_completedKey, [for (final e in _best.entries) '${e.key}:${e.value}']);
     prefs.setStringList(_rewardedKey, [for (final l in _rewarded) '$l']);
+    prefs.setStringList(_skippedKey, [for (final l in _skipped) '$l']);
     prefs.setInt(_unlockedKey, _unlocked);
     prefs.setInt(_coinsKey, _coins);
     prefs.setStringList(_stockKey, [for (final e in _stock.entries) '${e.key.name}:${e.value}']);

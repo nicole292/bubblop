@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../progress/cosmetics.dart';
-import '../game/season.dart';
 import 'effects.dart' show BitGlyph;
 
 /// How far past the ball radius a shaped piece's material is drawn, so the
@@ -74,8 +73,7 @@ Path _flower(double r) {
 /// What a piece bursts into when it pops, on top of the usual confetti:
 /// the plain ball has nothing extra, every other shape has its own bits.
 BitGlyph? popGlyph(PieceShape shape) => switch (shape) {
-      // Plain balls burst into snowflakes during the winter event.
-      PieceShape.ball => Season.winter ? BitGlyph.snowflake : null,
+      PieceShape.ball => null,
       PieceShape.jelly => BitGlyph.cube,
       PieceShape.heart => BitGlyph.heart,
       PieceShape.star || PieceShape.planet || PieceShape.moon => BitGlyph.star,

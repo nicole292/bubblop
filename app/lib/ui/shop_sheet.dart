@@ -14,13 +14,15 @@ import 'type.dart';
 /// of power-ups for less) you can swipe through, then every power-up as a
 /// tile with a − / + picker and a Buy button. Opens from the power-up bar
 /// while playing, and from a level's card. [highlight] makes that item
-/// bounce.
+/// bounce. [onSkipped] is told the level a "skip this level" passed, after
+/// the shop has closed.
 Future<void> showShop(
   BuildContext context, {
   required Progress progress,
   PowerUp? highlight,
   VoidCallback? onBought,
   VoidCallback? onDeny,
+  ValueChanged<int>? onSkipped,
 }) =>
     showDialog<void>(
       context: context,
@@ -30,11 +32,13 @@ Future<void> showShop(
         highlight: highlight,
         onBought: onBought,
         onDeny: onDeny,
+        onSkipped: onSkipped,
       ),
     );
 
 class _ShopSheet extends StatelessWidget {
-  const _ShopSheet({required this.progress, this.highlight, this.onBought, this.onDeny});
+  const _ShopSheet({required this.progress, this.highlight, this.onBought, this.onDeny, this.onSkipped});
+  final ValueChanged<int>? onSkipped;
   final Progress progress;
   final PowerUp? highlight;
   final VoidCallback? onBought;
@@ -91,6 +95,26 @@ class _ShopSheet extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
+                        if (progress.skippableLevel case final level?) ...[
+                          section('STUCK?', Icons.fast_forward_rounded),
+                          _SkipCard(
+                            level: level,
+                            price: Progress.skipPrice(level),
+                            affordable: progress.coins >= Progress.skipPrice(level),
+                            onSkip: () {
+                              final skipped = progress.skipLevel();
+                              if (skipped == null) {
+                                onDeny?.call();
+                                return;
+                              }
+                              onBought?.call();
+                              Navigator.pop(context);
+                              onSkipped?.call(skipped);
+                            },
+                            onDeny: onDeny,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         section('POWER-UPS', Icons.bolt_rounded),
                         LayoutBuilder(
                           builder: (context, box) {
@@ -513,6 +537,60 @@ class _Stepper extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Skip the level you're stuck on: which one, what happens, and the price.
+class _SkipCard extends StatelessWidget {
+  const _SkipCard({required this.level, required this.price, required this.affordable, required this.onSkip, this.onDeny});
+  final int level;
+  final int price;
+  final bool affordable;
+  final VoidCallback onSkip;
+  final VoidCallback? onDeny;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Palette.card,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 8, offset: const Offset(0, 3))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFA68BFF), Color(0xFF6A4BE0)],
+                ),
+                border: Border.all(color: Colors.white, width: 2.5),
+              ),
+              child: const Icon(Icons.fast_forward_rounded, color: Colors.white, size: 32),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(fit: BoxFit.scaleDown, child: Text('Skip level $level', style: PopType.of(17, 1000))),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Go to the next one. Win it later for its stars and coins.',
+                    style: PopType.of(11.5, 800, color: Palette.inkSoft).copyWith(height: 1.15),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(width: 92, child: _BuyButton(total: price, enabled: affordable, onPressed: affordable ? onSkip : onDeny)),
+          ],
+        ),
+      );
 }
 
 /// The glossy orange-pink Buy button with the price, on a darker edge so

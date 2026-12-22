@@ -11,9 +11,8 @@ uniform vec2 uSize;     // sprite size in pixels
 uniform float uRadius;  // ball radius in pixels
 uniform vec3 uColor;    // base colour, 0..1
 uniform float uMode;    // 0 = glossy ball, 1 = white shell bubble
-
-// How strong the shine is; keep the same as Palette.shine.
-const float SHINE = 0.7;
+uniform float uShine;   // strength of the highlights (Palette.shine)
+uniform float uShade;   // darkness of the shaded side (Palette.shade)
 
 out vec4 fragColor;
 
@@ -44,16 +43,16 @@ void main() {
   if (uMode < 0.5) {
     // Mostly the ball's own solid colour: gentle shading, no heavy gloss.
     vec3 base = uColor;
-    vec3 light = mix(base, vec3(1.0), 0.16 * SHINE);
-    vec3 dark = base * 0.80;
+    vec3 light = mix(base, vec3(1.0), 0.16);
+    vec3 dark = base * (1.0 - 0.20 * uShade);
 
     vec3 col = mix(dark, light, smoothstep(-0.45, 0.95, lit));
     // Light bounced up from the white board onto the lower rim.
-    col += vec3(1.0) * 0.10 * SHINE * edge * smoothstep(0.3, 0.95, p.y);
-    col = mix(col, vec3(1.0), shine * 0.55 * SHINE);
-    col += vec3(1.0) * spot * 0.30 * SHINE;
+    col += vec3(1.0) * 0.10 * uShine * edge * smoothstep(0.3, 0.95, p.y);
+    col = mix(col, vec3(1.0), shine * 0.55 * uShine);
+    col += vec3(1.0) * spot * 0.30 * uShine;
     // A whisper of contour so balls never merge into each other.
-    col *= mix(1.0, 0.88, smoothstep(0.93, 1.0, d));
+    col *= mix(1.0, 1.0 - 0.12 * uShade, smoothstep(0.93, 1.0, d));
 
     fragColor = vec4(clamp(col, 0.0, 1.0) * mask, mask);
   } else {
@@ -61,8 +60,8 @@ void main() {
     float a = 0.46 + 0.30 * smoothstep(0.55, 1.0, d);
     float ring = smoothstep(0.83, 0.88, d);
     a = mix(a, 0.96, ring);
-    a = max(a, shine * 0.85 * SHINE);
-    a = clamp(a + spot * 0.4 * SHINE, 0.0, 1.0) * mask;
+    a = max(a, shine * 0.85 * uShine);
+    a = clamp(a + spot * 0.4 * uShine, 0.0, 1.0) * mask;
     vec3 col = mix(vec3(1.0), vec3(0.90, 0.92, 1.0), edge * (1.0 - ring));
     fragColor = vec4(col * a, a);
   }

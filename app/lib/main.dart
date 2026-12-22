@@ -46,10 +46,11 @@ Future<void> main() async {
   }
   // Screenshot runs play against pretend players.
   final online = DevPhone.enabled
-      ? Online.memory(api: DemoApi(), name: DevOptions.playerName == '-' ? null : DevOptions.playerName)
+      ? Online.memory(api: DevOptions.server ? DemoApi() : null, name: DevOptions.playerName == '-' ? null : DevOptions.playerName)
       : await Online.load(api: LeaderboardApi.fromConfig());
   online.watch(progress, settings);
   await PieceArt.load();
+  Palette.setLook(shine: settings.shine, light: settings.light);
   // The chosen ball set, shape and sky style everything from the first frame.
   Palette.apply(balls: progress.balls, shape: progress.shape, sky: progress.sky);
   final sfx = Sfx(settings);

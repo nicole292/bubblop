@@ -13,12 +13,13 @@ import 'avatar_maker.dart';
 import 'buttons.dart';
 import 'character_builder.dart';
 import 'glass.dart';
-import 'home_screen.dart' show BubblopLogo, FloatingBalls;
+import 'home_screen.dart' show FloatingBalls;
+import 'slow_clock.dart';
 import 'type.dart';
 
-/// The first screen on a new install: the bouncing logo, balls floating up,
-/// and a big friendly character who says hi with the name you type. Pick a
-/// name and a character, and you're on the leaderboards.
+/// The first screen on a new install, kept to one thing: your name. It
+/// already has a friendly one filled in to keep or change, with your Blop
+/// above it (the pencil opens the avatar options) and Save below.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({
     super.key,
@@ -38,9 +39,16 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateMixin {
-  late final _clock = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
-  late final _drift = AnimationController(vsync: this, duration: const Duration(minutes: 1))..repeat();
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  late final _clock = SlowClock(const Duration(seconds: 6));
+  late final _drift = SlowClock(const Duration(minutes: 1));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _clock.follow(context);
+    _drift.follow(context);
+  }
 
   @override
   void dispose() {
@@ -61,20 +69,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    children: [
-                      Transform.scale(scale: 0.78, child: BubblopLogo(clock: _clock, sprites: widget.sprites)),
-                      NameForm(
+                  child: NameForm(
                         online: widget.online,
                         progress: widget.progress,
-                        button: "Let's play!",
+                        button: 'Save',
                         onDone: widget.onDone,
                         onTap: widget.onTap,
                         clock: _clock,
                         greeting: true,
                       ),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -107,7 +110,8 @@ class NameForm extends StatefulWidget {
   /// Makes the character bob and its rays turn (welcome screen).
   final Animation<double>? clock;
 
-  /// Show the big character saying hi (welcome screen).
+  /// The welcome screen: a suggested name, and the character with a pencil
+  /// that opens the avatar options, instead of all of them on the card.
   final bool greeting;
 
   @override
@@ -116,7 +120,7 @@ class NameForm extends StatefulWidget {
 
 class _NameFormState extends State<NameForm> {
   final _random = math.Random();
-  late final _text = TextEditingController(text: widget.online.name ?? '');
+  late final _text = TextEditingController(text: widget.online.name ?? (widget.greeting ? PlayerNames.random(_random) : ''));
   late AvatarLook _look = AvatarLook.parse(widget.online.avatar);
   String? _error;
   bool _busy = false;
@@ -154,21 +158,31 @@ class _NameFormState extends State<NameForm> {
     }
   }
 
+  /// All the avatar options, in a card of their own.
+  Future<void> _editLook() async {
+    widget.onTap();
+    final look = await showDialog<AvatarLook>(
+      context: context,
+      barrierColor: Palette.scrim.withValues(alpha: 0.45),
+      builder: (context) => _LookEditor(look: _look, progress: widget.progress, onTap: widget.onTap),
+    );
+    if (look != null && mounted) setState(() => _look = look);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final name = _text.text.trim();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.greeting) ...[
-          _Hello(look: _look, name: name, clock: widget.clock),
-          const SizedBox(height: 10),
+          _EditableBlop(look: _look, clock: widget.clock, onEdit: _editLook),
+          const SizedBox(height: 14),
         ] else ...[
           PlayerAvatar(avatar: _look.encode(), frame: widget.progress.frame, size: 110),
           const SizedBox(height: 10),
         ],
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, widget.greeting ? 18 : 16, 16, 16),
           decoration: BoxDecoration(
             color: Palette.card,
             borderRadius: BorderRadius.circular(28),
@@ -176,6 +190,10 @@ class _NameFormState extends State<NameForm> {
           ),
           child: Column(
             children: [
+              if (widget.greeting) ...[
+                Text('Your player name', style: PopType.of(18, 1000)),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -185,7 +203,8 @@ class _NameFormState extends State<NameForm> {
                       textAlign: TextAlign.center,
                       autocorrect: false,
                       enableSuggestions: false,
-                      style: PopType.of(21, 1000, color: Palette.accent),
+                      // Smaller for a long name, so all of it shows.
+                      style: PopType.of(_text.text.length > 11 ? 17 : 21, 1000, color: Palette.accent),
                       onChanged: (_) => setState(() => _error = null),
                       onSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
@@ -194,7 +213,7 @@ class _NameFormState extends State<NameForm> {
                         hintStyle: PopType.of(17, 800, color: Palette.inkSoft),
                         filled: true,
                         fillColor: Palette.well,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
                       ),
                     ),
@@ -213,22 +232,24 @@ class _NameFormState extends State<NameForm> {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+                padding: EdgeInsets.fromLTRB(4, 8, 4, widget.greeting ? 16 : 10),
                 child: Text(
                   _error ?? "Everyone will see this name. Don't use your real name!",
                   textAlign: TextAlign.center,
                   style: PopType.of(12, 800, color: _error != null ? Palette.danger : Palette.inkSoft),
                 ),
               ),
-              Text('Dress up your Blop', style: PopType.of(16, 1000)),
-              const SizedBox(height: 8),
-              CharacterBuilder(
-                look: _look,
-                progress: widget.progress,
-                onTap: widget.onTap,
-                onChanged: (look) => setState(() => _look = look),
-              ),
-              const SizedBox(height: 16),
+              if (!widget.greeting) ...[
+                Text('Dress up your Blop', style: PopType.of(16, 1000)),
+                const SizedBox(height: 8),
+                CharacterBuilder(
+                  look: _look,
+                  progress: widget.progress,
+                  onTap: widget.onTap,
+                  onChanged: (look) => setState(() => _look = look),
+                ),
+                const SizedBox(height: 16),
+              ],
               BigButton(
                 label: _busy ? 'Saving…' : widget.button,
                 icon: Icons.check_rounded,
@@ -244,106 +265,128 @@ class _NameFormState extends State<NameForm> {
   }
 }
 
-/// The big character, bobbing, with sun rays turning behind it and a
-/// speech bubble: "Hi! I'm FizzyOtter27".
-class _Hello extends StatelessWidget {
-  const _Hello({required this.look, required this.name, this.clock});
+/// Your Blop, bobbing in front of slowly turning rays, with a pencil to
+/// change how it looks. Tapping anywhere on it works too.
+class _EditableBlop extends StatelessWidget {
+  const _EditableBlop({required this.look, required this.onEdit, this.clock});
   final AvatarLook look;
-  final String name;
+  final VoidCallback onEdit;
   final Animation<double>? clock;
 
   @override
   Widget build(BuildContext context) {
     final clock = this.clock ?? const AlwaysStoppedAnimation(0.0);
-    return SizedBox(
-      height: 190,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox.square(
-            dimension: 170,
-            child: AnimatedBuilder(
-              animation: clock,
-              builder: (context, child) {
-                final t = clock.value * math.pi * 2;
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Transform.rotate(
-                      angle: t / 3,
-                      child: CustomPaint(size: const Size.square(170), painter: _RaysPainter()),
+    return Semantics(
+      button: true,
+      label: 'Edit your avatar',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onEdit,
+        child: SizedBox.square(
+          dimension: 210,
+          child: AnimatedBuilder(
+            animation: clock,
+            builder: (context, child) {
+              final t = clock.value * math.pi * 2;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.rotate(angle: t / 12, child: CustomPaint(size: const Size.square(210), painter: _RaysPainter())),
+                  Transform.translate(offset: Offset(0, -5 * math.sin(t * 2).abs()), child: child),
+                ],
+              );
+            },
+            child: SizedBox.square(
+              dimension: 156,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 5),
+                      boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 16, offset: Offset(0, 6))],
                     ),
-                    Transform.translate(
-                      offset: Offset(0, -6 * math.sin(t * 3).abs()),
-                      child: Transform.rotate(angle: 0.05 * math.sin(t * 3), child: child),
-                    ),
-                  ],
-                );
-              },
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                transitionBuilder: (child, a) =>
-                    ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.elasticOut), child: child),
-                child: Container(
-                  key: ValueKey(look.skin),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 5),
-                    boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 16, offset: Offset(0, 6))],
+                    child: AvatarFace(look: look, size: 146),
                   ),
-                  child: AvatarFace(look: look, size: 118),
-                ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Palette.buttonStart, Palette.buttonEnd],
+                        ),
+                        border: Border.all(color: Colors.white, width: 3.5),
+                        boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 8, offset: Offset(0, 3))],
+                      ),
+                      child: const Icon(Icons.edit_rounded, color: Colors.white, size: 24),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 70),
-              child: _Bubble(text: name.isEmpty ? "Hi! What's\nyour name?" : "Hi! I'm\n$name"),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A white speech bubble with a tail on its left.
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _BubblePainter(),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 10, 14, 12),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(text, style: PopType.of(17, 1000, color: Palette.ink)),
         ),
       ),
     );
   }
 }
 
-class _BubblePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final body = RRect.fromRectAndRadius(Rect.fromLTWH(8, 0, size.width - 8, size.height), const Radius.circular(18));
-    final path = Path()
-      ..addRRect(body)
-      ..moveTo(12, size.height * 0.55)
-      ..lineTo(0, size.height * 0.85)
-      ..lineTo(22, size.height * 0.72)
-      ..close();
-    canvas.drawShadow(path, const Color(0xFF203A6B), 4, false);
-    canvas.drawPath(path, Paint()..color = Colors.white);
-  }
+/// The avatar options with a big preview, opened by the pencil. Done keeps
+/// the look.
+class _LookEditor extends StatefulWidget {
+  const _LookEditor({required this.look, required this.progress, required this.onTap});
+  final AvatarLook look;
+  final Progress progress;
+  final VoidCallback onTap;
 
   @override
-  bool shouldRepaint(_BubblePainter old) => false;
+  State<_LookEditor> createState() => _LookEditorState();
+}
+
+class _LookEditorState extends State<_LookEditor> {
+  late AvatarLook _look = widget.look;
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(14),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 390),
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+          decoration: BoxDecoration(
+            color: Palette.card,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('YOUR BLOP', style: PopType.panelTitle),
+                const SizedBox(height: 8),
+                PlayerAvatar(avatar: _look.encode(), size: 116),
+                const SizedBox(height: 10),
+                CharacterBuilder(
+                  look: _look,
+                  progress: widget.progress,
+                  onTap: widget.onTap,
+                  onChanged: (look) => setState(() => _look = look),
+                ),
+                const SizedBox(height: 14),
+                BigButton(label: 'Done', icon: Icons.check_rounded, onPressed: () => Navigator.pop(context, _look)),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 /// Soft sun rays behind the character.

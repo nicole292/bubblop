@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -83,6 +84,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _touched();
+    // The menus cover the board completely, so it isn't drawn behind them.
+    if (_mode != _Mode.playing) game.pauseEngine();
     if (DevOptions.startPlaying && DevOptions.result == 'classic') {
       // Developer screenshot runs: end the Classic round after a moment.
       Future.delayed(const Duration(milliseconds: 5000), () {
@@ -106,9 +110,31 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _idleTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     game.hud.dispose();
     super.dispose();
+  }
+
+  // --- Keeping the phone cool ---------------------------------------------------
+
+  /// Nobody has touched the screen for a while: everything stands still
+  /// (nothing is drawn) until the next touch.
+  bool _idle = false;
+  Timer? _idleTimer;
+  static const _idleAfter = Duration(seconds: 60);
+
+  void _touched() {
+    if (DevPhone.enabled || DevOptions.isBench) return;
+    _idleTimer?.cancel();
+    _idleTimer = Timer(_idleAfter, () {
+      if (!mounted) return;
+      game.pauseEngine();
+      setState(() => _idle = true);
+    });
+    if (!_idle) return;
+    setState(() => _idle = false);
+    if (_mode == _Mode.playing) game.resumeEngine();
   }
 
   /// Leaving the app mid-round pauses it, so nothing happens unseen.
@@ -139,10 +165,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     widget.haptics.deny();
   }
 
-  /// Shows a menu screen over the (still running) game canvas.
+  /// Shows a menu screen over the game canvas, which rests meanwhile.
   void _show(_Mode mode, {int? openLevel}) {
     _tap();
-    game.resumeEngine();
+    game.pauseEngine();
     setState(() {
       _mode = mode;
       _openLevel = openLevel;
@@ -162,7 +188,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _home() {
     _tap();
-    game.resumeEngine();
+    game.pauseEngine();
     setState(() => _mode = _Mode.home);
   }
 
@@ -199,7 +225,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       },
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _back},
-        child: Focus(autofocus: true, child: _screen()),
+        child: Focus(
+          autofocus: true,
+          child: Listener(
+            onPointerDown: (_) => _touched(),
+            child: TickerMode(enabled: !_idle, child: _screen()),
+          ),
+        ),
       ),
     );
   }
@@ -223,6 +255,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       onPause: () {
                         _tap();
                         _pause();
+                      },
+                      // Skipping the level being played moves on to the next;
+                      // from any other round, it just carries on.
+                      onSkipped: (level) {
+                        if (game.level?.number == level) _show(_Mode.levels, openLevel: level + 1);
                       },
                     ),
                   ),
@@ -385,7 +422,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 /// layout, turns touches into aiming and dropping, and hosts the card's
 /// header, banners and tutorial hints.
 class _BoardSlot extends StatelessWidget {
-  const _BoardSlot({required this.game, required this.stackKey, required this.hud, required this.onPause});
+  const _BoardSlot({required this.game, required this.stackKey, required this.hud, required this.onPause, required this.onSkipped});
+  final ValueChanged<int> onSkipped;
 
   final PopGame game;
   final GlobalKey stackKey;
@@ -461,6 +499,7 @@ class _BoardSlot extends StatelessWidget {
                           context,
                           progress: game.progress,
                           highlight: item,
+                          onSkipped: onSkipped,
                           onBought: () {
                             game.sfx.newBest();
                             game.haptics.big();

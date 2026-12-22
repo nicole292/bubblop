@@ -1,13 +1,17 @@
 import 'dart:math' as math;
 
-/// Player names: 3–14 letters, numbers or _, nothing rude. The server
+/// Player names: 3–14 letters (of any language), numbers or _, nothing rude;
+/// 2 are enough outside the Latin alphabet, where many names are that short. The server
 /// checks again (docs/leaderboard/supabase.sql); this check is for instant
 /// feedback while typing.
 abstract final class PlayerNames {
   static const minLength = 3;
   static const maxLength = 14;
 
-  static final _allowed = RegExp(r'^[A-Za-z0-9_]+$');
+  // Letters and numbers of any alphabet, and the vowel signs that Indian and
+  // Thai words are written with.
+  static final _allowed = RegExp(r'^[\p{L}\p{N}_\u0900-\u0DFF\u0E00-\u0E7F]+$', unicode: true);
+  static final _latin = RegExp(r'^[A-Za-z0-9_]*$');
 
   /// Words that can't be part of a name (checked without case, and with
   /// look-alike numbers turned into letters). The server has the full list.
@@ -15,12 +19,14 @@ abstract final class PlayerNames {
     'fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'penis', 'vagina', 'sex', 'porn', 'nude',
     'nigg', 'fag', 'retard', 'whore', 'slut', 'rape', 'nazi', 'hitler', 'suicide', 'boob',
     'tits', 'asshole', 'bastard', 'piss', 'wank', 'twat', 'admin', 'moderator', 'bubblop',
+    'זונה', 'שרמוטה', 'חרא', 'מניאק', 'קוקסינל', 'זיין',
   ];
 
   /// What is wrong with [name], or null when it is fine.
   static String? problem(String name) {
     final n = name.trim();
-    if (n.length < minLength) return 'At least $minLength letters';
+    final least = _latin.hasMatch(n) ? minLength : 2;
+    if (n.length < least) return 'At least $least letters';
     if (n.length > maxLength) return 'At most $maxLength letters';
     if (!_allowed.hasMatch(n)) return 'Only letters, numbers and _';
     if (isRude(n)) return 'Please pick a different name';

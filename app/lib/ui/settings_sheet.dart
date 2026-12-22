@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../game/palette.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
+import 'look_lines.dart';
 import 'type.dart';
 
 /// All the switches in one small card, opened from the gear on the home
-/// screen: sound, music, vibration, faces and light or dark.
+/// screen: sound, music, vibration, faces, light or
+/// dark, and how shiny and light the balls are.
 Future<void> showSettingsSheet(BuildContext context, Settings settings) => showDialog<void>(
       context: context,
       barrierColor: Palette.scrim.withValues(alpha: 0.4),
@@ -22,9 +24,10 @@ class _SettingsSheet extends StatelessWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: Container(
-        width: 310,
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+        width: 330,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
         decoration: BoxDecoration(
           color: Palette.card,
           borderRadius: BorderRadius.circular(30),
@@ -33,7 +36,9 @@ class _SettingsSheet extends StatelessWidget {
         ),
         child: ListenableBuilder(
           listenable: settings,
-          builder: (context, _) => Column(
+          // Scrolls on a small phone.
+          builder: (context, _) => SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('SETTINGS', style: PopType.panelTitle),
@@ -63,9 +68,12 @@ class _SettingsSheet extends StatelessWidget {
                 onChanged: (v) => settings.faces = v,
               ),
               ThemeRow(value: settings.theme, onChanged: (v) => settings.theme = v),
+              const SizedBox(height: 8),
+              LookLines(settings: settings),
               const SizedBox(height: 14),
               BigButton(label: 'Done', icon: Icons.check_rounded, onPressed: () => Navigator.pop(context)),
             ],
+          ),
           ),
         ),
       ),

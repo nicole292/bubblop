@@ -1,7 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../progress/cosmetics.dart';
-import 'season.dart';
 
 /// "Bright & Bouncy" colour tokens. Every screen uses these. The surfaces
 /// and text switch with [dark]; the bright accents stay the same in both.
@@ -60,9 +60,43 @@ abstract final class Palette {
   /// The outline of every piece, from the chosen shape set ([apply]).
   static PieceShape shape = PieceShape.ball;
 
-  /// How strong every shiny highlight is, 1 being the original look. Turned
-  /// down 30% at the player's request. shaders/ball.frag has its own copy.
-  static const shine = 0.7;
+  /// The standard spot on the player's Shine and Lightness lines
+  /// ([setLook]): a soft shine and light balls.
+  static const standardLook = 0.5;
+
+  static double _shineLevel = standardLook;
+  static double _lightLevel = standardLook;
+
+  /// Both lines, to notice when they change.
+  static (double, double) get look => (_shineLevel, _lightLevel);
+
+  /// How strong every shiny highlight is: 0 matte, 0.7 standard, 1.1 very
+  /// shiny.
+  static double get shine => _curve(_shineLevel, 0, 0.7, 1.1);
+
+  /// How dark the shaded side of a ball is: 1.2 deep, 0.4 standard, 0 none.
+  static double get shade => _curve(_lightLevel, 1.2, 0.4, 0);
+
+  static double _curve(double v, double low, double standard, double high) => v <= standardLook
+      ? low + (standard - low) * v / standardLook
+      : standard + (high - standard) * (v - standardLook) / (1 - standardLook);
+
+  /// Sets how shiny and how light the balls are, 0–1 each. Past standard,
+  /// a little white is mixed into the ball colours too; not much, so they
+  /// stay easy to tell apart.
+  static void setLook({required double shine, required double light}) {
+    _shineLevel = shine.clamp(0.0, 1.0);
+    _lightLevel = light.clamp(0.0, 1.0);
+    balls = lighter(_baseBalls);
+  }
+
+  static List<Color> lighter(List<Color> colors) {
+    final white = 0.24 * math.max(0, _lightLevel - standardLook);
+    if (white == 0) return colors;
+    return [for (final c in colors) Color.lerp(c, const Color(0xFFFFFFFF), white)!];
+  }
+
+  static List<Color> _baseBalls = Cosmetics.classic.colors;
 
   /// The surface of the chosen ball set ([apply]).
   static Finish finish = Finish.gloss;
@@ -71,14 +105,12 @@ abstract final class Palette {
   /// A shape other than the plain ball brings its own colours and sky
   /// ([PieceShape.theme]), so the whole game matches it.
   static void apply({required Cosmetic balls, required Cosmetic shape, required Cosmetic sky}) {
-    // In the winter event the plain balls get festive colours, and every
-    // shape plays under the icy winter sky.
-    final winter = Season.winter;
-    final theme = shape.shape.theme ?? (winter ? ShapeThemes.winter : null);
-    Palette.balls = theme?.balls ?? balls.colors;
+    final theme = shape.shape.theme;
+    _baseBalls = theme?.balls ?? balls.colors;
+    Palette.balls = lighter(_baseBalls);
     Palette.shape = shape.shape;
     Palette.finish = balls.finish;
-    final skyColors = winter ? ShapeThemes.winter.sky : (theme?.sky ?? sky.colors);
+    final skyColors = theme?.sky ?? sky.colors;
     _skyTop = skyColors[0];
     _skyMid = skyColors[1];
     _skyBottom = skyColors[2];

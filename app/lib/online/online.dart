@@ -7,6 +7,7 @@ import '../progress/daily.dart';
 import '../progress/medals.dart';
 import '../progress/progress.dart';
 import '../services/settings.dart';
+import 'crew.dart';
 import 'leaderboard_api.dart';
 import 'names.dart';
 
@@ -205,6 +206,54 @@ class Online extends ChangeNotifier {
     final id = _id;
     if (api == null || id == null) return const MyRank();
     return api!.myRank(id, board);
+  }
+
+  /// What the Ranks screen shows: the board, with the Bubblop crew (marked
+  /// as bots) joining in while few people play, and the player's place on
+  /// it. Works without a server too, against the crew alone.
+  Future<(List<BoardEntry>, MyRank)> standings(Board board, {DateTime? now}) async {
+    final time = now ?? DateTime.now();
+    final List<BoardEntry> real;
+    var mine = const MyRank();
+    if (available) {
+      real = await top(board);
+      mine = await myRank(board);
+      if (real.length >= Crew.realPlayersNeeded) return (real, mine);
+    } else {
+      final me = _myEntry(board, time);
+      real = [?me];
+    }
+    final all = Crew.join(real, board, time);
+    final i = all.indexWhere((e) => !e.bot && e.name == _name);
+    if (i < 0) return (all, mine);
+    final ahead = i > 0 ? all[i - 1] : null;
+    return (all, MyRank(rank: i + 1, value: all[i].value, aheadName: ahead?.name, aheadValue: ahead?.value));
+  }
+
+  /// The player's own row, from the numbers on this device (null before
+  /// they have any on [board]).
+  BoardEntry? _myEntry(Board board, DateTime now) {
+    final p = _progress, s = _settings, name = _name;
+    if (p == null || s == null || name == null) return null;
+    final stats = statsOf(p, s, _avatar, now);
+    final value = switch (board) {
+      Board.week => stats.weekPoints,
+      Board.stars => stats.stars,
+      Board.classic => stats.best,
+      Board.medals => p.medalPoints,
+    };
+    if (value <= 0) return null;
+    return BoardEntry(
+      rank: 1,
+      name: name,
+      avatar: _avatar,
+      frame: stats.frame,
+      medals: stats.medals,
+      levels: stats.levels,
+      stars: stats.stars,
+      best: stats.best,
+      value: value,
+    );
   }
 
   /// Reports another player's name as unkind. Three reports hide it until

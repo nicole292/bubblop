@@ -38,6 +38,11 @@ flutter:
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito-Variable.ttf
+    # Rubik, SIL Open Font License 1.1 (assets/fonts/Rubik-OFL.txt): draws the
+    # letters Nunito doesn't have, such as Hebrew.
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Variable.ttf
 
 # App icons: render with `flutter test tool/render_icon_test.dart`, then
 # `dart run flutter_launcher_icons`.

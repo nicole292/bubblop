@@ -113,7 +113,7 @@ class LevelResultPanel extends StatelessWidget {
           Text('New best: ${clear.score} points!', style: PopType.of(15, 900, color: Palette.gold, numbers: true)),
         const SizedBox(height: 18),
         if (!last) ...[
-          BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext, festive: false),
+          BigButton(label: 'Next level', icon: Icons.arrow_forward_rounded, onPressed: onNext),
           const SizedBox(height: 10),
         ],
         EndActions(
@@ -145,7 +145,7 @@ class LevelResultPanel extends StatelessWidget {
         const SizedBox(height: 14),
         for (final g in hud.goals) ...[_GoalResult(view: g, showBar: true), const SizedBox(height: 8)],
         const SizedBox(height: 10),
-        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay, festive: false),
+        BigButton(label: 'Try again', icon: Icons.replay_rounded, onPressed: onReplay),
         const SizedBox(height: 10),
         EndActions(
           children: [

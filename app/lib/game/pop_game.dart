@@ -50,8 +50,9 @@ class PopGame extends FlameGame {
     this._config = const RulesConfig(),
   }) {
     _startRound(tutorial: false);
-    _style = (progress.balls, progress.shape, progress.sky);
+    _style = (progress.balls, progress.shape, progress.sky, Palette.look);
     progress.addListener(_progressChanged);
+    settings.addListener(_progressChanged);
   }
 
   final Settings settings;
@@ -223,7 +224,7 @@ class PopGame extends FlameGame {
   final _roundAchievements = <Achievement>[];
 
   /// The ball set and sky the sprites and background were drawn with.
-  late (Object, Object, Object) _style;
+  late (Object, Object, Object, Object) _style;
 
   // POP_BENCH only: auto-play and frame timing (see dev_options.dart).
   FrameBench? _bench;
@@ -252,10 +253,11 @@ class PopGame extends FlameGame {
   /// The light or dark mode the sky was last painted in.
   bool _dark = Palette.dark;
 
-  /// A new ball set, shape or sky was chosen: restyle the palette, rebake
+  /// A new ball set, shape, sky, shine or lightness was chosen: restyle the palette, rebake
   /// the balls and repaint the sky.
   void _progressChanged() {
-    final style = (progress.balls, progress.shape, progress.sky);
+    Palette.setLook(shine: settings.shine, light: settings.light);
+    final style = (progress.balls, progress.shape, progress.sky, Palette.look);
     if (style == _style) return;
     _style = style;
     Palette.apply(balls: progress.balls, shape: progress.shape, sky: progress.sky);
@@ -266,6 +268,7 @@ class PopGame extends FlameGame {
   @override
   void onRemove() {
     progress.removeListener(_progressChanged);
+    settings.removeListener(_progressChanged);
     sprites?.dispose();
     background.dispose();
     super.onRemove();

@@ -194,13 +194,8 @@ abstract final class ShapeThemes {
       [Color(0xFFC46BFF), Color(0xFFFF6FB0), Color(0xFFF5B83D), Color(0xFF6FA8FF), Color(0xFF52D6A6)],
       [Color(0xFFFFADD6), Color(0xFFD4ABFF), Color(0xFFA2C4FF)]);
 
-  /// The winter event's look (December): festive balls on an icy sky.
-  static const winter = ShapeTheme('Winter',
-      [Color(0xFF2FA84F), Color(0xFFE5243B), Color(0xFF4FB6F0), Color(0xFFFFC43D), Color(0xFF8A5CD6)],
-      [Color(0xFF5FB3F2), Color(0xFF86C6F5), Color(0xFFA9D6F7)]);
-
   static const all = [
-    gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard, winter,
+    gummy, valentine, starlight, garden, cozy, sweet, cosmic, orchard,
     puppy, chick, panda, piggy, fox, penguin, koala, owl, ghost, alien, robot, dino, dragon, unicorn,
   ];
 }

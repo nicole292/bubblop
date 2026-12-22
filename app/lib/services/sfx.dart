@@ -66,10 +66,7 @@ class Sfx {
         onShow: () => unawaited(_comeBack()),
       );
       unawaited(_loadSongs());
-      Timer.periodic(const Duration(milliseconds: 100), (_) {
-        _watchSong();
-        _watchDevice();
-      });
+      _startWatch();
     } catch (e) {
       debugPrint('Audio unavailable, continuing without sound: $e');
     }
@@ -135,8 +132,21 @@ class Sfx {
     _musicHandle = h;
   }
 
+  Timer? _watch;
+
+  /// Watches the music while the app is on screen. Stopped in the
+  /// background, so the phone can sleep.
+  void _startWatch() {
+    _watch?.cancel();
+    _watch = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      _watchSong();
+      _watchDevice();
+    });
+  }
+
   Future<void> _comeBack() async {
     _hidden = false;
+    _startWatch();
     _restarts = 0;
     await _restartDevice();
     _syncMusic();
@@ -197,6 +207,7 @@ class Sfx {
 
   void _setHidden(bool hidden) {
     _hidden = hidden;
+    if (hidden) _watch?.cancel();
     _syncMusic();
   }
 

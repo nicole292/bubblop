@@ -15,6 +15,8 @@ abstract final class PopType {
   }) {
     return TextStyle(
       fontFamily: 'Nunito',
+      // Hebrew letters (player names) come from Rubik.
+      fontFamilyFallback: const ['Rubik'],
       fontSize: size,
       fontVariations: [FontVariation('wght', weight)],
       // A text style takes either a colour or a foreground paint, not both.

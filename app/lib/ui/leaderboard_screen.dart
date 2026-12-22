@@ -53,13 +53,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   void _reload() {
     final online = widget.online;
-    if (!online.available) return;
     final board = _board;
     setState(() {
       _load = () async {
         // Send the latest numbers first, so your own row is up to date.
         await online.syncNow();
-        return (await online.top(board), await online.myRank(board));
+        return online.standings(board);
       }();
     });
   }
@@ -72,7 +71,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final online = widget.online;
     return SkyGradient(
       child: SafeArea(
         child: Column(
@@ -114,7 +112,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           },
                         ),
                         const SizedBox(height: 10),
-                        Expanded(child: online.available ? _boardView() : _comingSoon()),
+                        Expanded(child: _boardView()),
                       ],
                     ),
                   ),
@@ -137,32 +135,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: _MeCard(online: widget.online, progress: widget.progress, onEdit: _editProfile),
         ),
-        if (_board == Board.medals || !widget.online.available)
+        if (_board == Board.medals)
           _MedalCase(progress: widget.progress, onOpen: widget.onMedals),
       ],
     ),
-  );
-
-  Widget _comingSoon() => ListView(
-    children: [
-      _me(),
-      _Card(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 48),
-            const SizedBox(height: 6),
-            Text('Leaderboards are coming soon!', textAlign: TextAlign.center, style: PopType.of(20, 1000)),
-            const SizedBox(height: 6),
-            Text(
-              'Your name ${widget.online.name ?? ''} and your medals are saved. Keep playing to be ready!',
-              textAlign: TextAlign.center,
-              style: PopType.of(14, 800, color: Palette.inkSoft),
-            ),
-          ],
-        ),
-      ),
-    ],
   );
 
   Widget _boardView() {
@@ -201,14 +177,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
                   _me(),
-                  if (_board == Board.week) const _PrizeBanner(),
+                  if (_board == Board.week && widget.online.available) const _PrizeBanner(),
+                  if (entries.any((e) => e.bot)) const _CrewNote(),
                   if (entries.isEmpty)
                     _Card(
                       child: Text('No one yet. Be the first!', textAlign: TextAlign.center, style: PopType.of(18, 1000)),
                     )
                   else
                     _Podium(entries: podium, me: myName, onOpen: _open),
-                  for (final e in rest) _Row(entry: e, mine: e.name == myName, onOpen: () => _open(e)),
+                  for (final e in rest) _Row(entry: e, mine: !e.bot && e.name == myName, onOpen: () => _open(e)),
                 ],
               ),
             ),
@@ -223,14 +200,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   /// A player's card: their character, medals and numbers.
   void _open(BoardEntry e) {
     widget.onTap();
-    final mine = e.name == widget.online.name;
+    final mine = !e.bot && e.name == widget.online.name;
     showDialog<void>(
       context: context,
       barrierColor: Palette.scrim.withValues(alpha: 0.45),
       builder: (context) => _PlayerCard(
         entry: e,
         board: _board,
-        onReport: mine
+        onReport: mine || e.bot
             ? null
             : () {
                 Navigator.pop(context);
@@ -613,6 +590,34 @@ class _PrizeBanner extends StatelessWidget {
   }
 }
 
+/// Marks one of the Bubblop crew, so nobody takes it for a real player.
+class _BotTag extends StatelessWidget {
+  const _BotTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(left: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(color: const Color(0xFF8C93C8), borderRadius: BorderRadius.circular(7)),
+    child: Text('BOT', style: PopType.of(9, 1000, color: Colors.white, spacing: 0.5)),
+  );
+}
+
+/// Says who the bots are, above the board.
+class _CrewNote extends StatelessWidget {
+  const _CrewNote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      'Race the Bubblop crew (bots) while more players join!',
+      textAlign: TextAlign.center,
+      style: PopType.of(13, 900, color: Colors.white),
+    ),
+  );
+}
+
 const _places = [Color(0xFFFFC21A), Color(0xFFB8C4D6), Color(0xFFE09155)];
 
 /// The top three on shiny blocks, first in the middle and tallest, with a
@@ -657,7 +662,13 @@ class _Podium extends StatelessWidget {
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(e.name, style: PopType.of(14, 1000, color: e.name == me ? const Color(0xFFFFF3B8) : Colors.white)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(e.name, style: PopType.of(14, 1000, color: !e.bot && e.name == me ? const Color(0xFFFFF3B8) : Colors.white)),
+                    if (e.bot) const _BotTag(),
+                  ],
+                ),
               ),
               Container(
                 margin: const EdgeInsets.only(top: 3),
@@ -771,7 +782,12 @@ class _Row extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.name, overflow: TextOverflow.ellipsis, style: PopType.of(16, 1000)),
+                  Row(
+                    children: [
+                      Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(entry.name, style: PopType.of(16, 1000)))),
+                      if (entry.bot) const _BotTag(),
+                    ],
+                  ),
                   if (medals.isNotEmpty) ...[const SizedBox(height: 2), MedalStrip(medals: medals, size: 18)],
                 ],
               ),
@@ -898,6 +914,11 @@ class _PlayerCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(entry.name, textAlign: TextAlign.center, style: PopType.of(24, 1000)),
+                    if (entry.bot)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text('Bubblop crew · a bot, not a real player', style: PopType.of(12, 900, color: Palette.inkSoft)),
+                      ),
                     Container(
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),

@@ -1,5 +1,6 @@
 package com.bubblop.game
 
+import android.os.Bundle
 import android.util.Log
 import com.google.android.play.agesignals.AgeSignalsAccessRequest
 import com.google.android.play.agesignals.AgeSignalsManager
@@ -30,6 +31,13 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var running = false
     private var done = false
+
+    /** 60 pictures a second is smooth for this game; drawing 90 or 120 on
+     *  fast screens would only warm the phone and drain the battery. */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.attributes = window.attributes.apply { preferredRefreshRate = 60f }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

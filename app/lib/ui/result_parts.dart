@@ -48,7 +48,6 @@ class ResultTheme {
     label: label,
     icon: icon,
     onPressed: onPressed,
-    festive: false,
   );
 
   /// The title ribbon: one even purple, tails included (only the tuck
@@ -89,7 +88,6 @@ class UndoMoveButton extends StatelessWidget {
           colors: [Colors.white, theme.pale],
           baseColor: theme.trackEdge,
           textColor: theme.dark,
-          festive: false,
           onPressed: onPressed,
         ),
         Positioned(

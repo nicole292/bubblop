@@ -11,10 +11,11 @@ import 'glass.dart';
 import 'goal_icon.dart';
 import 'avatar.dart';
 import 'lucky_spin.dart' show StarRow;
+import 'slow_clock.dart';
 import 'type.dart';
 
 /// The level map: one candy road winding up the screen through lands
-/// (candy, forest, beach, snow, space; 20 levels each), level 1 at the
+/// (candy, forest, beach, space; 20 levels each), level 1 at the
 /// bottom. Finished levels are glossy candy balls with their stars on top,
 /// the next one is white and glows with your character above it, locked
 /// ones are frosted glass. Every 10th level is a bigger boss. Gift badges
@@ -52,12 +53,14 @@ class LevelSelectScreen extends StatefulWidget {
   State<LevelSelectScreen> createState() => LevelSelectScreenState();
 }
 
-class LevelSelectScreenState extends State<LevelSelectScreen>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat();
+class LevelSelectScreenState extends State<LevelSelectScreen> {
+  late final _pulse = SlowClock(const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pulse.follow(context);
+  }
   final _scroll = ScrollController();
   late int? _open = widget.openLevel;
 
@@ -96,13 +99,22 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
 
   void _tapLevel(int level) {
     if (!widget.progress.isUnlocked(level)) {
+      _refuse('Complete level ${widget.progress.currentLevel} to unlock the next one!');
+      return;
+    }
+    widget.onTap();
+    setState(() => _open = level);
+  }
+
+  /// Says why something on the map can't be opened yet.
+  void _refuse(String why) {
       widget.onDeny();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Complete level ${widget.progress.unlockedLevel} to unlock the next one!',
+              why,
               style: PopType.of(15, 800, color: Colors.white),
             ),
             backgroundColor: Palette.ink,
@@ -113,15 +125,14 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
             duration: const Duration(seconds: 2),
           ),
         );
-      return;
-    }
-    widget.onTap();
-    setState(() => _open = level);
   }
 
   @override
   Widget build(BuildContext context) {
     final progress = widget.progress;
+    final visible = progress.visibleLevels;
+    // Rows of cloud over the levels still hidden.
+    final clouds = visible < Campaign.count ? _CloudBank.rows : 0;
     return SkyGradient(
       child: Stack(
         children: [
@@ -198,10 +209,16 @@ class LevelSelectScreenState extends State<LevelSelectScreen>
                             // Full width, so each land's colours and scenery
                             // reach the edges.
                             padding: const EdgeInsets.fromLTRB(0, 28, 0, 24),
-                            itemCount: Campaign.count,
+                            itemCount: visible + clouds,
                             // Every row has the same height, so a long map scrolls smoothly.
                             itemExtent: m.rowHeight,
-                            itemBuilder: (context, i) => _PathRow(
+                            itemBuilder: (context, i) => i >= visible
+                                ? _CloudBank(
+                                    row: i - visible,
+                                    lastLevel: visible,
+                                    onTap: () => _refuse('Finish level $visible to clear the clouds!'),
+                                  )
+                                : _PathRow(
                               level: i + 1,
                               metrics: m,
                               progress: progress,
@@ -259,7 +276,8 @@ class _LevelNode extends StatelessWidget {
   Widget build(BuildContext context) {
     final completed = progress.isCompleted(level);
     final unlocked = progress.isUnlocked(level);
-    final current = unlocked && !completed;
+    final skipped = progress.isSkipped(level);
+    final current = unlocked && !completed && !skipped;
     final boss = isBoss(level);
     final color = Palette.balls[(level - 1) % Palette.balls.length];
     final gift = LevelRewards.forLevel(level).gift;
@@ -278,7 +296,7 @@ class _LevelNode extends StatelessWidget {
 
     Widget face;
     if (completed) {
-      final dark = Color.lerp(color, Colors.black, 0.3)!;
+      final dark = Color.lerp(color, Colors.black, 0.3 * Palette.shade)!;
       face = _Glossy(color: color, size: size, rim: boss ? Palette.gold : Colors.white, child: number(Colors.white, 0.38, shadow: dark));
     } else if (current) {
       face = AnimatedBuilder(
@@ -307,6 +325,9 @@ class _LevelNode extends StatelessWidget {
           child: number(Palette.buttonBase, 0.4),
         ),
       );
+    } else if (skipped) {
+      // Passed with coins: open to win later.
+      face = _Glossy(color: Colors.white, size: size, rim: const Color(0xFFB9A8FF), child: number(Palette.accent, 0.36));
     } else {
       // A pale, sleepy candy still waiting to be reached.
       face = _Glossy(
@@ -320,7 +341,7 @@ class _LevelNode extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: 'Level $level${boss ? ', boss' : ''}${completed ? ', completed' : unlocked ? '' : ', locked'}',
+      label: 'Level $level${boss ? ', boss' : ''}${completed ? ', completed' : skipped ? ', skipped' : unlocked ? '' : ', locked'}',
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox.square(
@@ -337,7 +358,7 @@ class _LevelNode extends StatelessWidget {
                   top: -size * 0.3,
                   child: _NodeStars(stars: progress.starsOn(level), size: size * 0.3),
                 ),
-              if (!unlocked)
+              if (!unlocked || skipped)
                 Positioned(
                   right: -size * 0.02,
                   bottom: -size * 0.02,
@@ -345,11 +366,11 @@ class _LevelNode extends StatelessWidget {
                     width: size * 0.34,
                     height: size * 0.34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF8C93C8),
+                      color: skipped ? Palette.accent : const Color(0xFF8C93C8),
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
-                    child: Icon(Icons.lock_rounded, size: size * 0.19, color: Colors.white),
+                    child: Icon(skipped ? Icons.fast_forward_rounded : Icons.lock_rounded, size: size * 0.19, color: Colors.white),
                   ),
                 ),
               if (boss)
@@ -403,7 +424,7 @@ class _Glossy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final white = color == Colors.white;
-    final base = white ? const Color(0xFFD9DDF2) : Color.lerp(color, Colors.black, 0.3)!;
+    final base = white ? const Color(0xFFD9DDF2) : Color.lerp(color, Colors.black, 0.3 * Palette.shade)!;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -679,7 +700,6 @@ enum _Zone {
   candy(Color(0x52FF8FC8)),
   forest(Color(0x4D5ED38A)),
   beach(Color(0x5C3FD0E0)),
-  snow(Color(0x80F2F8FF)),
   space(Color(0x8C2A1F80));
 
   const _Zone(this.tint);
@@ -726,7 +746,8 @@ class _PathRow extends StatelessWidget {
     final m = metrics;
     final x = m.xOf(level);
     final completed = progress.isCompleted(level);
-    final current = progress.isUnlocked(level) && !completed;
+    final passed = completed || progress.isSkipped(level);
+    final current = progress.isUnlocked(level) && !passed;
     final boss = _LevelNode.isBoss(level);
     final size = m.node * (boss ? 1.16 : 1) * (current ? 1.08 : 1);
     return Stack(
@@ -743,8 +764,8 @@ class _PathRow extends StatelessWidget {
               from: level == 1 ? null : (m.xOf(level - 1) + x) / 2,
               at: x,
               to: level == Campaign.count ? null : (x + m.xOf(level + 1)) / 2,
-              walkedIn: level == 1 || progress.isCompleted(level - 1),
-              walkedOut: completed,
+              walkedIn: level == 1 || progress.isCompleted(level - 1) || progress.isSkipped(level - 1),
+              walkedOut: passed,
               width: m.node * 0.3,
             ),
           ),
@@ -873,7 +894,7 @@ class _RoadPainter extends CustomPainter {
 
 /// The land around one row: the zone's tint across the whole width, and
 /// now and then something by the road (a lollipop, a tree, a palm, a
-/// snowman, a planet…) on the side away from it.
+/// planet…) on the side away from it.
 class _ScenePainter extends CustomPainter {
   _ScenePainter({required this.level, required this.roadX, required this.node});
   final int level;
@@ -926,20 +947,17 @@ abstract final class _Scenery {
     canvas.drawOval(Rect.fromCenter(center: c + Offset(0, s * 0.47), width: s * 0.7, height: s * 0.12), _fill(const Color(0x26000000)));
     switch (zone) {
       case _Zone.candy:
-        switch (kind) {
-          case 0:
-            _lollipop(canvas, c, s);
-          case 1:
-            _cane(canvas, c, s);
-          default:
-            _gumdrop(canvas, c, s);
+        if (kind == 1) {
+          _gumdrop(canvas, c, s);
+        } else {
+          _lollipop(canvas, c, s);
         }
       case _Zone.forest:
         switch (kind) {
           case 0:
             _tree(canvas, c, s);
           case 1:
-            _pine(canvas, c, s, snow: false);
+            _pine(canvas, c, s);
           default:
             _mushroom(canvas, c, s);
         }
@@ -951,15 +969,6 @@ abstract final class _Scenery {
             _starfish(canvas, c, s);
           default:
             _umbrella(canvas, c, s);
-        }
-      case _Zone.snow:
-        switch (kind) {
-          case 0:
-            _pine(canvas, c, s, snow: true);
-          case 1:
-            _snowman(canvas, c, s);
-          default:
-            _flake(canvas, c, s);
         }
       case _Zone.space:
         switch (kind) {
@@ -986,29 +995,6 @@ abstract final class _Scenery {
       ..color = Colors.white;
     for (final (r, a) in [(0.22, 0.0), (0.14, 2.0), (0.07, 4.0)]) {
       canvas.drawArc(Rect.fromCircle(center: h, radius: s * r), a, 4.2, false, swirl);
-    }
-  }
-
-  static void _cane(Canvas canvas, Offset c, double s) {
-    final path = Path()
-      ..moveTo(c.dx + s * 0.05, c.dy + s * 0.45)
-      ..lineTo(c.dx + s * 0.05, c.dy - s * 0.2)
-      ..arcToPoint(Offset(c.dx - s * 0.25, c.dy - s * 0.2), radius: Radius.circular(s * 0.15), clockwise: false);
-    canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = s * 0.13
-          ..strokeCap = StrokeCap.round
-          ..color = Colors.white);
-    final red = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.13
-      ..color = const Color(0xFFE8344E);
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += s * 0.16) {
-        canvas.drawPath(m.extractPath(d, d + s * 0.07), red);
-      }
     }
   }
 
@@ -1040,7 +1026,7 @@ abstract final class _Scenery {
     canvas.drawCircle(c + Offset(-s * 0.08, -s * 0.3), s * 0.07, _fill(const Color(0x59FFFFFF)));
   }
 
-  static void _pine(Canvas canvas, Offset c, double s, {required bool snow}) {
+  static void _pine(Canvas canvas, Offset c, double s) {
     canvas.drawRect(Rect.fromLTWH(c.dx - s * 0.05, c.dy + s * 0.3, s * 0.1, s * 0.17), _fill(const Color(0xFF8A5A30)));
     for (var i = 0; i < 3; i++) {
       final top = c.dy - s * 0.48 + i * s * 0.22;
@@ -1050,15 +1036,7 @@ abstract final class _Scenery {
         ..lineTo(c.dx + w / 2, top + s * 0.34)
         ..lineTo(c.dx - w / 2, top + s * 0.34)
         ..close();
-      canvas.drawPath(path, _fill(snow ? const Color(0xFF2E9E78) : const Color(0xFF239A57)));
-      if (snow) {
-        final cap = Path()
-          ..moveTo(c.dx, top)
-          ..lineTo(c.dx + w * 0.22, top + s * 0.15)
-          ..quadraticBezierTo(c.dx, top + s * 0.2, c.dx - w * 0.22, top + s * 0.15)
-          ..close();
-        canvas.drawPath(cap, _fill(Colors.white));
-      }
+      canvas.drawPath(path, _fill(const Color(0xFF239A57)));
     }
   }
 
@@ -1146,40 +1124,6 @@ abstract final class _Scenery {
     }
   }
 
-  static void _snowman(Canvas canvas, Offset c, double s) {
-    canvas.drawCircle(c + Offset(0, s * 0.24), s * 0.24, _fill(Colors.white));
-    canvas.drawCircle(c + Offset(0, -s * 0.12), s * 0.17, _fill(Colors.white));
-    final eye = _fill(const Color(0xFF26285A));
-    canvas.drawCircle(c + Offset(-s * 0.06, -s * 0.15), s * 0.025, eye);
-    canvas.drawCircle(c + Offset(s * 0.06, -s * 0.15), s * 0.025, eye);
-    final nose = Path()
-      ..moveTo(c.dx, c.dy - s * 0.12)
-      ..lineTo(c.dx + s * 0.14, c.dy - s * 0.09)
-      ..lineTo(c.dx, c.dy - s * 0.07)
-      ..close();
-    canvas.drawPath(nose, _fill(const Color(0xFFFF8A2B)));
-    canvas.drawRect(Rect.fromLTWH(c.dx - s * 0.14, c.dy - s * 0.32, s * 0.28, s * 0.05), _fill(const Color(0xFF3A2D9E)));
-    canvas.drawRect(Rect.fromLTWH(c.dx - s * 0.09, c.dy - s * 0.48, s * 0.18, s * 0.17), _fill(const Color(0xFF3A2D9E)));
-    canvas.drawRect(Rect.fromLTWH(c.dx - s * 0.17, c.dy + s * 0.01, s * 0.34, s * 0.06), _fill(const Color(0xFFFF4757)));
-  }
-
-  static void _flake(Canvas canvas, Offset c, double s) {
-    final p = Paint()
-      ..strokeWidth = s * 0.06
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white;
-    for (var i = 0; i < 6; i++) {
-      final a = i * math.pi / 3;
-      final d = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(c, c + d * s * 0.36, p);
-      final m = c + d * s * 0.22;
-      for (final side in [-1.0, 1.0]) {
-        final b = a + side * 0.7;
-        canvas.drawLine(m, m + Offset(math.cos(b), math.sin(b)) * s * 0.1, p);
-      }
-    }
-  }
-
   static void _planet(Canvas canvas, Offset c, double s) {
     final r = s * 0.26;
     final ring = Rect.fromCenter(center: c, width: s * 0.95, height: s * 0.26);
@@ -1241,6 +1185,87 @@ abstract final class _Scenery {
     canvas.drawCircle(Offset(0, -s * 0.12), s * 0.07, _fill(const Color(0xFF4CD6F0)));
     canvas.restore();
   }
+}
+
+/// Thick clouds over the levels still to come: ten levels show at a time,
+/// and finishing them clears the clouds from the next ten.
+class _CloudBank extends StatelessWidget {
+  const _CloudBank({required this.row, required this.lastLevel, required this.onTap});
+
+  /// Enough to hide what's above, without a long empty scroll.
+  static const rows = 4;
+
+  /// 0 for the edge, just above the last level shown.
+  final int row;
+  final int lastLevel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        excludeSemantics: true,
+        label: row == 0 ? 'More levels hidden in the clouds' : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: CustomPaint(
+            painter: _CloudBankPainter(row, Palette.dark),
+            child: row != 1
+                ? null
+                : Center(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+                      margin: const EdgeInsets.symmetric(horizontal: 24),
+                      decoration: BoxDecoration(
+                        color: Palette.card,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 10, offset: const Offset(0, 4))],
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.cloud_rounded, color: Palette.accent, size: 22),
+                            const SizedBox(width: 6),
+                            Text('Finish level $lastLevel to clear the clouds!', style: PopType.of(15, 1000)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      );
+}
+
+class _CloudBankPainter extends CustomPainter {
+  _CloudBankPainter(this.row, this.dark);
+  final int row;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shade = Paint()..color = dark ? const Color(0xFF3A4590) : const Color(0xFFD5E6FB);
+    final body = Paint()..color = dark ? const Color(0xFF4C58A8) : const Color(0xFFF4F9FF);
+    final h = size.height;
+    // Solid behind the puffs; the edge row starts lower so its puffs show.
+    // The top row carries on up past the end of the map.
+    final above = row == _CloudBank.rows - 1 ? 60.0 : 1.0;
+    canvas.drawRect(Rect.fromLTWH(0, -above, size.width, h * (row == 0 ? 0.55 : 1) + above + 1), body);
+    final r = h * 0.42;
+    final n = (size.width / (r * 1.1)).ceil() + 1;
+    for (final (y, paint, grow) in [(h * 0.62, shade, 1.06), (h * 0.5, body, 1.0)]) {
+      for (var i = 0; i < n; i++) {
+        final wave = math.sin(i * 2.1 + row * 1.7);
+        final c = Offset(i * size.width / (n - 1) + (row.isOdd ? r * 0.4 : 0), y + wave * h * 0.07);
+        canvas.drawCircle(c, r * grow * (0.85 + 0.15 * math.cos(i * 1.3 + row)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CloudBankPainter old) => old.row != row || old.dark != dark;
 }
 
 /// Soft white clouds on both sides of the road, drifting with the map more

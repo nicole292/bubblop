@@ -2,8 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../game/palette.dart';
-import '../game/season.dart';
-import 'winter.dart';
 
 class _Bubble {
   double x = 0, y = 0, r = 10, speed = 10, phase = 0;
@@ -22,10 +20,6 @@ class SkyBackground {
   final _bubbleRim = Paint()..style = PaintingStyle.stroke;
   double _time = 0;
 
-  /// Snowflakes in the winter event ([Season.winter]): x, y, size, speed.
-  final List<List<double>> _flakes = [];
-  final _snow = Paint();
-
   void resize(Size size) {
     if (size == _size || size.isEmpty) return;
     _size = size;
@@ -33,12 +27,6 @@ class SkyBackground {
     _bubbles.clear();
     for (var i = 0; i < 6; i++) {
       _bubbles.add(_reset(_Bubble(), anywhere: true));
-    }
-    _flakes.clear();
-    if (Season.winter) {
-      for (var i = 0; i < 50; i++) {
-        _flakes.add(_flake(anywhere: true));
-      }
     }
   }
 
@@ -67,20 +55,8 @@ class SkyBackground {
       ..phase = _random.nextDouble() * math.pi * 2;
   }
 
-  List<double> _flake({bool anywhere = false}) => [
-        _random.nextDouble() * _size.width,
-        anywhere ? _random.nextDouble() * _size.height : -10,
-        1.5 + _random.nextDouble() * 3,
-        18 + _random.nextDouble() * 30,
-      ];
-
   void update(double dt) {
     _time += dt;
-    for (var i = 0; i < _flakes.length; i++) {
-      final f = _flakes[i];
-      f[1] += f[3] * dt;
-      if (f[1] > _size.height + 10) _flakes[i] = _flake();
-    }
     for (final b in _bubbles) {
       b.y -= b.speed * dt;
       if (b.y < -b.r - 10) _reset(b);
@@ -103,13 +79,6 @@ class SkyBackground {
     }
 
     if (Palette.dark) _paintStars(canvas);
-
-    // Winter: gentle snow, swaying a little as it falls.
-    for (final f in _flakes) {
-      _snow.color = Color.fromRGBO(255, 255, 255, 0.55 + f[2] * 0.1);
-      canvas.drawCircle(Offset(f[0] + math.sin(_time * 0.9 + f[3]) * 10, f[1]), f[2], _snow);
-    }
-    if (Season.winter) paintSnowDrifts(canvas, _size);
 
     for (final b in _bubbles) {
       final c = Offset(b.x + math.sin(_time * 0.8 + b.phase) * 8, b.y);

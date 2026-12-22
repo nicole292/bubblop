@@ -50,14 +50,13 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 
 ★ 1,500 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 ★ Boss levels with three goals at once, and easier breather levels in between
-★ Earn up to 3 stars on every level on a candy road through candy land, forests, beaches, snow and space
+★ Earn up to 3 stars on every level on a candy road through candy land, forests, beaches and space
 ★ Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 ★ Build your own character: pick an animal, then fur, eyes, hats, glasses and more
 ★ Win medals for win streaks, perfect levels, big chains and more, from bronze up to diamond, and compare them with other players
 ★ Fever mode: chain reactions fill it up, then every pop scores double
 ★ Earn rainbow and lightning balls with big moves
 ★ A free lucky spin every week, and a daily gift
-★ Winter look all December: snow on everything, festive colours and snowflake pops
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
 ★ A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 ★ Spend your coins on character frames and shapes: kitties, foxes, pandas, dragons, unicorns, donuts, planets, gems…
@@ -101,13 +100,12 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 
 - 1,500 levels that get harder as you go: pyramids, towers, shell vaults, bomb nests, stone cages and puzzles where the rows stand still
 - Boss levels with three goals at once, and easier breather levels in between
-- Earn up to 3 stars on every level on a candy road through candy land, forests, beaches, snow and space
+- Earn up to 3 stars on every level on a candy road through candy land, forests, beaches and space
 - Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 - Build your own character and win medals to compare with other players
 - Fever mode: chain reactions fill it up, then every pop scores double
 - Earn rainbow and lightning balls with big moves
 - A free lucky spin every week, and a daily gift
-- Winter event with snow in December
 - Pop balls to charge your bomb, then blast your way out of a tight spot
 - A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 - Unlock shapes with the coins you earn: kitties, foxes, pandas, dragons, unicorns, donuts, planets and more
@@ -135,7 +133,6 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Daily gift, and a free lucky spin every week
 - Fever mode: chains fill it, then every pop scores double
 - Rainbow and lightning balls for big moves
-- Snow and snowflake pops all December
 ```
 
 ### What's New in This Version (1.4.0) [4000]
