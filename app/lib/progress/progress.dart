@@ -214,13 +214,8 @@ class Progress extends ChangeNotifier {
   /// stars, coins and gift.
   bool isSkipped(int level) => _skipped.contains(level);
 
-  /// What skipping [level] costs: a few levels' worth of coins, growing
-  /// with what levels pay.
-  static int skipPrice(int level) => level <= 20
-      ? 200
-      : level <= 60
-      ? 300
-      : 400;
+  /// What skipping a level costs: a lot, so it stays a last resort.
+  static const skipPrice = 2000;
 
   /// The level a skip would pass, or null when there is nothing to skip
   /// (the last level can't be).
@@ -230,8 +225,8 @@ class Progress extends ChangeNotifier {
   /// level skipped, or null (paying nothing) if it can't be.
   int? skipLevel() {
     final level = skippableLevel;
-    if (level == null || _coins < priceNow(skipPrice(level))) return null;
-    _coins -= priceNow(skipPrice(level));
+    if (level == null || _coins < priceNow(skipPrice)) return null;
+    _coins -= priceNow(skipPrice);
     _skipped.add(level);
     _unlocked = math.max(_unlocked, _derivedUnlocked);
     _save();

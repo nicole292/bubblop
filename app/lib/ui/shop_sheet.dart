@@ -100,8 +100,8 @@ class _ShopSheet extends StatelessWidget {
                           section('STUCK?', Icons.fast_forward_rounded),
                           _SkipCard(
                             level: level,
-                            price: progress.priceNow(Progress.skipPrice(level)),
-                            affordable: progress.coins >= progress.priceNow(Progress.skipPrice(level)),
+                            price: progress.priceNow(Progress.skipPrice),
+                            affordable: progress.coins >= progress.priceNow(Progress.skipPrice),
                             onSkip: () {
                               final skipped = progress.skipLevel();
                               if (skipped == null) {

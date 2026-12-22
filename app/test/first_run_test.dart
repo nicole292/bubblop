@@ -81,7 +81,9 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final p = Progress.from(await SharedPreferences.getInstance());
       expect(p.skipLevel(), isNull, reason: 'no coins');
-      p.earn(250);
+      p.earn(1999);
+      expect(p.skipLevel(), isNull, reason: 'one coin short');
+      p.earn(51);
       expect(p.skipLevel(), 1);
       expect(p.coins, 50);
       expect(p.currentLevel, 2);
@@ -99,7 +101,7 @@ void main() {
 
     testWidgets('sold in the shop, on phones of all sizes', (tester) async {
       phone(tester, const Size(320, 568));
-      final p = Progress.memory()..earn(200);
+      final p = Progress.memory()..earn(2000);
       int? skipped;
       await tester.pumpWidget(MaterialApp(home: Builder(
         builder: (context) => TextButton(
@@ -113,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       final buy = find.descendant(
         of: find.ancestor(of: find.text('Skip level 1'), matching: find.byType(Row)).first,
-        matching: find.text('200'),
+        matching: find.text('2000'),
       );
       await tester.tap(buy);
       await tester.pumpAndSettle();
