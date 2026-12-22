@@ -26,7 +26,6 @@ class BoardEntry {
     required this.rank,
     required this.name,
     required this.avatar,
-    this.frame = '',
     this.medals = '',
     this.levels = 0,
     this.stars = 0,
@@ -51,15 +50,12 @@ class BoardEntry {
   final int stars;
   final int best;
 
-  /// A NameFrame's name, or '' for none.
-  final String frame;
   final int value;
 
   BoardEntry withRank(int rank) => BoardEntry(
         rank: rank,
         name: name,
         avatar: avatar,
-        frame: frame,
         medals: medals,
         levels: levels,
         stars: stars,
@@ -72,7 +68,6 @@ class BoardEntry {
         rank: (j['rank'] as num).toInt(),
         name: j['name'] as String,
         avatar: (j['avatar'] as String?) ?? 'cat',
-        frame: (j['frame'] as String?) ?? '',
         medals: (j['medals'] as String?) ?? '',
         levels: (j['levels'] as num?)?.toInt() ?? 0,
         stars: (j['stars'] as num?)?.toInt() ?? 0,
@@ -107,7 +102,6 @@ class PlayerStats {
     required this.week,
     required this.weekPoints,
     required this.avatar,
-    required this.frame,
     this.medals = '',
   });
   final int stars;
@@ -116,7 +110,6 @@ class PlayerStats {
   final int week;
   final int weekPoints;
   final String avatar;
-  final String frame;
 
   /// One tier digit per medal.
   final String medals;
@@ -130,11 +123,10 @@ class PlayerStats {
       other.week == week &&
       other.weekPoints == weekPoints &&
       other.avatar == avatar &&
-      other.frame == frame &&
       other.medals == medals;
 
   @override
-  int get hashCode => Object.hash(stars, levels, best, week, weekPoints, avatar, frame, medals);
+  int get hashCode => Object.hash(stars, levels, best, week, weekPoints, avatar, medals);
 }
 
 /// Why an online call didn't work.
@@ -237,7 +229,7 @@ class SupabaseApi implements LeaderboardApi {
         'p_week': s.week,
         'p_week_points': s.weekPoints,
         'p_avatar': s.avatar,
-        'p_frame': s.frame,
+        'p_frame': '', // Frames are gone; the server function still takes one.
         'p_medals': s.medals,
       });
 
@@ -292,12 +284,10 @@ class DemoApi implements LeaderboardApi {
       '~76c1d2717d90', '~f33255756533', '~048023510941', '~57c714505449', '~77645555583a', '~763332406566', '~b7b8c5485327', '~5160a2371716',
       '~65d580883b04', '~94a1b1858a09', '~b06811474d7a', '~336562656532', '~83c292a51b83', '~g0d0d2935887', '~c6a093a18148', '~95a082825347',
     ];
-    const frames = ['', '', '', 'gold', 'ice', 'fire', 'candy', 'rainbow', 'crown', 'hearts', 'flowers', 'stars', 'neon'];
     for (final (i, n) in names.indexed) {
       _players[n] = _Demo(
         n,
         avatars[r.nextInt(avatars.length)],
-        frames[r.nextInt(frames.length)],
         stars: 900 - i * 41 - r.nextInt(30),
         best: 42000 - i * 1800 - r.nextInt(900),
         week: 26000 - i * 1200 - r.nextInt(700),
@@ -320,7 +310,7 @@ class DemoApi implements LeaderboardApi {
     }
     final id = 'demo-${_next++}';
     _ids[id] = name;
-    _players[name] = _Demo(name, avatar, '');
+    _players[name] = _Demo(name, avatar);
     return (id, 'secret');
   }
 
@@ -344,7 +334,6 @@ class DemoApi implements LeaderboardApi {
   Future<void> submit(String id, String secret, PlayerStats s) async {
     final me = _me(id)
       ..avatar = s.avatar
-      ..frame = s.frame
       ..medals = s.medals
       ..levels = s.levels;
     me.stars = math.max(me.stars, s.stars);
@@ -369,7 +358,6 @@ class DemoApi implements LeaderboardApi {
             rank: i + 1,
             name: p.name,
             avatar: p.avatar,
-            frame: p.frame,
             medals: p.medals,
             levels: p.levels > 0 ? p.levels : p.stars ~/ 2,
             stars: p.stars,
@@ -405,10 +393,9 @@ class DemoApi implements LeaderboardApi {
 }
 
 class _Demo {
-  _Demo(this.name, this.avatar, this.frame, {this.stars = 0, this.best = 0, this.week = 0, this.medals = ''});
+  _Demo(this.name, this.avatar, {this.stars = 0, this.best = 0, this.week = 0, this.medals = ''});
   String name;
   String avatar;
-  String frame;
   String medals;
   int levels = 0;
   int stars;

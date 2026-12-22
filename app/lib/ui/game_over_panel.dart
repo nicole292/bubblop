@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../game/hud_state.dart';
 import '../game/palette.dart';
-import '../progress/extras.dart';
 import 'avatar.dart';
 import 'buttons.dart';
 import 'characters.dart';
@@ -19,7 +18,6 @@ class GameOverPanel extends StatelessWidget {
     required this.onPlayAgain,
     required this.onHome,
     this.avatar = 'cat',
-    this.frame,
     this.undoCost,
     this.onUndo,
   });
@@ -35,7 +33,6 @@ class GameOverPanel extends StatelessWidget {
 
   /// Your character and frame.
   final String avatar;
-  final NameFrame? frame;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +62,6 @@ class GameOverPanel extends StatelessWidget {
         width: 310,
         child: BuddyCard(
           avatar: avatar,
-          frame: frame,
           expression: isBest ? Expression.wow : Expression.sad,
           child: EndCard(
             child: Column(

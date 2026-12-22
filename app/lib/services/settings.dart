@@ -20,7 +20,6 @@ class Settings extends ChangeNotifier {
   static const _gamesKey = 'gamesPlayed';
   static const _themeKey = 'theme';
   static const _facesKey = 'faces';
-  static const _shineKey = 'look.shine';
   static const _lightKey = 'look.light';
 
   final SharedPreferences? _prefs;
@@ -51,17 +50,13 @@ class Settings extends ChangeNotifier {
   /// so an old saved Auto counts as Light.
   late ThemeChoice _theme = _prefs?.getString(_themeKey) == ThemeChoice.dark.name ? ThemeChoice.dark : ThemeChoice.light;
 
-  /// How shiny and how light the balls are (0–1, 0.5 is standard); see
-  /// Palette.setLook.
-  late double _shine = _prefs?.getDouble(_shineKey) ?? 0.5;
+  /// How deep or light the balls are (0–1, 0.5 is standard); see
+  /// Palette.setLight.
   late double _light = _prefs?.getDouble(_lightKey) ?? 0.5;
-  double get shine => _shine;
   double get light => _light;
 
-  void setLook({required double shine, required double light}) {
-    _shine = shine.clamp(0.0, 1.0);
-    _light = light.clamp(0.0, 1.0);
-    _prefs?.setDouble(_shineKey, _shine);
+  set light(double value) {
+    _light = value.clamp(0.0, 1.0);
     _prefs?.setDouble(_lightKey, _light);
     notifyListeners();
   }
@@ -134,5 +129,21 @@ class Settings extends ChangeNotifier {
     }
     notifyListeners();
     return isBest;
+  }
+
+  /// Forgets everything saved here, as on a new install (Delete my data).
+  void eraseAll() {
+    for (final key in const [
+      _soundKey, _musicKey, _hapticsKey, _bestKey, _bestLevelKey, _tutorialKey, //
+      _gamesKey, _themeKey, _facesKey, _lightKey,
+    ]) {
+      _prefs?.remove(key);
+    }
+    _sound = _music = _haptics = true;
+    _best = _bestLevel = _gamesPlayed = 0;
+    _tutorialDone = _faces = false;
+    _theme = ThemeChoice.light;
+    _light = 0.5;
+    notifyListeners();
   }
 }

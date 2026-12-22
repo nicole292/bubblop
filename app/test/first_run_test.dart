@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/game/palette.dart';
 import 'package:project_pop/online/crew.dart';
 import 'package:project_pop/online/leaderboard_api.dart';
 import 'package:project_pop/online/names.dart';
@@ -10,8 +9,6 @@ import 'package:project_pop/services/settings.dart';
 import 'package:project_pop/ui/character_builder.dart';
 import 'package:project_pop/ui/leaderboard_screen.dart';
 import 'package:project_pop/ui/level_select_screen.dart';
-import 'package:project_pop/ui/look_lines.dart';
-import 'package:project_pop/ui/settings_sheet.dart';
 import 'package:project_pop/ui/shop_sheet.dart';
 import 'package:project_pop/ui/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,7 +81,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final p = Progress.from(await SharedPreferences.getInstance());
       expect(p.skipLevel(), isNull, reason: 'no coins');
-      p.earn(200);
+      p.earn(250);
       expect(p.skipLevel(), 1);
       expect(p.coins, 50);
       expect(p.currentLevel, 2);
@@ -102,7 +99,7 @@ void main() {
 
     testWidgets('sold in the shop, on phones of all sizes', (tester) async {
       phone(tester, const Size(320, 568));
-      final p = Progress.memory()..earn(150);
+      final p = Progress.memory()..earn(200);
       int? skipped;
       await tester.pumpWidget(MaterialApp(home: Builder(
         builder: (context) => TextButton(
@@ -116,7 +113,7 @@ void main() {
       await tester.pumpAndSettle();
       final buy = find.descendant(
         of: find.ancestor(of: find.text('Skip level 1'), matching: find.byType(Row)).first,
-        matching: find.text('150'),
+        matching: find.text('200'),
       );
       await tester.tap(buy);
       await tester.pumpAndSettle();
@@ -197,52 +194,6 @@ void main() {
       expect(find.text('BOT'), findsWidgets);
       expect(find.textContaining('Top 10 win coins'), findsNothing, reason: 'no prizes without a server');
       online.dispose();
-    });
-  });
-
-  group('shine and lightness', () {
-    tearDown(() => Palette.setLook(shine: 0.5, light: 0.5));
-
-    test('start on standard and are saved', () async {
-      SharedPreferences.setMockInitialValues({});
-      final s = await Settings.load();
-      expect((s.shine, s.light), (0.5, 0.5));
-      s.setLook(shine: 0.2, light: 0.9);
-      final again = await Settings.load();
-      expect((again.shine, again.light), (0.2, 0.9));
-    });
-
-    test('the lines go from matte to shiny and deep to light', () {
-      Palette.setLook(shine: 0, light: 0);
-      expect(Palette.shine, 0);
-      expect(Palette.shade, 1.2);
-      Palette.setLook(shine: 0.5, light: 0.5);
-      expect(Palette.shine, closeTo(0.7, 1e-9));
-      expect(Palette.shade, closeTo(0.4, 1e-9));
-      final standard = Palette.balls.first;
-      Palette.setLook(shine: 1, light: 1);
-      expect(Palette.shine, closeTo(1.1, 1e-9));
-      expect(Palette.shade, 0);
-      expect(Palette.balls.first.computeLuminance(), greaterThan(standard.computeLuminance()));
-    });
-
-    testWidgets('sliding changes it, Standard puts it back, and it fits a small phone', (tester) async {
-      phone(tester, const Size(320, 568));
-      final s = Settings.memory();
-      await tester.pumpWidget(MaterialApp(home: Builder(
-        builder: (context) => TextButton(onPressed: () => showSettingsSheet(context, s), child: const Text('open')),
-      )));
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(LookLines));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(Slider).first, const Offset(80, 0));
-      await tester.pumpAndSettle();
-      expect(s.shine, greaterThan(0.6));
-      expect(s.light, 0.5);
-      await tester.tap(find.text('Standard'));
-      await tester.pumpAndSettle();
-      expect(s.shine, 0.5);
     });
   });
 }

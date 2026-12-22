@@ -8,7 +8,6 @@ import 'achievements.dart';
 import 'medals.dart';
 import 'cosmetics.dart';
 import 'daily.dart';
-import 'extras.dart';
 import 'power_ups.dart';
 import 'rewards.dart';
 
@@ -101,7 +100,6 @@ class Progress extends ChangeNotifier {
     _giftDay = prefs.getInt(_giftDayKey);
     _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
     _spinWeek = prefs.getInt(_spinWeekKey);
-    _frame = NameFrame.byName(prefs.getString(_frameKey));
     _week = prefs.getInt(_weekKey) ?? 0;
     _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
     _streak = prefs.getInt(_streakKey) ?? 0;
@@ -135,7 +133,6 @@ class Progress extends ChangeNotifier {
   static const _giftDayKey = 'daily.giftDay';
   static const _giftStreakKey = 'daily.giftStreak';
   static const _spinWeekKey = 'spin.week';
-  static const _frameKey = 'style.frame';
   static const _weekKey = 'board.week';
   static const _weekPointsKey = 'board.weekPoints';
   static const _streakKey = 'medals.streak';
@@ -180,7 +177,6 @@ class Progress extends ChangeNotifier {
   int? _giftDay;
   int _giftStreak = 0;
   int? _spinWeek;
-  NameFrame? _frame;
   int _week = 0;
   int _weekPoints = 0;
   int _streak = 0;
@@ -213,10 +209,10 @@ class Progress extends ChangeNotifier {
   /// What skipping [level] costs: a few levels' worth of coins, growing
   /// with what levels pay.
   static int skipPrice(int level) => level <= 20
-      ? 150
-      : level <= 60
       ? 200
-      : 300;
+      : level <= 60
+      ? 300
+      : 400;
 
   /// The level a skip would pass, or null when there is nothing to skip
   /// (the last level can't be).
@@ -656,13 +652,7 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  // --- Frames -----------------------------------------------
-
-  bool ownsFrame(NameFrame f) => _owned.contains(f.id);
-
-
-  /// The leaderboard frame in use (null: none).
-  NameFrame? get frame => _frame;
+  // --- Avatar parts ---------------------------------------------------------
 
   /// Owns the shop item [id] (characters and the like, bought with
   /// [buyItem]).
@@ -687,21 +677,36 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  bool buyFrame(NameFrame f) {
-    if (!_buyExtra(f.id, f.price)) return false;
-    _frame = f;
-    _save();
+  /// Forgets everything, as on a new install (Delete my data).
+  void eraseAll() {
+    _best.clear();
+    _rewarded.clear();
+    _skipped.clear();
+    _unlocked = 1;
+    _coins = 0;
+    _stock.clear();
+    _achievements.clear();
+    _stars.clear();
+    _stats.clear();
+    _giftDay = _spinWeek = null;
+    _giftStreak = _week = _weekPoints = _streak = 0;
+    _medals.clear();
+    medalUps.value = null;
+    _owned.clear();
+    _balls = Cosmetics.defaultBalls;
+    _shape = Cosmetics.defaultShape;
+    _sky = Cosmetics.defaultSky;
+    final prefs = _prefs;
+    if (prefs != null) {
+      for (final key in prefs.getKeys().where((k) => _groups.any(k.startsWith)).toList()) {
+        prefs.remove(key);
+      }
+    }
     notifyListeners();
-    return true;
   }
 
-  /// Uses an owned frame, or none with null.
-  void selectFrame(NameFrame? f) {
-    if (f != null && !ownsFrame(f)) return;
-    _frame = f;
-    _save();
-    notifyListeners();
-  }
+  /// What every key saved here starts with.
+  static const _groups = ['progress.', 'daily.', 'spin.', 'board.', 'medals.', 'style.'];
 
   void _save() {
     final prefs = _prefs;
@@ -719,7 +724,6 @@ class Progress extends ChangeNotifier {
     if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
     prefs.setInt(_giftStreakKey, _giftStreak);
     if (_spinWeek case final w?) prefs.setInt(_spinWeekKey, w);
-    prefs.setString(_frameKey, _frame?.name ?? '');
     prefs.setInt(_weekKey, _week);
     prefs.setInt(_weekPointsKey, _weekPoints);
     prefs.setInt(_streakKey, _streak);

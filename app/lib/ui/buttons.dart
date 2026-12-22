@@ -212,7 +212,7 @@ class ToggleRow extends StatelessWidget {
               value: value,
               onChanged: onChanged,
               activeThumbColor: Colors.white,
-              activeTrackColor: Palette.balls[2],
+              activeTrackColor: const Color(0xFF2ED573),
               inactiveThumbColor: Palette.inkSoft,
               inactiveTrackColor: Palette.pipEmpty,
               trackOutlineColor: WidgetStatePropertyAll(Palette.pipEmpty),
@@ -247,7 +247,7 @@ class ThemeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       // On a narrow card (the pause menu) the choices go under the label.
       child: LayoutBuilder(
-        builder: (context, box) => box.maxWidth < 320
+        builder: (context, box) => box.maxWidth < 290
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

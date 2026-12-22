@@ -4,7 +4,6 @@ import 'package:pop_core/pop_core.dart';
 import '../game/hud_state.dart';
 import '../game/palette.dart';
 import '../progress/achievements.dart';
-import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../progress/rewards.dart';
 import 'avatar.dart';
@@ -29,14 +28,12 @@ class LevelResultPanel extends StatelessWidget {
     required this.onLevels,
     required this.onGiftOpen,
     this.avatar = 'cat',
-    this.frame,
     this.undoCost,
     this.onUndo,
   });
 
   /// Your character, peeking over the card, and its frame.
   final String avatar;
-  final NameFrame? frame;
 
   /// What taking back the losing move costs (0 = free), or null when it
   /// can't be undone.
@@ -68,7 +65,6 @@ class LevelResultPanel extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 330),
         child: BuddyCard(
           avatar: avatar,
-          frame: frame,
           size: 84,
           expression: clear == null ? Expression.sad : (clear.stars == 3 ? Expression.wow : Expression.happy),
           child: Padding(

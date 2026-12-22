@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 
 import '../game/palette.dart';
 import '../progress/cosmetics.dart';
-import 'character_pieces.dart';
 import 'finishes.dart';
 import 'orb_material.dart';
 import 'piece_art.dart';
@@ -63,8 +62,6 @@ class OrbSprites {
     final outline = piecePath(shape, rPx)?.shift(Offset(size / 2, size / 2));
     // A 3D piece from Blender; its images are framed exactly like a sprite.
     final art = PieceArt.of(shape);
-    // A ball dressed as a character.
-    final character = pieceCharacter(shape);
 
     Image picture(void Function(Canvas canvas) paint) {
       final recorder = PictureRecorder();
@@ -166,23 +163,7 @@ class OrbSprites {
     for (var c = 0; c < Palette.balls.length; c++) {
       final ball = picture((canvas) {
         if (finish == Finish.glow) centred(canvas, (cv) => paintGlowUnder(cv, radius, Palette.balls[c]));
-        if (character != null) {
-          canvas.save();
-          canvas.translate(size / 2, size / 2);
-          canvas.scale(pixelRatio);
-          paintCharacterPiece(canvas, Offset.zero, radius, character, Palette.balls[c], () {
-            canvas.save();
-            canvas.scale(1 / pixelRatio);
-            canvas.translate(-size / 2, -size / 2);
-            if (program != null) {
-              shaderPass(canvas, Palette.balls[c], 0, scale: characterHead);
-            } else {
-              centred(canvas, (cv) => paintBall(cv, radius * characterHead, c));
-            }
-            canvas.restore();
-          });
-          canvas.restore();
-        } else if (art != null) {
+        if (art != null) {
           PieceArt.paint(canvas, art, Palette.balls[c], full);
         } else if (outline != null) {
           shapedBall(canvas, outline, c);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/palette.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
+import 'light_line.dart';
 import 'type.dart';
 
 /// Pause card: resume, restart, settings, how to play, home.
@@ -26,7 +27,8 @@ class PauseMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: Palette.scrim.withValues(alpha: 0.4),
-      child: Center(
+      child: SafeArea(
+        child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.85, end: 1),
           duration: const Duration(milliseconds: 260),
@@ -34,6 +36,7 @@ class PauseMenu extends StatelessWidget {
           builder: (context, s, child) => Transform.scale(scale: s, child: child),
           child: Container(
             width: 310,
+            margin: const EdgeInsets.symmetric(vertical: 12),
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
             decoration: BoxDecoration(
               color: Palette.card,
@@ -43,7 +46,9 @@ class PauseMenu extends StatelessWidget {
             ),
             child: ListenableBuilder(
               listenable: settings,
-              builder: (context, _) => Column(
+              // Scrolls on a small phone.
+              builder: (context, _) => SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('PAUSED', style: PopType.panelTitle),
@@ -75,6 +80,7 @@ class PauseMenu extends StatelessWidget {
                     onChanged: (v) => settings.faces = v,
                   ),
                   ThemeRow(value: settings.theme, onChanged: (v) => settings.theme = v),
+                  LightLine(settings: settings),
                   const SizedBox(height: 10),
                   SoftButton(label: 'Restart', icon: Icons.refresh_rounded, onPressed: onRestart),
                   const SizedBox(height: 10),
@@ -86,9 +92,11 @@ class PauseMenu extends StatelessWidget {
                     ],
                   ),
                 ],
+                ),
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'progress/power_ups.dart';
 import 'progress/progress.dart';
 import 'render/piece_art.dart';
 import 'services/age_signals.dart';
+import 'services/font_licenses.dart';
 import 'services/haptics.dart';
 import 'services/settings.dart';
 import 'services/sfx.dart';
@@ -20,6 +21,7 @@ import 'ui/ui_scale.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  addFontLicenses();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // Phone-frame test runs never touch the player's saved progress.
   final settings = DevPhone.enabled ? (Settings.memory()..tutorialDone = true) : await Settings.load();
@@ -50,7 +52,7 @@ Future<void> main() async {
       : await Online.load(api: LeaderboardApi.fromConfig());
   online.watch(progress, settings);
   await PieceArt.load();
-  Palette.setLook(shine: settings.shine, light: settings.light);
+  Palette.setLight(settings.light);
   // The chosen ball set, shape and sky style everything from the first frame.
   Palette.apply(balls: progress.balls, shape: progress.shape, sky: progress.sky);
   final sfx = Sfx(settings);

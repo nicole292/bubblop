@@ -59,7 +59,7 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ★ A free lucky spin every week, and a daily gift
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
 ★ A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
-★ Spend your coins on character frames and shapes: kitties, foxes, pandas, dragons, unicorns, donuts, planets, gems…
+★ Spend your coins on shapes: kitties, bunnies, donuts, cupcakes, planets, gems…
 ★ Every shape brings its own colours and sky, and pops into its own little hearts, paw prints, sprinkles or stars
 ★ Undo button: take back a move, the first one each round is free
 ★ Gift boxes and special rewards as you go
@@ -108,7 +108,7 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - A free lucky spin every week, and a daily gift
 - Pop balls to charge your bomb, then blast your way out of a tight spot
 - A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
-- Unlock shapes with the coins you earn: kitties, foxes, pandas, dragons, unicorns, donuts, planets and more
+- Unlock shapes with the coins you earn: kitties, bunnies, donuts, cupcakes, planets and more
 - Every shape brings its own colours and sky, and pops into its own little hearts, paw prints, sprinkles or stars
 - Undo button: take back a move, the first one each round is free
 - Gift boxes and special rewards as you go
@@ -126,7 +126,7 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 ### What's New in 1.5.0 (Google Play release notes, App Store What's New after launch)
 ```
 - Leaderboards! Compete with everyone. The top 10 win coins every week
-- Build your own character, and pick a frame for it
+- Build your own character
 - Medals for win streaks, perfect levels and more
 - 14 new character shapes, each with its own colours
 - Stars on every level, on a new candy road map

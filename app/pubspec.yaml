@@ -15,6 +15,7 @@ dependencies:
   pop_core:
     path: ../packages/pop_core
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -30,6 +31,9 @@ flutter:
     - assets/music/
     # 3D pieces and the bomb, rendered by tools/blender/make_pieces.py.
     - assets/pieces/
+    # Shown on the Licences page (services/font_licenses.dart).
+    - assets/fonts/Nunito-OFL.txt
+    - assets/fonts/Rubik-OFL.txt
   shaders:
     - shaders/ball.frag
   fonts:

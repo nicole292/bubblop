@@ -30,12 +30,12 @@ class _ThemeSwitchState extends State<ThemeSwitch> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.settings.addListener(_update);
     Palette.dark = _wanted;
-    Palette.setLook(shine: widget.settings.shine, light: widget.settings.light);
-    _look = Palette.look;
+    Palette.setLight(widget.settings.light);
+    _light = Palette.light;
   }
 
-  /// The shine and lightness everything was last drawn with.
-  late (double, double) _look;
+  /// How deep or light everything was last drawn.
+  late double _light;
 
   @override
   void dispose() {
@@ -52,10 +52,10 @@ class _ThemeSwitchState extends State<ThemeSwitch> with WidgetsBindingObserver {
 
   void _update() {
     final dark = _wanted;
-    Palette.setLook(shine: widget.settings.shine, light: widget.settings.light);
-    if ((dark == Palette.dark && Palette.look == _look) || !mounted) return;
+    Palette.setLight(widget.settings.light);
+    if ((dark == Palette.dark && Palette.light == _light) || !mounted) return;
     Palette.dark = dark;
-    _look = Palette.look;
+    _light = Palette.light;
     void refresh(Element e) {
       e.markNeedsBuild();
       e.renderObject?.markNeedsPaint();

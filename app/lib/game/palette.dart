@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/painting.dart' show HSVColor;
+
 import '../progress/cosmetics.dart';
 
 /// "Bright & Bouncy" colour tokens. Every screen uses these. The surfaces
@@ -60,40 +62,43 @@ abstract final class Palette {
   /// The outline of every piece, from the chosen shape set ([apply]).
   static PieceShape shape = PieceShape.ball;
 
-  /// The standard spot on the player's Shine and Lightness lines
-  /// ([setLook]): a soft shine and light balls.
-  static const standardLook = 0.5;
+  /// The standard spot on the player's Deep to Light line ([setLight]).
+  static const standardLight = 0.5;
 
-  static double _shineLevel = standardLook;
-  static double _lightLevel = standardLook;
+  static double _light = standardLight;
 
-  /// Both lines, to notice when they change.
-  static (double, double) get look => (_shineLevel, _lightLevel);
+  /// Where the player put the line, to notice when it changes.
+  static double get light => _light;
 
-  /// How strong every shiny highlight is: 0 matte, 0.7 standard, 1.1 very
-  /// shiny.
-  static double get shine => _curve(_shineLevel, 0, 0.7, 1.1);
+  /// How strong every shiny highlight is.
+  static const shine = 0.7;
 
-  /// How dark the shaded side of a ball is: 1.2 deep, 0.4 standard, 0 none.
-  static double get shade => _curve(_lightLevel, 1.2, 0.4, 0);
+  /// How dark the shaded side of a ball is: 1.2 deep, 0.4 standard, 0 light.
+  static double get shade => _light <= standardLight
+      ? lerpDouble(1.2, 0.4, _light / standardLight)!
+      : lerpDouble(0.4, 0, (_light - standardLight) / (1 - standardLight))!;
 
-  static double _curve(double v, double low, double standard, double high) => v <= standardLook
-      ? low + (standard - low) * v / standardLook
-      : standard + (high - standard) * (v - standardLook) / (1 - standardLook);
-
-  /// Sets how shiny and how light the balls are, 0–1 each. Past standard,
-  /// a little white is mixed into the ball colours too; not much, so they
-  /// stay easy to tell apart.
-  static void setLook({required double shine, required double light}) {
-    _shineLevel = shine.clamp(0.0, 1.0);
-    _lightLevel = light.clamp(0.0, 1.0);
-    balls = lighter(_baseBalls);
+  /// Sets how deep (0) or light (1) the balls are.
+  static void setLight(double value) {
+    _light = value.clamp(0.0, 1.0);
+    balls = [for (final c in _baseBalls) tone(c)];
   }
 
-  static List<Color> lighter(List<Color> colors) {
-    final white = 0.24 * math.max(0, _lightLevel - standardLook);
-    if (white == 0) return colors;
-    return [for (final c in colors) Color.lerp(c, const Color(0xFFFFFFFF), white)!];
+  /// [color] as deep or light as the player likes: richer and darker below
+  /// standard, paler above it. Not all the way, so the colours stay easy to
+  /// tell apart.
+  static Color tone(Color color) {
+    final d = (_light - standardLight) / 0.5;
+    if (d == 0) return color;
+    if (d > 0) return Color.lerp(color, const Color(0xFFFFFFFF), d * 0.38)!;
+    // Dark yellow is a muddy brown, so yellows turn to amber instead.
+    final c = HSVColor.fromColor(color);
+    final yellow = math.max(0.0, 1 - (c.hue - 50).abs() / 25);
+    return c
+        .withHue(c.hue + 16 * yellow * d)
+        .withSaturation(math.min(1, c.saturation * (1 - 0.18 * d)))
+        .withValue(c.value * (1 + (0.36 - 0.2 * yellow) * d))
+        .toColor();
   }
 
   static List<Color> _baseBalls = Cosmetics.classic.colors;
@@ -107,7 +112,7 @@ abstract final class Palette {
   static void apply({required Cosmetic balls, required Cosmetic shape, required Cosmetic sky}) {
     final theme = shape.shape.theme;
     _baseBalls = theme?.balls ?? balls.colors;
-    Palette.balls = lighter(_baseBalls);
+    Palette.balls = [for (final c in _baseBalls) tone(c)];
     Palette.shape = shape.shape;
     Palette.finish = balls.finish;
     final skyColors = theme?.sky ?? sky.colors;

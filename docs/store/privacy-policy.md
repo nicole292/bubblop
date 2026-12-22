@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Bubblop** · Effective date: December 6, 2026
+**Bubblop** · Effective date: December 22, 2026
 
 Bubblop is a puzzle game. It asks for as little as possible: a made-up player name for the
 leaderboards, and nothing else about you.
@@ -11,7 +11,7 @@ and a picture made from the game's own shapes. To show the leaderboards, the gam
 our leaderboard server, with:
 - your number of stars and completed levels
 - your best Classic score and this week's points
-- the picture and frame you chose
+- the picture you chose
 - a random player number made by the game, so your scores stay yours
 
 Everyone who plays can see your player name, picture and these scores on the leaderboards. We do
@@ -22,9 +22,11 @@ ID. There are no accounts or passwords, no analytics, no advertising and no trac
 The leaderboard runs on Supabase (supabase.com), which stores it for us and does not use it for
 anything else. Data is sent over an encrypted connection.
 
-## Deleting your name
-In the game, open **Ranks**, tap your picture and choose **Delete my name**. This removes your name
-and scores from the server straight away. You can also email us.
+## Deleting your data
+In the game, open **Settings** and choose **Delete my data**. This removes your name, picture and
+scores from the server straight away, and everything the game saved on your device. To take only
+your name off the leaderboards and keep playing, open **Ranks**, tap your picture and choose
+**Delete my name**. You can also email us.
 
 ## Keeping names kind
 Names with rude words are refused. Players can report a name; a reported name is hidden until we

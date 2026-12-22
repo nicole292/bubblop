@@ -83,8 +83,4 @@ BitGlyph? popGlyph(PieceShape shape) => switch (shape) {
       PieceShape.cherry => BitGlyph.heart,
       PieceShape.donut || PieceShape.cupcake || PieceShape.macaron => BitGlyph.sprinkle,
       PieceShape.gem => BitGlyph.diamond,
-      PieceShape.puppy || PieceShape.panda || PieceShape.piggy || PieceShape.fox || PieceShape.koala || PieceShape.dino =>
-        BitGlyph.paw,
-      PieceShape.chick || PieceShape.owl || PieceShape.penguin => BitGlyph.heart,
-      PieceShape.ghost || PieceShape.alien || PieceShape.robot || PieceShape.unicorn || PieceShape.dragon => BitGlyph.star,
     };

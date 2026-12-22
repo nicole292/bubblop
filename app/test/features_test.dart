@@ -5,8 +5,8 @@ import 'package:pop_core/pop_core.dart';
 import 'package:project_pop/game/pop_game.dart';
 import 'package:project_pop/progress/achievements.dart';
 import 'package:project_pop/progress/daily.dart';
-import 'package:project_pop/progress/extras.dart';
 import 'package:project_pop/progress/power_ups.dart';
+import 'package:project_pop/progress/cosmetics.dart';
 import 'package:project_pop/progress/progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,22 +107,18 @@ void main() {
     });
   });
 
-  group('shop extras', () {
-    test('pop effects and frames are bought once, then used', () {
-      final p = Progress.memory()..grantCoinsForScreenshots(2000);
-      expect(p.buyFrame(NameFrame.crown), isTrue);
-      expect(p.frame, NameFrame.crown);
+  test('coins for shapes and frames no longer in the game come back', () async {
+    SharedPreferences.setMockInitialValues({
+      'progress.coins': 10,
+      'style.owned': ['shape.unicorn', 'shape.moon', 'frame.crown'],
+      'style.shape': 'shape.unicorn',
+      'style.frame': 'crown',
     });
-
-    test('they are saved', () async {
-      SharedPreferences.setMockInitialValues({});
-      final p = await Progress.load();
-      p.earn(1000);
-      expect(p.buyFrame(NameFrame.gold), isTrue);
-      final again = await Progress.load();
-      expect(again.frame, NameFrame.gold);
-      expect(again.ownsFrame(NameFrame.gold), isTrue);
-    });
+    final p = await Progress.load();
+    expect(p.coins, 10 + 800 + 900);
+    expect(p.shape, Cosmetics.defaultShape);
+    expect(p.owns(Cosmetics.moons), isTrue);
+    expect((await Progress.load()).coins, 1710, reason: 'given back once');
   });
 
   group('weekly points', () {

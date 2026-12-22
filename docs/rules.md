@@ -241,7 +241,7 @@ unchanged (101 moves, against 103).
   resets the streak, never the medal), Perfectionist (3-star levels), Climber (levels),
   Popper, Chain king (Г—3 chains), High scorer (Classic best), Loyal (daily gift streak),
   Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
-  Collector (shapes, frames and Blop parts owned). A toast shows each new medal.
+  Collector (shapes and Blop parts owned). A toast shows each new medal.
   Every kind has its own outline, a little scene inside (embers, a night sky, mountains,
   underwater rays, spaceвЂ¦) and a full-colour picture (`MedalPainter` in
   `app/lib/ui/medal_badge.dart`), in a bronze/silver/gold/diamond rim. Higher tiers add

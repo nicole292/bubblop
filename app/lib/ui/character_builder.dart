@@ -3,9 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
-import '../online/online.dart';
 import '../progress/progress.dart';
-import 'avatar.dart';
 import 'avatar_maker.dart';
 import 'buttons.dart';
 import 'characters.dart';
@@ -334,96 +332,6 @@ class _Tile extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The character builder in a card of its own: a big preview (in your
-/// frame) that bounces when you change something, the builder, and Save.
-Future<void> showCharacterEditor(
-  BuildContext context, {
-  required Online online,
-  required Progress progress,
-  required VoidCallback onTap,
-}) =>
-    showDialog<void>(
-      context: context,
-      barrierColor: Palette.scrim.withValues(alpha: 0.45),
-      builder: (context) => _Editor(online: online, progress: progress, onTap: onTap),
-    );
-
-class _Editor extends StatefulWidget {
-  const _Editor({required this.online, required this.progress, required this.onTap});
-  final Online online;
-  final Progress progress;
-  final VoidCallback onTap;
-
-  @override
-  State<_Editor> createState() => _EditorState();
-}
-
-class _EditorState extends State<_Editor> {
-  late AvatarLook _look = AvatarLook.parse(widget.online.avatar);
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(14),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          decoration: BoxDecoration(
-            color: Palette.card,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: const [BoxShadow(color: Color(0x663A2D9E), blurRadius: 30, offset: Offset(0, 12))],
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(width: 48),
-                    Expanded(child: Text('MY BLOP', textAlign: TextAlign.center, style: PopType.panelTitle)),
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(Icons.close_rounded, color: Palette.inkSoft),
-                    ),
-                  ],
-                ),
-                TweenAnimationBuilder<double>(
-                  key: ValueKey(_look),
-                  tween: Tween(begin: 0.8, end: 1),
-                  duration: const Duration(milliseconds: 450),
-                  curve: Curves.elasticOut,
-                  builder: (context, k, child) => Transform.scale(scale: k, child: child),
-                  child: PlayerAvatar(avatar: _look.encode(), frame: widget.progress.frame, size: 150),
-                ),
-                const SizedBox(height: 10),
-                CharacterBuilder(
-                  look: _look,
-                  progress: widget.progress,
-                  onTap: widget.onTap,
-                  onChanged: (look) => setState(() => _look = look),
-                ),
-                const SizedBox(height: 14),
-                BigButton(
-                  label: 'Save',
-                  icon: Icons.check_rounded,
-                  onPressed: () {
-                    widget.online.setAvatar(_look.encode());
-                    Navigator.pop(context);
-                  },
-                ),
-              ],
-            ),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_pop/game/palette.dart';
 import 'package:project_pop/progress/cosmetics.dart';
 import 'package:project_pop/render/piece_shapes.dart';
 
@@ -42,6 +43,21 @@ void main() {
             greaterThan(45),
             reason: '${set.name}: colours $i and $j look too alike',
           );
+        }
+      }
+    }
+  });
+
+  test('the colours stay easy to tell apart at both ends of the Deep to Light line', () {
+    addTearDown(() => Palette.setLight(Palette.standardLight));
+    for (final light in [0.0, 1.0]) {
+      Palette.setLight(light);
+      for (final set in colourSets) {
+        final colors = [for (final c in set.colors) Palette.tone(c)];
+        for (var i = 0; i < 5; i++) {
+          for (var j = i + 1; j < 5; j++) {
+            expect(difference(colors[i], colors[j]), greaterThan(28), reason: '${set.name} at $light: colours $i and $j look too alike');
+          }
         }
       }
     }
@@ -103,13 +119,6 @@ void main() {
           );
         }
         expect(set.family, isNotNull, reason: '${set.name} needs a family in the Style screen');
-        continue;
-      }
-      if (set.shape.isCharacter) {
-        // A character: a ball with ears, face and so on drawn on top.
-        expect(path, isNull, reason: set.name);
-        expect(set.family, 'Characters', reason: set.name);
-        expect(set.shape.theme, isNotNull, reason: '${set.name} needs its own theme');
         continue;
       }
       final bounds = path!.getBounds();

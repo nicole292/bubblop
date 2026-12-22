@@ -50,7 +50,7 @@ class PopGame extends FlameGame {
     this._config = const RulesConfig(),
   }) {
     _startRound(tutorial: false);
-    _style = (progress.balls, progress.shape, progress.sky, Palette.look);
+    _style = (progress.balls, progress.shape, progress.sky, Palette.light);
     progress.addListener(_progressChanged);
     settings.addListener(_progressChanged);
   }
@@ -253,11 +253,11 @@ class PopGame extends FlameGame {
   /// The light or dark mode the sky was last painted in.
   bool _dark = Palette.dark;
 
-  /// A new ball set, shape, sky, shine or lightness was chosen: restyle the palette, rebake
+  /// A new ball set, shape, sky or lightness was chosen: restyle the palette, rebake
   /// the balls and repaint the sky.
   void _progressChanged() {
-    Palette.setLook(shine: settings.shine, light: settings.light);
-    final style = (progress.balls, progress.shape, progress.sky, Palette.look);
+    Palette.setLight(settings.light);
+    final style = (progress.balls, progress.shape, progress.sky, Palette.light);
     if (style == _style) return;
     _style = style;
     Palette.apply(balls: progress.balls, shape: progress.shape, sky: progress.sky);

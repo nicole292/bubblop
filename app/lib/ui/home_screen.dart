@@ -41,6 +41,7 @@ class HomeScreen extends StatefulWidget {
     required this.onSpinWin,
     required this.onStyle,
     required this.onHowToPlay,
+    required this.onErased,
     required this.onTap,
   });
 
@@ -62,6 +63,9 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onSpinWin;
   final VoidCallback onStyle;
   final VoidCallback onHowToPlay;
+
+  /// The player deleted all their data (Settings).
+  final VoidCallback onErased;
   final VoidCallback onTap;
 
   @override
@@ -168,13 +172,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: widget.onRanks,
                         ),
                         const SizedBox(width: 10),
-                        // Sound, music, vibration, faces and theme, all behind one button.
+                        // Sound, look, help and privacy, all behind one button.
                         GlassIconButton(
                           icon: Icons.settings_rounded,
                           tooltip: 'Settings',
                           onPressed: () {
                             widget.onTap();
-                            showSettingsSheet(context, settings);
+                            showSettingsSheet(
+                              context,
+                              settings: settings,
+                              online: widget.online,
+                              progress: widget.progress,
+                              onTap: widget.onTap,
+                              onHowToPlay: widget.onHowToPlay,
+                              onErased: widget.onErased,
+                            );
                           },
                         ),
                       ],

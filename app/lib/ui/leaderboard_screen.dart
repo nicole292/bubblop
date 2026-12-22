@@ -6,7 +6,6 @@ import '../game/palette.dart';
 import '../online/leaderboard_api.dart';
 import '../online/online.dart';
 import '../progress/daily.dart';
-import '../progress/extras.dart';
 import '../progress/medals.dart';
 import '../progress/progress.dart';
 import 'avatar.dart';
@@ -329,7 +328,7 @@ class _MeCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 66),
+              PlayerAvatar(avatar: online.avatar, size: 66),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -356,7 +355,7 @@ class _MeCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [BoxShadow(color: Color(0x332A1F80), blurRadius: 6, offset: Offset(0, 2))],
                 ),
-                child: const Icon(Icons.brush_rounded, color: Palette.accent, size: 20),
+                child: const Icon(Icons.edit_rounded, color: Palette.accent, size: 20),
               ),
             ],
           ),
@@ -654,7 +653,7 @@ class _Podium extends StatelessWidget {
                         bottom: -20,
                         child: CustomPaint(size: const Size(150, 150), painter: _GlowPainter()),
                       ),
-                    PlayerAvatar(avatar: e.avatar, frame: NameFrame.byName(e.frame), size: size),
+                    PlayerAvatar(avatar: e.avatar, size: size),
                     if (first) const Positioned(top: -6, child: Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC21A), size: 30)),
                   ],
                 ),
@@ -776,7 +775,7 @@ class _Row extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            PlayerAvatar(avatar: entry.avatar, frame: NameFrame.byName(entry.frame), size: 50),
+            PlayerAvatar(avatar: entry.avatar, size: 50),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -843,7 +842,7 @@ class _MyBar extends StatelessWidget {
               child: Text(rank == null ? '–' : '#$rank', style: PopType.of(18, 1000, numbers: true)),
             ),
           ),
-          PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 46),
+          PlayerAvatar(avatar: online.avatar, size: 46),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -974,7 +973,7 @@ class _PlayerCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PlayerAvatar(avatar: entry.avatar, frame: NameFrame.byName(entry.frame), size: 128),
+              PlayerAvatar(avatar: entry.avatar, size: 128),
             ],
           ),
         ),
@@ -999,13 +998,16 @@ Future<void> showProfile(BuildContext context, {required Online online, required
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close_rounded, color: Palette.inkSoft),
-                  ),
+                Row(
+                  children: [
+                    const SizedBox(width: 48),
+                    Expanded(child: Text('EDIT PROFILE', textAlign: TextAlign.center, style: PopType.panelTitle)),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.close_rounded, color: Palette.inkSoft),
+                    ),
+                  ],
                 ),
                 NameForm(online: online, progress: progress, button: 'Save', onDone: () => Navigator.pop(context), onTap: onTap),
                 const SizedBox(height: 8),

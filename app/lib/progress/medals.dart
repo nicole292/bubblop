@@ -34,7 +34,7 @@ enum MedalKind {
   champion('Champion', 'Weeks in the top 10', Icons.emoji_events_rounded, Metric.weeklyTop10, [1, 3, 10, 25]),
   clean('No help', 'Win levels without power-ups or undo', Icons.verified_rounded, Metric.cleanWins, [10, 50, 200, 500]),
   fever('Fever', 'Reach Fever', Icons.whatshot_rounded, Metric.fevers, [5, 25, 100, 400]),
-  collector('Collector', 'Shapes, frames and Blop parts unlocked', Icons.collections_rounded, Metric.collected, [3, 10, 25, 50]);
+  collector('Collector', 'Shapes and Blop parts unlocked', Icons.collections_rounded, Metric.collected, [3, 10, 25, 50]);
 
   const MedalKind(this.title, this.description, this.icon, this.metric, this.targets);
   final String title;

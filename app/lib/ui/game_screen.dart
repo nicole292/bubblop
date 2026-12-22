@@ -277,7 +277,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 return LevelResultPanel(
                   hud: hud,
                   avatar: widget.online.avatar,
-                  frame: widget.progress.frame,
                   onNext: () => _show(_Mode.levels, openLevel: level + 1),
                   onReplay: () => _play(tutorial: false, level: Campaign.level(level)),
                   // "LEVEL n" opens that level's goal card, with the map behind it.
@@ -296,7 +295,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               return GameOverPanel(
                 hud: hud,
                 avatar: widget.online.avatar,
-                frame: widget.progress.frame,
                 onPlayAgain: () => _play(tutorial: false),
                 onHome: _home,
                 undoCost: game.canUndo ? game.undoCost : null,
@@ -336,6 +334,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   },
                   onStyle: () => _show(_Mode.style),
                   onHowToPlay: () => _play(tutorial: true),
+                  // Everything is forgotten: start again from the first screen.
+                  onErased: () => setState(() => _mode = _Mode.welcome),
                   onTap: _tap,
                 ),
               ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
 import '../progress/cosmetics.dart';
-import '../progress/extras.dart';
 import '../progress/progress.dart';
 import '../online/online.dart';
 import '../render/effects.dart' show BitGlyph;
@@ -10,12 +9,13 @@ import '../render/piece_shapes.dart' show popGlyph;
 import '../services/settings.dart';
 import 'avatar.dart';
 import 'buttons.dart';
-import 'character_builder.dart';
 import 'glass.dart';
+import 'leaderboard_screen.dart' show showProfile;
+import 'light_line.dart';
 import 'swatches.dart';
 import 'type.dart';
 
-/// The collection: light or dark theme, ball sets, shapes and skies. Owned items can be used with a tap;
+/// You, the look of the game, and every shape. Owned shapes can be used with a tap;
 /// coin items unlock with coins; gift items come from the level gifts.
 /// Everything here is decorative.
 class StyleScreen extends StatelessWidget {
@@ -77,8 +77,6 @@ class StyleScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       _section('Shapes'),
                       _shapeCard(context),
-                      _section('Frames'),
-                      _frameCard(context),
                     ],
                   ),
                 ),
@@ -105,76 +103,13 @@ class StyleScreen extends StatelessWidget {
         ),
       );
 
-  Widget _card(Widget Function(double tile) tiles) => Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: Palette.card,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Palette.edge, width: 1.2),
-          boxShadow: [BoxShadow(color: Palette.panelShadow, blurRadius: 12, offset: const Offset(0, 4))],
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final perRow = box.maxWidth >= 340 ? 4 : 3;
-            return tiles((box.maxWidth - 8 * (perRow - 1)) / perRow);
-          },
-        ),
-      );
-
-  /// A shop tile: a picture, a name, and Use / a price / a tick.
-  Widget _tile({
-    required double width,
-    required Widget picture,
-    required String name,
-    required bool owned,
-    required bool inUse,
-    int? price,
-    required VoidCallback onTap,
-  }) {
-    final status = inUse
-        ? Icon(Icons.check_circle_rounded, size: 18, color: Palette.success)
-        : owned
-            ? Text('Use', style: PopType.of(12, 900, color: Palette.accent))
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CoinIcon(size: 14),
-                  const SizedBox(width: 3),
-                  Text('$price',
-                      style: PopType.of(12, 900,
-                          color: progress.coins >= (price ?? 0) ? Palette.ink : Palette.inkSoft, numbers: true)),
-                ],
-              );
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: inUse ? Palette.success : Colors.transparent, width: 2.5),
-        ),
-        child: Column(
-          children: [
-            SizedBox(height: width * 0.5, child: Center(child: Opacity(opacity: owned ? 1 : 0.8, child: picture))),
-            const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: PopType.of(13, 900))),
-            const SizedBox(height: 3),
-            SizedBox(height: 18, child: Center(child: status)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Your character, big, with a button to change it.
+  /// Your character, big, with a button to change it and your name.
   Widget _characterCard(BuildContext context, Online online) => ListenableBuilder(
         listenable: online,
         builder: (context, _) => GestureDetector(
           onTap: () {
             onTap();
-            showCharacterEditor(context, online: online, progress: progress, onTap: onTap);
+            showProfile(context, online: online, progress: progress, onTap: onTap);
           },
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
@@ -186,15 +121,15 @@ class StyleScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                PlayerAvatar(avatar: online.avatar, frame: progress.frame, size: 92),
+                PlayerAvatar(avatar: online.avatar, size: 92),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('My Blop', style: PopType.of(22, 1000, color: Colors.white)),
+                      Text(online.name ?? 'My Blop', maxLines: 1, overflow: TextOverflow.ellipsis, style: PopType.of(22, 1000, color: Colors.white)),
                       const SizedBox(height: 2),
-                      Text('Hats, colours, eyes and more!', style: PopType.of(13, 800, color: const Color(0xE6FFFFFF))),
+                      Text('Change your name and your Blop', style: PopType.of(13, 800, color: const Color(0xE6FFFFFF))),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -206,9 +141,9 @@ class StyleScreen extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.brush_rounded, color: Colors.white, size: 18),
+                            const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
                             const SizedBox(width: 5),
-                            Text('Customize', style: PopType.of(15, 1000, color: Colors.white)),
+                            Text('Edit', style: PopType.of(15, 1000, color: Colors.white)),
                           ],
                         ),
                       ),
@@ -220,76 +155,6 @@ class StyleScreen extends StatelessWidget {
           ),
         ),
       );
-
-  Widget _frameCard(BuildContext context) => _card(
-        (tile) => Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _tile(
-              width: tile,
-              picture: PlayerAvatar(avatar: online?.avatar ?? 'cat', size: tile * 0.62),
-              name: 'None',
-              owned: true,
-              inUse: progress.frame == null,
-              onTap: () {
-                progress.selectFrame(null);
-                onTap();
-              },
-            ),
-            for (final f in NameFrame.values)
-              _tile(
-                width: tile,
-                picture: PlayerAvatar(avatar: online?.avatar ?? 'cat', frame: f, size: tile * 0.62),
-                name: f.label,
-                owned: progress.ownsFrame(f),
-                inUse: progress.frame == f,
-                price: f.price,
-                onTap: () => _buyOrUse(
-                  context,
-                  name: '${f.label} frame',
-                  owned: progress.ownsFrame(f),
-                  price: f.price,
-                  preview: PlayerAvatar(avatar: online?.avatar ?? 'cat', frame: f, size: 110),
-                  perk: 'Everyone sees it around your picture on Ranks!',
-                  use: () => progress.selectFrame(f),
-                  buy: () => progress.buyFrame(f),
-                ),
-              ),
-          ],
-        ),
-      );
-
-  /// Owned: use it. Otherwise ask before spending, or say how many coins
-  /// are missing.
-  Future<void> _buyOrUse(
-    BuildContext context, {
-    required String name,
-    required bool owned,
-    required int price,
-    required Widget preview,
-    required String perk,
-    required VoidCallback use,
-    required bool Function() buy,
-  }) async {
-    if (owned) {
-      use();
-      onTap();
-      return;
-    }
-    if (progress.coins < price) {
-      onDeny();
-      _say(context, 'You need ${price - progress.coins} more coins. Complete levels to earn them!');
-      return;
-    }
-    onTap();
-    final yes = await showDialog<bool>(
-      context: context,
-      barrierColor: Palette.scrim.withValues(alpha: 0.4),
-      builder: (context) => _Confirm(title: name, preview: preview, price: price, action: 'Unlock', perk: perk),
-    );
-    if (yes == true && buy()) onBought();
-  }
 
   /// Every shape in one card: a small tile per shape showing a single piece.
   Widget _shapeCard(BuildContext context) => Container(
@@ -357,7 +222,7 @@ class StyleScreen extends StatelessWidget {
           children: [
             Opacity(
               opacity: owned ? 1 : 0.75,
-              child: GlossyBall(color: c.shape.signature, size: width * 0.5, shape: c.shape),
+              child: GlossyBall(color: Palette.tone(c.shape.signature), size: width * 0.5, shape: c.shape),
             ),
             const SizedBox(height: 6),
             FittedBox(
@@ -372,9 +237,8 @@ class StyleScreen extends StatelessWidget {
     );
   }
 
-  /// Light, dark or follow the phone; the same setting as in the pause menu.
-  /// Faces on the balls, and light or dark: right where the shapes are
-  /// chosen, so the whole look is set in one place.
+  /// Faces on the balls, light or dark, and how deep the colours are: right
+  /// where the shapes are chosen, so the whole look is set in one place.
   Widget _lookCard() => Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
@@ -402,6 +266,7 @@ class StyleScreen extends StatelessWidget {
                   onTap();
                 },
               ),
+              LightLine(settings: settings),
             ],
           ),
         ),

@@ -89,7 +89,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 }
 
 /// Name and character, with a dice for a random name. Used on the welcome
-/// screen and to change them later (Ranks → your picture).
+/// screen and to change them later (Settings, Shapes and Ranks).
 class NameForm extends StatefulWidget {
   const NameForm({
     super.key,
@@ -178,16 +178,19 @@ class _NameFormState extends State<NameForm> {
           _EditableBlop(look: _look, clock: widget.clock, onEdit: _editLook),
           const SizedBox(height: 14),
         ] else ...[
-          PlayerAvatar(avatar: _look.encode(), frame: widget.progress.frame, size: 110),
+          PlayerAvatar(avatar: _look.encode(), size: 110),
           const SizedBox(height: 10),
         ],
         Container(
-          padding: EdgeInsets.fromLTRB(16, widget.greeting ? 18 : 16, 16, 16),
-          decoration: BoxDecoration(
-            color: Palette.card,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 24, offset: Offset(0, 10))],
-          ),
+          // The editor is on a card already.
+          padding: widget.greeting ? const EdgeInsets.fromLTRB(16, 18, 16, 16) : EdgeInsets.zero,
+          decoration: widget.greeting
+              ? BoxDecoration(
+                  color: Palette.card,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: const [BoxShadow(color: Color(0x40203A6B), blurRadius: 24, offset: Offset(0, 10))],
+                )
+              : null,
           child: Column(
             children: [
               if (widget.greeting) ...[
@@ -204,7 +207,7 @@ class _NameFormState extends State<NameForm> {
                       autocorrect: false,
                       enableSuggestions: false,
                       // Smaller for a long name, so all of it shows.
-                      style: PopType.of(_text.text.length > 11 ? 17 : 21, 1000, color: Palette.accent),
+                      style: PopType.of(_text.text.length > 11 ? 16 : (_text.text.length > 8 ? 18 : 21), 1000, color: Palette.accent),
                       onChanged: (_) => setState(() => _error = null),
                       onSubmitted: (_) => _submit(),
                       decoration: InputDecoration(

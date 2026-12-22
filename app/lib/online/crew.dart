@@ -20,7 +20,6 @@ abstract final class Crew {
     '~b7b8c5485327', '~5160a2371716', '~65d580883b04', '~94a1b1858a09', '~b06811474d7a', '~336562656532',
     '~83c292a51b83', '~g0d0d2935887', '~c6a093a18148', '~95a082825347',
   ];
-  static const _frames = ['', 'gold', '', 'ice', '', 'candy', '', '', 'stars', '', 'flowers', ''];
 
   static int get count => _names.length;
 
@@ -45,7 +44,6 @@ abstract final class Crew {
             rank: 0,
             name: _names[i],
             avatar: _avatars[i % _avatars.length],
-            frame: _frames[i % _frames.length],
             medals: medals.join(),
             levels: math.max(2, (stars / 2.4).round()),
             stars: stars,

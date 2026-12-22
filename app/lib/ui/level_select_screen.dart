@@ -794,7 +794,7 @@ class _PathRow extends StatelessWidget {
                   offset: Offset(0, -5 * math.sin(pulse.value * math.pi * 2).abs()),
                   child: child,
                 ),
-                child: PlayerAvatar(avatar: avatar, frame: progress.frame, size: m.node * 0.8),
+                child: PlayerAvatar(avatar: avatar, size: m.node * 0.8),
               ),
             ),
           ),

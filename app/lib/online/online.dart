@@ -133,7 +133,6 @@ class Online extends ChangeNotifier {
         week: weekNumber(now),
         weekPoints: progress.weekPoints(now),
         avatar: avatar,
-        frame: progress.frame?.name ?? '',
         medals: MedalCode.encode(progress.medals),
       );
 
@@ -247,7 +246,6 @@ class Online extends ChangeNotifier {
       rank: 1,
       name: name,
       avatar: _avatar,
-      frame: stats.frame,
       medals: stats.medals,
       levels: stats.levels,
       stars: stats.stars,
@@ -277,6 +275,19 @@ class Online extends ChangeNotifier {
     }
     _id = _secret = _name = null;
     _lastSent = null;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  /// [deleteMe], and forgets the picture and prizes too (Delete my data).
+  /// Returns false, changing nothing, when the server can't be reached.
+  Future<bool> eraseAll() async {
+    if (!await deleteMe()) return false;
+    _avatar = 'cat';
+    _prizeWeek = _pendingWeek = null;
+    nameTaken = false;
+    _prefs?.remove(_prizeWeekKey);
     _save();
     notifyListeners();
     return true;
