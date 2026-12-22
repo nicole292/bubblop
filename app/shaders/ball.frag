@@ -13,7 +13,7 @@ uniform vec3 uColor;    // base colour, 0..1
 uniform float uMode;    // 0 = glossy ball, 1 = white shell bubble
 
 // How strong the shine is; keep the same as Palette.shine.
-const float SHINE = 0.9;
+const float SHINE = 0.7;
 
 out vec4 fragColor;
 
