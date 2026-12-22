@@ -247,7 +247,7 @@ class ThemeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       // On a narrow card (the pause menu), or with large text, the choices go under the label.
       child: LayoutBuilder(
-        builder: (context, box) => box.maxWidth < MediaQuery.textScalerOf(context).scale(290)
+        builder: (context, box) => box.maxWidth < MediaQuery.textScalerOf(context).scale(265)
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

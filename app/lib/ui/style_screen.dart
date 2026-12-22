@@ -249,7 +249,7 @@ class StyleScreen extends StatelessWidget {
     );
   }
 
-  /// Faces on the balls, light or dark, and how deep the colours are: right
+  /// Faces on the balls, light or dark, and how shiny or light the colours are: right
   /// where the shapes are chosen, so the whole look is set in one place.
   Widget _lookCard() => Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),

@@ -65,7 +65,7 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: ${AppInfo.version}+${AppInfo.build}\n'));
   });
 
-  group('deep to light', () {
+  group('shiny to light', () {
     test('starts on standard and is saved', () async {
       SharedPreferences.setMockInitialValues({});
       final s = await Settings.load();
@@ -74,14 +74,14 @@ void main() {
       expect((await Settings.load()).light, 0.9);
     });
 
-    test('deep has darker shading, light has paler balls', () {
-      final standard = Palette.balls.first;
+    test('the colours themselves change, not the shadows', () {
+      final standard = HSVColor.fromColor(Palette.balls.first);
       Palette.setLight(0);
-      expect(Palette.shade, closeTo(1.2, 1e-9));
-      expect(Palette.balls.first, standard);
+      expect(HSVColor.fromColor(Palette.balls.first).saturation, greaterThan(standard.saturation + 0.15));
+      expect(Palette.shine, closeTo(1, 1e-9));
       Palette.setLight(1);
-      expect(Palette.shade, 0);
-      expect(Palette.balls.first.computeLuminance(), greaterThan(standard.computeLuminance()));
+      expect(HSVColor.fromColor(Palette.balls.first).saturation, lessThan(standard.saturation - 0.15));
+      expect(Palette.shine, closeTo(0.7, 1e-9));
     });
 
     testWidgets('one line in the pause menu, which fits a small phone', (tester) async {

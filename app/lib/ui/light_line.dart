@@ -6,7 +6,8 @@ import '../services/settings.dart';
 import 'swatches.dart';
 import 'type.dart';
 
-/// One line from Deep to Light for the ball colours, with a red ball sliding
+/// One line from Shiny (strong, pure colours) to Light (paler ones) for the
+/// ball colours, with a red ball sliding
 /// along it that shows the result. A new player starts on standard, the tall
 /// mark in the middle. In Settings, the pause menu and Shapes.
 class LightLine extends StatefulWidget {
@@ -43,7 +44,7 @@ class _LightLineState extends State<LightLine> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          Text('Deep', style: style),
+          Text('Shiny', style: style),
           Expanded(
             child: SizedBox(
               height: 44,
@@ -90,7 +91,7 @@ class _MeasureTrack extends SliderTrackShape with BaseSliderTrackShape {
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.inflate(1), const Radius.circular(8)),
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFF8E1F2C), Color(0xFFFF4757), Color(0xFFFFB9C0)]).createShader(rect),
+        ..shader = const LinearGradient(colors: [Color(0xFFEB1227), Color(0xFFFF4757), Color(0xFFFF9AA3)]).createShader(rect),
     );
     for (var i = 0; i <= 10; i++) {
       final x = rect.left + rect.width * i / 10;
@@ -106,7 +107,7 @@ class _MeasureTrack extends SliderTrackShape with BaseSliderTrackShape {
   }
 }
 
-/// The ball on the line, drawn as deep or light as chosen.
+/// The ball on the line, drawn in the colour chosen.
 class _BallThumb extends SliderComponentShape {
   const _BallThumb(this.color);
   final Color color;

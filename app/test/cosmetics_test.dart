@@ -48,7 +48,7 @@ void main() {
     }
   });
 
-  test('the colours stay easy to tell apart at both ends of the Deep to Light line', () {
+  test('the colours stay easy to tell apart at both ends of the Shiny to Light line', () {
     addTearDown(() => Palette.setLight(Palette.standardLight));
     for (final light in [0.0, 1.0]) {
       Palette.setLight(light);

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/painting.dart' show HSVColor;
+
 import '../progress/cosmetics.dart';
 
 /// "Bright & Bouncy" colour tokens. Every screen uses these. The surfaces
@@ -60,7 +62,7 @@ abstract final class Palette {
   /// The outline of every piece, from the chosen shape set ([apply]).
   static PieceShape shape = PieceShape.ball;
 
-  /// The standard spot on the player's Deep to Light line ([setLight]).
+  /// The standard spot on the player's Shiny to Light line ([setLight]).
   static const standardLight = 0.5;
 
   static double _light = standardLight;
@@ -68,26 +70,35 @@ abstract final class Palette {
   /// Where the player put the line, to notice when it changes.
   static double get light => _light;
 
-  /// How strong every shiny highlight is.
-  static const shine = 0.7;
+  /// How far the line is towards Shiny, and towards Light (0–1 each).
+  static double get _toShiny => math.max(0, 1 - _light / standardLight);
+  static double get _toLight => math.max(0, (_light - standardLight) / (1 - standardLight));
 
-  /// How dark the shaded side of a ball is: 1.2 deep, 0.4 standard, 0 light.
-  static double get shade => _light <= standardLight
-      ? lerpDouble(1.2, 0.4, _light / standardLight)!
-      : lerpDouble(0.4, 0, (_light - standardLight) / (1 - standardLight))!;
+  /// How strong every shiny highlight is: 0.7 standard, 1 at Shiny.
+  static double get shine => 0.7 + 0.3 * _toShiny;
 
-  /// Sets how deep (0) or light (1) the balls are.
+  /// How dark the shaded side of a ball is. The line changes the colours
+  /// themselves, not the shadows.
+  static const shade = 0.4;
+
+  /// Sets how strong and shiny (0) or light (1) the ball colours are.
   static void setLight(double value) {
     _light = value.clamp(0.0, 1.0);
     balls = [for (final c in _baseBalls) tone(c)];
   }
 
-  /// [color] as light as the player likes: past standard, a little white is
-  /// mixed in; not much, so the colours stay easy to tell apart. Deep only
-  /// darkens the shaded side ([shade]).
+  /// [color] as the player likes it: a strong, pure colour towards Shiny
+  /// (shiny red), a paler one towards Light (light red).
   static Color tone(Color color) {
-    final white = 0.24 * math.max(0, _light - standardLight);
-    return white == 0 ? color : Color.lerp(color, const Color(0xFFFFFFFF), white)!;
+    if (_toLight > 0) return Color.lerp(color, const Color(0xFFFFFFFF), 0.32 * _toLight)!;
+    if (_toShiny == 0) return color;
+    final c = HSVColor.fromColor(color);
+    // Yellow goes brown when it gets darker, so it stays bright.
+    final darker = (c.hue - 50).abs() < 20 ? 0.0 : 0.08;
+    return c
+        .withSaturation(math.min(1, c.saturation * (1 + 0.35 * _toShiny)))
+        .withValue(c.value * (1 - darker * _toShiny))
+        .toColor();
   }
 
   static List<Color> _baseBalls = Cosmetics.classic.colors;

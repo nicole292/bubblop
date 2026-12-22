@@ -50,7 +50,7 @@ class Settings extends ChangeNotifier {
   /// so an old saved Auto counts as Light.
   late ThemeChoice _theme = _prefs?.getString(_themeKey) == ThemeChoice.dark.name ? ThemeChoice.dark : ThemeChoice.light;
 
-  /// How deep or light the balls are (0–1, 0.5 is standard); see
+  /// How shiny or light the balls are (0–1, 0.5 is standard); see
   /// Palette.setLight.
   late double _light = _prefs?.getDouble(_lightKey) ?? 0.5;
   double get light => _light;

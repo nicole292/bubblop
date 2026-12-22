@@ -34,7 +34,7 @@ class _ThemeSwitchState extends State<ThemeSwitch> with WidgetsBindingObserver {
     _light = Palette.light;
   }
 
-  /// How deep or light everything was last drawn.
+  /// How shiny or light everything was last drawn.
   late double _light;
 
   @override
