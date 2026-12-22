@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../game/palette.dart';
@@ -171,13 +173,21 @@ class StyleScreen extends StatelessWidget {
             // Four tiles a row on most phones, three on narrow ones.
             final perRow = box.maxWidth >= 340 ? 4 : 3;
             final tile = (box.maxWidth - 8 * (perRow - 1)) / perRow;
+            final shapes = Cosmetics.ofKind(CosmeticKind.shape);
+            // One size for every name and price, small enough for the longest.
+            final text = PopType.fitAll(context, [
+              for (final c in shapes) ...[
+                c.name,
+                if (c.unlock case GiftUnlock(:final level)) 'Lv $level gift',
+              ],
+            ], tile - _tileInset * 2, max: 15);
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final c in Cosmetics.ofKind(CosmeticKind.shape)) _shapeTile(context, c, tile),
+                  for (final c in shapes) _shapeTile(context, c, tile, text),
                 ],
               ),
             );
@@ -185,16 +195,21 @@ class StyleScreen extends StatelessWidget {
         ),
       );
 
+  /// The ring around the shape in use, and the room it and the padding take
+  /// on each side of a tile.
+  static const _tileRing = 2.5;
+  static const _tileInset = 4.5;
+
   /// One shape: a single piece in its own colour, its name, and what it
   /// takes to get it. No tile background; the shape in use gets a ring.
-  Widget _shapeTile(BuildContext context, Cosmetic c, double width) {
+  Widget _shapeTile(BuildContext context, Cosmetic c, double width, double text) {
     final owned = progress.owns(c);
     final inUse = progress.selected(c.kind) == c;
     final unlock = c.unlock;
     final status = inUse
         ? Icon(Icons.check_circle_rounded, size: 18, color: Palette.success)
         : owned
-            ? Text('Use', style: PopType.of(12, 900, color: Palette.accent))
+            ? Text('Use', style: PopType.of(text, 900, color: Palette.accent))
             : switch (unlock) {
                 CoinUnlock(:final price) => Row(
                     mainAxisSize: MainAxisSize.min,
@@ -202,21 +217,21 @@ class StyleScreen extends StatelessWidget {
                       const CoinIcon(size: 14),
                       const SizedBox(width: 3),
                       Text('$price',
-                          style: PopType.of(12, 900,
+                          style: PopType.of(text, 900,
                               color: progress.coins >= price ? Palette.ink : Palette.inkSoft, numbers: true)),
                     ],
                   ),
-                GiftUnlock(:final level) => Text('Lv $level gift', style: PopType.of(11, 900, color: Palette.inkSoft)),
+                GiftUnlock(:final level) => Text('Lv $level gift', style: PopType.of(text, 900, color: Palette.inkSoft)),
                 _ => const SizedBox.shrink(),
               };
     return GestureDetector(
       onTap: () => _tapItem(context, c),
       child: Container(
         width: width,
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        padding: const EdgeInsets.symmetric(horizontal: _tileInset - _tileRing, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: inUse ? Palette.success : Colors.transparent, width: 2.5),
+          border: Border.all(color: inUse ? Palette.success : Colors.transparent, width: _tileRing),
         ),
         child: Column(
           children: [
@@ -225,12 +240,9 @@ class StyleScreen extends StatelessWidget {
               child: GlossyBall(color: Palette.tone(c.shape.signature), size: width * 0.5, shape: c.shape),
             ),
             const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(c.name, maxLines: 1, style: PopType.of(13, 900)),
-            ),
+            Text(c.name, maxLines: 1, softWrap: false, style: PopType.of(text, 900)),
             const SizedBox(height: 3),
-            SizedBox(height: 18, child: Center(child: status)),
+            SizedBox(height: math.max(18, MediaQuery.textScalerOf(context).scale(text) * 1.25), child: Center(child: status)),
           ],
         ),
       ),

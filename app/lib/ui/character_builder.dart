@@ -234,12 +234,16 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
               final perRow = widget.columns;
               const gap = 6.0;
               final tile = (box.maxWidth - gap * (perRow - 1)) / perRow;
+              final options = _options();
+              // One size for every name on the tab.
+              final text = PopType.fitAll(context, [for (final (_, _, label) in options) label], tile, max: 12);
               return Wrap(
                 spacing: gap,
                 runSpacing: 8,
                 children: [
-                  for (final (look, part, label) in _options())
+                  for (final (look, part, label) in options)
                     _Tile(
+                      text: text,
                       look: look,
                       label: label,
                       size: tile,
@@ -259,6 +263,7 @@ class _CharacterBuilderState extends State<CharacterBuilder> {
 
 class _Tile extends StatelessWidget {
   const _Tile({
+    required this.text,
     required this.look,
     required this.label,
     required this.size,
@@ -269,6 +274,9 @@ class _Tile extends StatelessWidget {
   final AvatarLook look;
   final String label;
   final double size;
+
+  /// The name's text size.
+  final double text;
 
   /// Coins still needed to use it (0: owned or free).
   final int price;
@@ -325,10 +333,9 @@ class _Tile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               SizedBox(
-                height: 15,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, style: PopType.of(11, 900, color: selected ? Palette.accent : Palette.inkSoft)),
+                height: math.max(15, MediaQuery.textScalerOf(context).scale(text) * 1.25),
+                child: Center(
+                  child: Text(label, maxLines: 1, softWrap: false, style: PopType.of(text, 900, color: selected ? Palette.accent : Palette.inkSoft)),
                 ),
               ),
             ],

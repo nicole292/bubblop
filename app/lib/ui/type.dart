@@ -1,4 +1,4 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 import '../game/palette.dart';
 
@@ -26,6 +26,21 @@ abstract final class PopType {
       height: 1.1,
       fontFeatures: numbers ? const [FontFeature.tabularFigures()] : null,
     );
+  }
+
+  /// The largest size, up to [max], at which every one of [labels] fits in
+  /// [width] on one line: for tiles whose names should all look the same.
+  static double fitAll(BuildContext context, Iterable<String> labels, double width, {required double max, double weight = 900}) {
+    // The player may have larger text set on their phone.
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(text: TextSpan(text: label, style: of(max, weight)), textScaler: scaler, textDirection: TextDirection.ltr, maxLines: 1)..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // A hair smaller, so rounding never pushes the longest one over.
+    return widest <= width ? max : max * width / widest * 0.98;
   }
 
   // Getters, not fields: ink colours change with dark mode.

@@ -1193,7 +1193,7 @@ class _CloudBank extends StatelessWidget {
   const _CloudBank({required this.row, required this.lastLevel, required this.onTap});
 
   /// Enough to hide what's above, without a long empty scroll.
-  static const rows = 4;
+  static const rows = 3;
 
   /// 0 for the edge, just above the last level shown.
   final int row;
@@ -1226,7 +1226,7 @@ class _CloudBank extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.cloud_rounded, color: Palette.accent, size: 22),
+                            const Icon(Icons.lock_rounded, color: Palette.accent, size: 20),
                             const SizedBox(width: 6),
                             Text('Finish level $lastLevel to clear the clouds!', style: PopType.of(15, 1000)),
                           ],
@@ -1239,28 +1239,77 @@ class _CloudBank extends StatelessWidget {
       );
 }
 
+/// One fluffy cloud, [w] wide, sitting on a flat base at [base]: a single
+/// outline, so see-through clouds show no overlaps.
+Path _cloud(Offset base, double w) {
+  Rect puff(double x, double y, double r) => Rect.fromCircle(center: base + Offset(x * w, y * w), radius: r * w);
+  return Path()
+    ..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB(base.dx - w * 0.5, base.dy - w * 0.2, base.dx + w * 0.5, base.dy), Radius.circular(w * 0.1)))
+    ..addOval(puff(-0.27, -0.17, 0.15))
+    ..addOval(puff(-0.05, -0.27, 0.21))
+    ..addOval(puff(0.23, -0.19, 0.17));
+}
+
+/// A bright sky the road disappears into, with separate fluffy clouds
+/// floating in front of it.
 class _CloudBankPainter extends CustomPainter {
   _CloudBankPainter(this.row, this.dark);
   final int row;
   final bool dark;
 
+  /// Each row's clouds, back to front: middle and width (shares of the row's
+  /// width) and base (a share of its height).
+  static const _rows = [
+    [(0.30, 0.34, 0.62), (0.74, 0.40, 0.60), (0.04, 0.46, 1.02), (0.52, 0.42, 1.06), (0.98, 0.44, 1.0)],
+    [(0.08, 0.36, 0.44), (0.92, 0.40, 0.56)],
+    [(0.36, 0.34, 0.60), (0.80, 0.28, 0.40), (0.02, 0.30, 0.88)],
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
-    final shade = Paint()..color = dark ? const Color(0xFF3A4590) : const Color(0xFFD5E6FB);
-    final body = Paint()..color = dark ? const Color(0xFF4C58A8) : const Color(0xFFF4F9FF);
-    final h = size.height;
-    // Solid behind the puffs; the edge row starts lower so its puffs show.
+    final low = dark ? const Color(0xFF4453A8) : const Color(0xFFA9D8FF);
+    final high = dark ? const Color(0xFF2C3680) : const Color(0xFF86BDFF);
+    Color sky(double t) => Color.lerp(low, high, t.clamp(0.0, 1.0))!;
+    const rows = _CloudBank.rows;
     // The top row carries on up past the end of the map.
-    final above = row == _CloudBank.rows - 1 ? 60.0 : 1.0;
-    canvas.drawRect(Rect.fromLTWH(0, -above, size.width, h * (row == 0 ? 0.55 : 1) + above + 1), body);
-    final r = h * 0.42;
-    final n = (size.width / (r * 1.1)).ceil() + 1;
-    for (final (y, paint, grow) in [(h * 0.62, shade, 1.06), (h * 0.5, body, 1.0)]) {
-      for (var i = 0; i < n; i++) {
-        final wave = math.sin(i * 2.1 + row * 1.7);
-        final c = Offset(i * size.width / (n - 1) + (row.isOdd ? r * 0.4 : 0), y + wave * h * 0.07);
-        canvas.drawCircle(c, r * grow * (0.85 + 0.15 * math.cos(i * 1.3 + row)), paint);
-      }
+    final rect = Rect.fromLTRB(0, row == rows - 1 ? -60 : -1, size.width, size.height + (row == 0 ? 0 : 1));
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          // The land fades away into the sky.
+          colors: row == 0 ? [low.withValues(alpha: 0), low, sky(1 / rows)] : [sky(row / rows), sky((row + 1) / rows)],
+          stops: row == 0 ? const [0, 0.55, 1] : null,
+        ).createShader(rect),
+    );
+    // The tops of the row below reach into this one, which covers them.
+    if (row > 0) {
+      canvas.save();
+      canvas.clipRect(rect);
+      _paintClouds(canvas, size, row - 1, size.height);
+      canvas.restore();
+    }
+    _paintClouds(canvas, size, row, 0);
+  }
+
+  void _paintClouds(Canvas canvas, Size size, int row, double down) {
+    for (final (x, w, y) in _rows[row]) {
+      final base = Offset(x * size.width, y * size.height + down);
+      final width = w * size.width;
+      final path = _cloud(base, width);
+      canvas.drawPath(path.shift(Offset(0, width * 0.025)), Paint()..color = const Color(0x1F2A3F8F));
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark ? const [Color(0xFF8E9BE6), Color(0xFF6170C4)] : const [Color(0xFFFFFFFF), Color(0xFFE3EBFF)],
+            stops: const [0.35, 1],
+          ).createShader(path.getBounds()),
+      );
     }
   }
 
@@ -1268,7 +1317,7 @@ class _CloudBankPainter extends CustomPainter {
   bool shouldRepaint(_CloudBankPainter old) => old.row != row || old.dark != dark;
 }
 
-/// Soft white clouds on both sides of the road, drifting with the map more
+/// Faint clouds on both sides of the road, drifting with the map more
 /// slowly than the levels, so it feels deep.
 class _Clouds extends StatelessWidget {
   const _Clouds({required this.scroll});
@@ -1292,11 +1341,7 @@ class _CloudPainter extends CustomPainter {
     for (var i = -1; i < size.height / gap + 2; i++) {
       final y = size.height - i * gap + shift - gap;
       final left = (i + (offset * 0.5 ~/ gap)).isEven;
-      final x = left ? size.width * 0.08 : size.width * 0.86;
-      final w = size.width * 0.16;
-      for (final (dx, dy, r) in [(0.0, 0.0, 0.42), (0.35, -0.18, 0.5), (0.72, 0.0, 0.38)]) {
-        canvas.drawCircle(Offset(x + (dx - 0.36) * w, y + dy * w), r * w, paint);
-      }
+      canvas.drawPath(_cloud(Offset(size.width * (left ? 0.08 : 0.9), y), size.width * 0.26), paint);
     }
   }
 

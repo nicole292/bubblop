@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/painting.dart' show HSVColor;
-
 import '../progress/cosmetics.dart';
 
 /// "Bright & Bouncy" colour tokens. Every screen uses these. The surfaces
@@ -84,21 +82,12 @@ abstract final class Palette {
     balls = [for (final c in _baseBalls) tone(c)];
   }
 
-  /// [color] as deep or light as the player likes: richer and darker below
-  /// standard, paler above it. Not all the way, so the colours stay easy to
-  /// tell apart.
+  /// [color] as light as the player likes: past standard, a little white is
+  /// mixed in; not much, so the colours stay easy to tell apart. Deep only
+  /// darkens the shaded side ([shade]).
   static Color tone(Color color) {
-    final d = (_light - standardLight) / 0.5;
-    if (d == 0) return color;
-    if (d > 0) return Color.lerp(color, const Color(0xFFFFFFFF), d * 0.38)!;
-    // Dark yellow is a muddy brown, so yellows turn to amber instead.
-    final c = HSVColor.fromColor(color);
-    final yellow = math.max(0.0, 1 - (c.hue - 50).abs() / 25);
-    return c
-        .withHue(c.hue + 16 * yellow * d)
-        .withSaturation(math.min(1, c.saturation * (1 - 0.18 * d)))
-        .withValue(c.value * (1 + (0.36 - 0.2 * yellow) * d))
-        .toColor();
+    final white = 0.24 * math.max(0, _light - standardLight);
+    return white == 0 ? color : Color.lerp(color, const Color(0xFFFFFFFF), white)!;
   }
 
   static List<Color> _baseBalls = Cosmetics.classic.colors;

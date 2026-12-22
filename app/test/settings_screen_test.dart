@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_pop/app_info.dart';
 import 'package:project_pop/game/palette.dart';
 import 'package:project_pop/online/leaderboard_api.dart';
 import 'package:project_pop/online/online.dart';
+import 'package:project_pop/progress/cosmetics.dart';
 import 'package:project_pop/progress/progress.dart';
 import 'package:project_pop/render/piece_art.dart';
 import 'package:project_pop/services/links.dart';
@@ -72,14 +74,14 @@ void main() {
       expect((await Settings.load()).light, 0.9);
     });
 
-    test('is clearly different at both ends', () {
-      double brightness() => Palette.balls.first.computeLuminance();
-      Palette.setLight(0.5);
-      final standard = brightness();
+    test('deep has darker shading, light has paler balls', () {
+      final standard = Palette.balls.first;
       Palette.setLight(0);
-      expect(brightness(), lessThan(standard * 0.6));
+      expect(Palette.shade, closeTo(1.2, 1e-9));
+      expect(Palette.balls.first, standard);
       Palette.setLight(1);
-      expect(brightness(), greaterThan(standard * 1.5));
+      expect(Palette.shade, 0);
+      expect(Palette.balls.first.computeLuminance(), greaterThan(standard.computeLuminance()));
     });
 
     testWidgets('one line in the pause menu, which fits a small phone', (tester) async {
@@ -101,6 +103,11 @@ void main() {
       await tester.runAsync(PieceArt.load);
       final online = Online.memory(name: 'Poppy');
       await tester.pumpWidget(MaterialApp(
+        // Larger text, as some players have.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
         home: Scaffold(
           body: StyleScreen(
             progress: Progress.memory(), settings: Settings.memory(), online: online, //
@@ -111,6 +118,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LightLine), findsOneWidget);
       expect(find.text('Frames'), findsNothing);
+      // Every name is the same size and none is cut off.
+      final sizes = <double?>{};
+      for (final shape in Cosmetics.ofKind(CosmeticKind.shape)) {
+        final name = find.text(shape.name);
+        sizes.add(tester.widget<Text>(name).style!.fontSize);
+        final text = tester.renderObject<RenderParagraph>(find.descendant(of: name, matching: find.byType(RichText)));
+        expect(text.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(text.size.width + 0.01), reason: shape.name);
+      }
+      expect(sizes.length, 1);
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.byType(NameForm), findsOneWidget);

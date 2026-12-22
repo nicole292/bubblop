@@ -191,7 +191,8 @@ void main() {
       await tester.tap(find.text('Stars'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('BOT'), findsWidgets);
+      expect(find.textContaining('crew (bots)'), findsOneWidget);
+      expect(find.text('BOT'), findsNothing);
       expect(find.textContaining('Top 10 win coins'), findsNothing, reason: 'no prizes without a server');
       online.dispose();
     });

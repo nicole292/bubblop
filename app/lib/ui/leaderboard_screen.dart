@@ -589,19 +589,6 @@ class _PrizeBanner extends StatelessWidget {
   }
 }
 
-/// Marks one of the Bubblop crew, so nobody takes it for a real player.
-class _BotTag extends StatelessWidget {
-  const _BotTag();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(left: 5),
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(color: const Color(0xFF8C93C8), borderRadius: BorderRadius.circular(7)),
-    child: Text('BOT', style: PopType.of(9, 1000, color: Colors.white, spacing: 0.5)),
-  );
-}
-
 /// Says who the bots are, above the board.
 class _CrewNote extends StatelessWidget {
   const _CrewNote();
@@ -661,13 +648,7 @@ class _Podium extends StatelessWidget {
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(e.name, style: PopType.of(14, 1000, color: !e.bot && e.name == me ? const Color(0xFFFFF3B8) : Colors.white)),
-                    if (e.bot) const _BotTag(),
-                  ],
-                ),
+                child: Text(e.name, style: PopType.of(14, 1000, color: !e.bot && e.name == me ? const Color(0xFFFFF3B8) : Colors.white)),
               ),
               Container(
                 margin: const EdgeInsets.only(top: 3),
@@ -781,12 +762,7 @@ class _Row extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(entry.name, style: PopType.of(16, 1000)))),
-                      if (entry.bot) const _BotTag(),
-                    ],
-                  ),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(entry.name, style: PopType.of(16, 1000))),
                   if (medals.isNotEmpty) ...[const SizedBox(height: 2), MedalStrip(medals: medals, size: 18)],
                 ],
               ),
@@ -848,7 +824,7 @@ class _MyBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(online.name ?? 'You', overflow: TextOverflow.ellipsis, style: PopType.of(16, 1000)),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(online.name ?? 'You', style: PopType.of(16, 1000))),
                 if (note.isNotEmpty) Text(note, maxLines: 2, style: PopType.of(12, 800, color: Palette.inkSoft)),
               ],
             ),

@@ -4,9 +4,9 @@ import '../progress/daily.dart';
 import 'leaderboard_api.dart';
 
 /// The Bubblop crew: game characters to race on the leaderboards until
-/// enough people play. They are not real players and are never shown as
-/// ones: every row and card says BOT, they win no prizes, and they leave
-/// once [realPlayersNeeded] people are on a board.
+/// enough people play. They are not real players: a note above the board and
+/// their player cards say so, they win no prizes, and they leave once
+/// [realPlayersNeeded] people are on a board.
 abstract final class Crew {
   static const realPlayersNeeded = 25;
 
