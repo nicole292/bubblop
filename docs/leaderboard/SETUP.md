@@ -4,8 +4,9 @@ The game already has the name screen, the Ranks screen and the weekly prizes.
 To make them work for everyone, Bubblop needs a small free server. We use
 **Supabase** (free plan; it needs no credit card).
 
-Until this is done, players still pick a name, and Ranks says "Leaderboards are
-coming soon".
+**Done on December 22, 2026** (steps 1 to 4). Players get it with the first app
+version made after that. The web test link stays without the server, because pages
+there can't reach other sites: build it with `--dart-define=POP_BOARD_URL=`.
 
 ## 1. Make the project (5 minutes)
 
