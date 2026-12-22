@@ -75,11 +75,19 @@ class Progress extends ChangeNotifier {
     _skipped.addAll((prefs.getStringList(_skippedKey) ?? const []).map(int.tryParse).whereType<int>());
     _unlocked = math.max(prefs.getInt(_unlockedKey) ?? 1, _derivedUnlocked);
     _coins = prefs.getInt(_coinsKey) ?? 0;
+    // Something that is no longer in the game gives back the coins it cost.
+    var refunded = false;
     for (final entry in prefs.getStringList(_stockKey) ?? const <String>[]) {
       final [name, count] = entry.split(':');
       final p = PowerUp.values.where((p) => p.name == name).firstOrNull;
       final n = int.tryParse(count);
-      if (p != null && n != null && n > 0) _stock[p] = n;
+      if (n == null || n <= 0) continue;
+      if (p != null) {
+        _stock[p] = n;
+      } else if (PowerUp.retired[name] case final price?) {
+        _coins += price * n;
+        refunded = true;
+      }
     }
     for (final name in prefs.getStringList(_achievementsKey) ?? const <String>[]) {
       final id = AchievementId.values.where((a) => a.name == name).firstOrNull;
@@ -103,8 +111,6 @@ class Progress extends ChangeNotifier {
     _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
     _streak = prefs.getInt(_streakKey) ?? 0;
     _medals.addAll(MedalCode.decode(prefs.getString(_medalsKey)));
-    // A retired set gives back the coins it cost.
-    var refunded = false;
     for (final (id, price) in Cosmetics.retired) {
       if (_owned.remove(id)) {
         _coins += price;
@@ -377,13 +383,12 @@ class Progress extends ChangeNotifier {
     }
   }
 
-  /// Counts what one move did (balls popped, a ×3+ chain, Fever reached)
+  /// Counts what one move did (balls popped, a ×3+ chain)
   /// and returns any awards it unlocked.
-  List<Achievement> recordPlay({int popped = 0, bool bigChain = false, bool fever = false}) {
-    if (popped <= 0 && !bigChain && !fever) return const [];
+  List<Achievement> recordPlay({int popped = 0, bool bigChain = false}) {
+    if (popped <= 0 && !bigChain) return const [];
     if (popped > 0) _stats[Metric.popped] = stat(Metric.popped) + popped;
     if (bigChain) _stats[Metric.bigChains] = stat(Metric.bigChains) + 1;
-    if (fever) _stats[Metric.fevers] = stat(Metric.fevers) + 1;
     final unlocked = _checkAchievements();
     _save();
     if (unlocked.isNotEmpty) notifyListeners();

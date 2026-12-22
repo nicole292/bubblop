@@ -33,7 +33,6 @@ enum MedalKind {
   daily('Loyal', 'Days in a row you opened the daily gift', Icons.calendar_month_rounded, Metric.giftStreak, [3, 7, 30, 100]),
   champion('Champion', 'Weeks in the top 10', Icons.emoji_events_rounded, Metric.weeklyTop10, [1, 3, 10, 25]),
   clean('No help', 'Win levels without power-ups or undo', Icons.verified_rounded, Metric.cleanWins, [10, 50, 200, 500]),
-  fever('Fever', 'Reach Fever', Icons.whatshot_rounded, Metric.fevers, [5, 25, 100, 400]),
   collector('Collector', 'Shapes and Blop parts unlocked', Icons.collections_rounded, Metric.collected, [3, 10, 25, 50]);
 
   const MedalKind(this.title, this.description, this.icon, this.metric, this.targets);
@@ -65,17 +64,22 @@ class MedalUp {
   final MedalTier tier;
 }
 
-/// Medals as sent to the leaderboard: one digit (the tier) per [MedalKind].
+/// Medals as sent to the leaderboard: one digit (the tier) per [MedalKind],
+/// with a 0 in the place of a medal that is no longer in the game.
 abstract final class MedalCode {
+  /// Where the retired medal's digit was: old saves still have it.
+  static const _retired = 9;
+
   static String encode(Map<MedalKind, MedalTier> tiers) =>
-      [for (final k in MedalKind.values) (tiers[k] ?? MedalTier.none).index].join();
+      ([for (final k in MedalKind.values) (tiers[k] ?? MedalTier.none).index]..insert(_retired, 0)).join();
 
   static Map<MedalKind, MedalTier> decode(String? code) => {
-        for (final (i, k) in MedalKind.values.indexed)
-          k: code != null && i < code.length
-              ? MedalTier.values[(int.tryParse(code[i]) ?? 0).clamp(0, MedalTier.values.length - 1)]
-              : MedalTier.none,
+        for (final k in MedalKind.values) k: _tierAt(code, k.index < _retired ? k.index : k.index + 1),
       };
+
+  static MedalTier _tierAt(String? code, int i) => code != null && i < code.length
+      ? MedalTier.values[(int.tryParse(code[i]) ?? 0).clamp(0, MedalTier.values.length - 1)]
+      : MedalTier.none;
 
   /// Total medal points (bronze 1 … diamond 4).
   static int points(Map<MedalKind, MedalTier> tiers) => tiers.values.fold(0, (a, t) => a + t.points);

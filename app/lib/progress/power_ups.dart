@@ -19,10 +19,7 @@ enum PowerUp {
   lightning('Lightning', 'Pop every ball in the bottom row', 60, Color(0xFFFFB020)),
 
   /// Swaps the next ball with the one after it.
-  swap('Swap', 'Swap your next ball with the one after it', 25, Color(0xFF14B8A6)),
-
-  /// Starts Fever right away.
-  fever('Fever boost', 'Start Fever now: double points for $feverDrops drops', 45, Color(0xFFFF4D6D));
+  swap('Swap', 'Swap your next ball with the one after it', 25, Color(0xFF14B8A6));
 
   const PowerUp(this.label, this.about, this.price, this.color);
 
@@ -32,8 +29,10 @@ enum PowerUp {
   final Color color;
 
   static const freezeDrops = 5;
-  static const feverDrops = 6;
   static const extraDrops = 5;
+
+  /// Power-ups no longer in the game, with the price paid for each.
+  static const retired = {'fever': 45};
 
   /// The most of one power-up you can carry.
   static const maxStock = 99;
@@ -53,6 +52,6 @@ class Bundle {
   static const all = [
     Bundle('Starter pack', {PowerUp.bomb: 3, PowerUp.rainbow: 2}, 240),
     Bundle('Helper pack', {PowerUp.swap: 4, PowerUp.freeze: 3, PowerUp.drops: 2}, 190),
-    Bundle('Mega pack', {PowerUp.bomb: 5, PowerUp.rainbow: 3, PowerUp.lightning: 3, PowerUp.fever: 2}, 600),
+    Bundle('Mega pack', {PowerUp.bomb: 5, PowerUp.rainbow: 3, PowerUp.lightning: 3, PowerUp.swap: 3}, 600),
   ];
 }

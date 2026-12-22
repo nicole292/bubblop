@@ -54,7 +54,6 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ★ Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 ★ Build your own character: pick an animal, then fur, eyes, hats, glasses and more
 ★ Win medals for win streaks, perfect levels, big chains and more, from bronze up to diamond, and compare them with other players
-★ Fever mode: chain reactions fill it up, then every pop scores double
 ★ Earn rainbow and lightning balls with big moves
 ★ A gift every day
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
@@ -103,7 +102,6 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Earn up to 3 stars on every level on a candy road through candy land, forests, beaches and space
 - Pick a player name and compete with everyone on the leaderboards. The top 10 win coins every week
 - Build your own character and win medals to compare with other players
-- Fever mode: chain reactions fill it up, then every pop scores double
 - Earn rainbow and lightning balls with big moves
 - A gift every day
 - Pop balls to charge your bomb, then blast your way out of a tight spot
@@ -131,7 +129,6 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - 14 new character shapes, each with its own colours
 - Stars on every level, on a new candy road map
 - Daily gift
-- Fever mode: chains fill it, then every pop scores double
 - Rainbow and lightning balls for big moves
 ```
 

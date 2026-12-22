@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/game/pop_game.dart';
 import 'package:project_pop/progress/achievements.dart';
 import 'package:project_pop/progress/power_ups.dart';
 import 'package:project_pop/progress/cosmetics.dart';
@@ -122,12 +121,19 @@ void main() {
     });
   });
 
-  group('fever and special balls', () {
-    test('chains fill fever; full, points are doubled for a few drops', () {
-      expect(PopGame.feverFill(1), 0);
-      expect(PopGame.feverFill(2) * 3, greaterThanOrEqualTo(1), reason: 'three ×2 chains fill it');
+  test('bought Fever boosts, no longer in the game, give their coins back once', () async {
+    SharedPreferences.setMockInitialValues({
+      'progress.coins': 10,
+      'progress.stock': ['bomb:2', 'fever:3'],
     });
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress.from(prefs);
+    expect(p.coins, 10 + 3 * 45);
+    expect(p.stock(PowerUp.bomb), 2);
+    expect(Progress.from(prefs).coins, 10 + 3 * 45, reason: 'not paid twice');
+  });
 
+  group('special balls', () {
     test('an earned rainbow ball is used and can be undone', () {
       final game = makeGame(progress: Progress.memory());
       game.restart(level: Campaign.level(4));

@@ -10,7 +10,7 @@
   // Made-up players, only from the folder on a computer: never on the web.
   const practice = !ready && location.protocol === 'file:';
   const app = document.getElementById('app');
-  const ITEMS = { bomb: 'Bomb', rainbow: 'Rainbow pop', freeze: 'Freeze', drops: '+5 drops', lightning: 'Lightning', swap: 'Swap', fever: 'Fever boost' };
+  const ITEMS = { bomb: 'Bomb', rainbow: 'Rainbow pop', freeze: 'Freeze', drops: '+5 drops', lightning: 'Lightning', swap: 'Swap' };
 
   // --- Small helpers -----------------------------------------------------------
 

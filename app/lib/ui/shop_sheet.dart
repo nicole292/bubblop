@@ -831,17 +831,6 @@ class _GlyphPainter extends CustomPainter {
             canvas.drawPath(head, Paint()..color = paint.color);
           }
         }
-      case PowerUp.fever:
-        final flame = Path()
-          ..moveTo(c.dx, c.dy + r * 0.95)
-          ..cubicTo(c.dx - r * 0.95, c.dy + r * 0.85, c.dx - r * 0.85, c.dy - r * 0.1, c.dx - r * 0.25, c.dy - r * 0.55)
-          ..cubicTo(c.dx - r * 0.25, c.dy - r * 0.2, c.dx - r * 0.05, c.dy - r * 0.05, c.dx + r * 0.05, c.dy - r * 0.2)
-          ..cubicTo(c.dx + r * 0.05, c.dy - r * 0.55, c.dx + r * 0.1, c.dy - r * 0.8, c.dx + r * 0.05, c.dy - r * 1.0)
-          ..cubicTo(c.dx + r * 0.75, c.dy - r * 0.55, c.dx + r * 0.95, c.dy + r * 0.5, c.dx, c.dy + r * 0.95)
-          ..close();
-        both(flame);
-        canvas.drawOval(Rect.fromCenter(center: c + Offset(0, r * 0.45), width: r * 0.6, height: r * 0.8),
-            Paint()..color = const Color(0xFFFFD23F));
       case PowerUp.drops:
         final drop = Path()
           ..moveTo(c.dx, c.dy - r)

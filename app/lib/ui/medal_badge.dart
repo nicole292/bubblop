@@ -31,7 +31,7 @@ class MedalBadge extends StatelessWidget {
 
 /// The look of each kind: its outline, the colours of its little scene,
 /// and its rim colours.
-enum _Shape { shield, star, hexagon, bubble, octagon, winged, rounded, wreath, diamond, burst, flower }
+enum _Shape { shield, star, hexagon, bubble, octagon, winged, rounded, wreath, diamond, flower }
 
 ({_Shape shape, List<Color> field}) _style(MedalKind k) => switch (k) {
       MedalKind.streak => (shape: _Shape.shield, field: const [Color(0xFFFF7A3D), Color(0xFFE8344E), Color(0xFF8E1036)]),
@@ -43,7 +43,6 @@ enum _Shape { shield, star, hexagon, bubble, octagon, winged, rounded, wreath, d
       MedalKind.daily => (shape: _Shape.rounded, field: const [Color(0xFFA8F0A0), Color(0xFF3CC77E), Color(0xFF1A8A55)]),
       MedalKind.champion => (shape: _Shape.wreath, field: const [Color(0xFF6F8BFF), Color(0xFF3346D1), Color(0xFF1A2380)]),
       MedalKind.clean => (shape: _Shape.diamond, field: const [Color(0xFF9AF7EA), Color(0xFF2CC7C7), Color(0xFF0E7F98)]),
-      MedalKind.fever => (shape: _Shape.burst, field: const [Color(0xFFFFC94D), Color(0xFFFF6A3D), Color(0xFFE81E63)]),
       MedalKind.collector => (shape: _Shape.flower, field: const [Color(0xFFC9A8FF), Color(0xFF8E5BF0), Color(0xFF4E25A8)]),
     };
 
@@ -127,8 +126,6 @@ class MedalPainter extends CustomPainter {
           ..lineTo(c.dx, c.dy + r)
           ..lineTo(c.dx - r * 0.92, c.dy)
           ..close();
-      case _Shape.burst:
-        return poly(12, -math.pi / 2, inner: 0.8, teeth: 2);
       case _Shape.flower:
         return bumps(6, r * 0.36, r * 0.7);
     }
@@ -267,12 +264,6 @@ class MedalPainter extends CustomPainter {
             ..strokeWidth = r * 0.03
             ..color = const Color(0xFF6FC8F5));
           canvas.drawCircle(at + Offset(-r * k * 0.35, -r * k * 0.35), r * k * 0.3, Paint()..color = Colors.white);
-        }
-      case MedalKind.fever:
-        for (var i = 0; i < 8; i++) {
-          final a = -math.pi / 2 + i * math.pi / 4 + math.pi / 8;
-          final at = c + Offset(math.cos(a), math.sin(a)) * r * 1.05;
-          _sparkle(canvas, at, r * (i.isEven ? 0.12 : 0.08), Paint()..color = i.isEven ? const Color(0xFFFFD23F) : const Color(0xFFFF7AB0));
         }
       case MedalKind.perfect:
         for (final (dx, dy, k) in const [(-1.0, -0.15, 0.12), (1.0, -0.15, 0.12), (0.0, -1.12, 0.1)]) {
@@ -451,7 +442,7 @@ class MedalPainter extends CustomPainter {
                 ..close(),
               p(Colors.white.withValues(alpha: 0.12)));
         }
-      case MedalKind.chains || MedalKind.fever:
+      case MedalKind.chains:
         rays(Colors.white.withValues(alpha: 0.16), 12);
       case MedalKind.champion:
         rays(Colors.white.withValues(alpha: 0.12), 16);
@@ -688,17 +679,6 @@ class MedalPainter extends CustomPainter {
           // A halo: no help needed.
           canvas.drawOval(Rect.fromCenter(center: c + Offset(0, -e * 0.95), width: e * 0.95, height: e * 0.26), line(const Color(0xFFFFE066), e * 0.1));
         }
-      case MedalKind.fever:
-        final bolt = Path()
-          ..moveTo(c.dx + e * 0.22, c.dy - e * 1.05)
-          ..lineTo(c.dx - e * 0.6, c.dy + e * 0.15)
-          ..lineTo(c.dx - e * 0.05, c.dy + e * 0.15)
-          ..lineTo(c.dx - e * 0.28, c.dy + e * 1.05)
-          ..lineTo(c.dx + e * 0.65, c.dy - e * 0.22)
-          ..lineTo(c.dx + e * 0.1, c.dy - e * 0.22)
-          ..close();
-        canvas.drawPath(bolt, g(const [Color(0xFFFFFBD0), Color(0xFFFFE14D), Color(0xFFFFB020)], box));
-        canvas.drawPath(bolt, line(const Color(0xFFFF7A1A), e * 0.07));
       case MedalKind.collector:
         // An open treasure chest, gems spilling out.
         final lidBack = Path()

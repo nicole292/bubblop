@@ -128,9 +128,6 @@ class Game {
 
   int _score = 0;
 
-  /// Points of every move are multiplied by this (2 during Fever in the
-  /// app). Always 1 in the levels' recorded winning lines.
-  int pointsMultiplier = 1;
   int _level = 1;
   int _orbsCleared = 0;
   int _moves = 0;
@@ -275,7 +272,6 @@ class Game {
       events.add(const GameOver(GameOverReason.outOfDrops));
     }
 
-    points *= pointsMultiplier;
     _score += points;
     return MoveResult(events, points);
   }
@@ -402,7 +398,6 @@ class Game {
       _level = newLevel;
       events.add(LevelUp(_level));
     }
-    points *= pointsMultiplier;
     _score += points;
     return MoveResult(events, points);
   }

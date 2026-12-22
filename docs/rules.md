@@ -221,24 +221,22 @@ unchanged (101 moves, against 103).
   shows them and the total.
 - **Daily gift:** opens once a day on the home screen; a 7-day streak of coins and power-ups
   (`app/lib/progress/daily.dart`). Missing a day starts the streak again.
-- **Fever:** chains fill the meter (Г—2 chain a third, Г—3 two thirds); full, every move scores
-  double (`Game.pointsMultiplier`) for the next 6 drops.
 - **Special balls** earned in a round: a Г—3 chain gives a rainbow ball (pops every ball of
   the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
   bottom row). Used from the power-up bar; undo gives them back.
 - **Winter** in December: snow on the board, buttons and home screen, festive ball colours
   and an icy sky, snowflake pops for plain balls (`app/lib/game/season.dart`).
-- **More awards**, counted from lifetime stats (stars, balls popped, Г—3 chains, Fever, gift
+- **More awards**, counted from lifetime stats (stars, balls popped, Г—3 chains, gift
   streak, wins without power-ups or undo).
 - **Map:** one candy road of levels climbing up the screen, level 1 at the bottom, through
   lands of 20 levels each (candy, forest, beach, snow, space, then round again) with their
   own tint and things by the road. Finished levels are glossy balls with their stars on top;
   every 10th level is a bigger BOSS ball; the player's character waits by the next level.
-- **Medals** (`app/lib/progress/medals.dart`): 11 kinds, each bronze в†’ silver в†’ gold в†’
+- **Medals** (`app/lib/progress/medals.dart`): 10 kinds, each bronze в†’ silver в†’ gold в†’
   diamond (50/100/250/500 coins, 1вЂ“4 medal points): Hot streak (levels won in a row; a loss
   resets the streak, never the medal), Perfectionist (3-star levels), Climber (levels),
   Popper, Chain king (Г—3 chains), High scorer (Classic best), Loyal (daily gift streak),
-  Champion (weeks in the top 10), No help (wins without power-ups or undo), Fever and
+  Champion (weeks in the top 10), No help (wins without power-ups or undo) and
   Collector (shapes and Blop parts owned). A toast shows each new medal.
   Every kind has its own outline, a little scene inside (embers, a night sky, mountains,
   underwater rays, spaceвЂ¦) and a full-colour picture (`MedalPainter` in

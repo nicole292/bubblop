@@ -106,31 +106,6 @@ class PopGame extends FlameGame {
   /// A power-up or undo was used this round (a win without is "clean").
   bool _usedHelp = false;
 
-  // --- Fever ------------------------------------------------------------------
-
-  /// Chains fill the Fever meter (0–1). Full: points are doubled for the
-  /// next [feverLength] drops.
-  double _fever = 0;
-
-  /// Points are doubled right now.
-  bool get inFever => _feverDrops > 0;
-
-  /// Starts Fever now (the Fever boost power-up).
-  void _startFever() {
-    _fever = 0;
-    _feverDrops = feverLength;
-    rules.pointsMultiplier = 2;
-    _roundAchievements.addAll(progress.recordPlay(fever: true));
-    _banner('FEVER! ×2 points');
-    sfx.levelUp();
-    haptics.big();
-  }
-  int _feverDrops = 0;
-  static const feverLength = 6;
-
-  /// How much one chain of [steps] steps fills the meter.
-  static double feverFill(int steps) => steps < 2 ? 0 : 0.34 * (steps - 1);
-
   // --- Special balls ---------------------------------------------------------
 
   /// Earned this round and used from the power-up bar: a ×3 chain earns a
@@ -178,7 +153,7 @@ class PopGame extends FlameGame {
   List<PowerUp> get powerUpsHere => [
         PowerUp.bomb,
         PowerUp.rainbow,
-        for (final p in [PowerUp.lightning, PowerUp.swap, PowerUp.fever, PowerUp.freeze, PowerUp.drops])
+        for (final p in [PowerUp.lightning, PowerUp.swap, PowerUp.freeze, PowerUp.drops])
           if (progress.stock(p) > 0 && canUse(p, ignoreOver: true)) p,
       ];
 
@@ -423,10 +398,6 @@ class PopGame extends FlameGame {
       }
     }
     final charged = !wasReady && bombReady;
-    if (result.accepted && _feverDrops > 0) {
-      _feverDrops--;
-      if (_feverDrops == 0) rules.pointsMultiplier = 1;
-    }
     if (!result.accepted) {
       if (!rules.isOver) {
         scene.shake(column);
@@ -445,17 +416,6 @@ class PopGame extends FlameGame {
     final chain = result.events.whereType<ChainStep>().where((s) => s.groups.isNotEmpty).length;
     final chainAchievement = progress.recordChain(chain);
     if (chainAchievement != null) _roundAchievements.add(chainAchievement);
-    // Fever: chains fill the meter; full, the next drops score double.
-    var feverStarted = false;
-    if (_feverDrops == 0 && chain >= 2) {
-      _fever += feverFill(chain);
-      if (_fever >= 1) {
-        _fever = 0;
-        _feverDrops = feverLength;
-        rules.pointsMultiplier = 2;
-        feverStarted = true;
-      }
-    }
     // Special balls for big moves.
     final groups = result.events.whereType<ChainStep>().expand((s) => s.groups);
     final biggest = groups.isEmpty ? 0 : groups.map((g) => g.cells.length).reduce(math.max);
@@ -464,7 +424,7 @@ class PopGame extends FlameGame {
     if (earnedRainbow) freeRainbow++;
     if (earnedLightning) freeLightning++;
     final poppedBalls = result.events.whereType<ChainStep>().fold(0, (n, s) => n + s.orbsPopped + s.orbsBlasted);
-    _roundAchievements.addAll(progress.recordPlay(popped: poppedBalls, bigChain: chain >= 3, fever: feverStarted));
+    _roundAchievements.addAll(progress.recordPlay(popped: poppedBalls, bigChain: chain >= 3));
     final tracker = _tracker;
     tracker?.record(result);
     final won = tracker != null && tracker.complete;
@@ -497,11 +457,7 @@ class PopGame extends FlameGame {
             sfx.praise();
             haptics.big();
           }
-          if (feverStarted) {
-            _banner('FEVER! ×2 points');
-            sfx.levelUp();
-            haptics.big();
-          } else if (earnedRainbow || earnedLightning) {
+          if (earnedRainbow || earnedLightning) {
             _banner(earnedRainbow ? 'Rainbow ball!' : 'Lightning ball!');
             sfx.praise();
           }
@@ -538,7 +494,6 @@ class PopGame extends FlameGame {
     final t = _tracker;
     return _Saved(
       rules.snapshot(),
-      fever: (_fever, _feverDrops, rules.pointsMultiplier),
       specials: (freeRainbow, freeLightning),
       charge: _charge,
       tracker: t == null ? null : (t.score, t.popped, t.bestChain, t.cracked, t.blasted),
@@ -574,9 +529,6 @@ class PopGame extends FlameGame {
     phases.clear();
     effects.clear();
     rules.restore(saved.game);
-    _fever = saved.fever.$1;
-    _feverDrops = saved.fever.$2;
-    rules.pointsMultiplier = saved.fever.$3;
     freeRainbow = saved.specials.$1;
     freeLightning = saved.specials.$2;
     _charge = saved.charge;
@@ -618,7 +570,6 @@ class PopGame extends FlameGame {
       PowerUp.bomb || PowerUp.rainbow || PowerUp.lightning || PowerUp.swap => true,
       PowerUp.freeze => rules.config.rowsRise,
       PowerUp.drops => rules.dropLimit != null,
-      PowerUp.fever => !inFever,
     };
   }
 
@@ -683,11 +634,6 @@ class PopGame extends FlameGame {
         progress.usePowerUp(p);
         sfx.tap();
         haptics.tap();
-        _publishRulesState();
-        return true;
-      case PowerUp.fever:
-        progress.usePowerUp(p);
-        _startFever();
         _publishRulesState();
         return true;
       case PowerUp.drops:
@@ -779,8 +725,6 @@ class PopGame extends FlameGame {
     bombArmed = false;
     _charge = 0;
     _stockBomb = false;
-    _fever = 0;
-    _feverDrops = 0;
     freeRainbow = 0;
     freeLightning = 0;
     _usedHelp = false;
@@ -1107,8 +1051,6 @@ class PopGame extends FlameGame {
       dropsLeft: rules.dropsLeft,
       best: _shownBest,
       bombArmed: bombArmed,
-      fever: _fever,
-      feverDrops: _feverDrops,
       freeRainbow: freeRainbow,
       freeLightning: freeLightning,
     );
@@ -1159,11 +1101,8 @@ class PopGame extends FlameGame {
 /// The round as it was before one move, for undo.
 class _Saved {
   _Saved(this.game,
-      {required this.fever, required this.specials, required this.charge, required this.tracker, this.usedPowerUp});
+      {required this.specials, required this.charge, required this.tracker, this.usedPowerUp});
   final GameSnapshot game;
-
-  /// Fever meter, drops left and the points multiplier.
-  final (double, int, int) fever;
 
   /// Earned rainbow and lightning balls.
   final (int, int) specials;

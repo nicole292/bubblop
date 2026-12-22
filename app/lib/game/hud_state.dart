@@ -40,15 +40,9 @@ class HudState {
     this.goals = const [],
     this.levelClear,
     this.achievements = const [],
-    this.fever = 0,
-    this.feverDrops = 0,
     this.freeRainbow = 0,
     this.freeLightning = 0,
   });
-
-  /// Fever meter (0–1), and drops of double points left (0 = not in Fever).
-  final double fever;
-  final int feverDrops;
 
   /// Special balls earned this round.
   final int freeRainbow;
@@ -147,8 +141,6 @@ class HudState {
     List<GoalView>? goals,
     LevelClear? levelClear,
     List<Achievement>? achievements,
-    double? fever,
-    int? feverDrops,
     int? freeRainbow,
     int? freeLightning,
   }) {
@@ -179,8 +171,6 @@ class HudState {
       goals: goals ?? this.goals,
       levelClear: levelClear ?? this.levelClear,
       achievements: achievements ?? this.achievements,
-      fever: fever ?? this.fever,
-      feverDrops: feverDrops ?? this.feverDrops,
       freeRainbow: freeRainbow ?? this.freeRainbow,
       freeLightning: freeLightning ?? this.freeLightning,
     );

@@ -55,11 +55,18 @@ void main() {
     test('codes round-trip and count points', () {
       final tiers = {for (final k in MedalKind.values) k: MedalTier.values[k.index % 5]};
       final code = MedalCode.encode(tiers);
-      expect(code.length, MedalKind.values.length);
+      expect(code.length, MedalKind.values.length + 1, reason: 'the retired medal keeps its place');
       expect(MedalCode.decode(code), tiers);
       expect(MedalCode.points(tiers), tiers.values.fold<int>(0, (a, t) => a + t.points));
       expect(MedalCode.best(tiers, count: 2).first.$2, MedalTier.diamond);
       expect(MedalCode.decode('9x').values.first, MedalTier.diamond, reason: 'bad digits are clamped');
+    });
+
+    test('a save from before Fever was removed keeps its other medals', () {
+      final old = MedalCode.decode('10000000243');
+      expect(old[MedalKind.streak], MedalTier.bronze);
+      expect(old[MedalKind.clean], MedalTier.silver);
+      expect(old[MedalKind.collector], MedalTier.gold);
     });
 
     test('a winning streak earns Hot streak, and a loss resets it', () {

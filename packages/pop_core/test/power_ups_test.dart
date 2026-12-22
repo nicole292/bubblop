@@ -56,17 +56,6 @@ void main() {
       expect(game.moves, 0);
     });
 
-    test('a points multiplier doubles what a move scores', () {
-      Game make() => Game(seed: 3, board: Board.parse('''
-        RRR...
-      '''), scriptedQueue: const [0, 1, 2]);
-      final normal = make()..drop(3);
-      final doubled = make()..pointsMultiplier = 2;
-      doubled.drop(3);
-      expect(normal.score, greaterThan(0));
-      expect(doubled.score, normal.score * 2);
-    });
-
     test('swap puts the next ball first', () {
       final game = Game(seed: 3, scriptedQueue: const [0, 1, 2]);
       expect(game.queue.take(2), [0, 1]);
