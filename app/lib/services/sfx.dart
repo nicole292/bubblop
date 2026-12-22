@@ -21,6 +21,14 @@ class Sfx {
   SoundHandle? _musicHandle;
   bool _hidden = false;
 
+  // Audio recovery: a phone call, alarm or other app can stop the audio
+  // output, and on some phones it never comes back by itself.
+  bool _restarting = false;
+  SoundHandle? _lastHandle;
+  var _lastPos = Duration.zero;
+  var _stuckTicks = 0;
+  var _restarts = 0;
+
   static const _musicVolume = 0.15;
 
   /// The songs play in this order, then start over: calm, then the long
@@ -51,13 +59,17 @@ class Sfx {
       }
       _ready = true;
       _settings.addListener(_syncMusic);
-      // Music pauses while the app is in the background.
+      // Music pauses while the app is in the background. Coming back, the
+      // audio output is restarted in case a call or another app stopped it.
       AppLifecycleListener(
         onHide: () => _setHidden(true),
-        onShow: () => _setHidden(false),
+        onShow: () => unawaited(_comeBack()),
       );
       unawaited(_loadSongs());
-      Timer.periodic(const Duration(milliseconds: 100), (_) => _watchSong());
+      Timer.periodic(const Duration(milliseconds: 100), (_) {
+        _watchSong();
+        _watchDevice();
+      });
     } catch (e) {
       debugPrint('Audio unavailable, continuing without sound: $e');
     }
@@ -121,6 +133,66 @@ class Sfx {
     soloud.setPause(h, false);
     soloud.fadeVolume(h, _musicVolume * song.gain, fadeIn);
     _musicHandle = h;
+  }
+
+  Future<void> _comeBack() async {
+    _hidden = false;
+    _restarts = 0;
+    await _restartDevice();
+    _syncMusic();
+  }
+
+  /// Stops and starts the audio output again. Sounds and music keep their
+  /// place, so playback simply carries on.
+  Future<void> _restartDevice() async {
+    if (_restarting || kIsWeb) return;
+    _restarting = true;
+    try {
+      final soloud = SoLoud.instance;
+      if (soloud.getAudioDeviceState() != AudioDeviceState.stopped) {
+        await soloud.stopAudioDevice(force: true);
+      }
+      await soloud.startAudioDevice();
+    } catch (e) {
+      debugPrint('Could not restart audio: $e');
+    } finally {
+      _restarting = false;
+    }
+  }
+
+  /// While music should be playing, checks that it really moves forward.
+  /// If it is stuck (the audio output was taken away, for example by a
+  /// phone call), the output is restarted. Retries slow down so a call
+  /// that is still going on isn't disturbed.
+  void _watchDevice() {
+    if (_hidden || _restarting || kIsWeb) return;
+    final h = _musicHandle;
+    final soloud = SoLoud.instance;
+    try {
+      final playing = h != null && _settings.music && soloud.getIsValidVoiceHandle(h) && !soloud.getPause(h);
+      if (!playing) {
+        _stuckTicks = 0;
+        return;
+      }
+      final pos = soloud.getPosition(h);
+      final state = soloud.getAudioDeviceState();
+      if (state == AudioDeviceState.started && (h != _lastHandle || pos != _lastPos)) {
+        _stuckTicks = 0;
+        _restarts = 0;
+      } else if (state != AudioDeviceState.starting) {
+        _stuckTicks++;
+      }
+      _lastHandle = h;
+      _lastPos = pos;
+      // 1.5 s the first time, then up to 10 s between tries.
+      if (_stuckTicks >= (15 * (1 + _restarts)).clamp(15, 100)) {
+        _stuckTicks = 0;
+        _restarts++;
+        unawaited(_restartDevice());
+      }
+    } catch (e) {
+      debugPrint('Could not check audio: $e');
+    }
   }
 
   void _setHidden(bool hidden) {
