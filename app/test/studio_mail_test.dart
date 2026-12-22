@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_pop/app_info.dart';
 import 'package:project_pop/online/leaderboard_api.dart';
 import 'package:project_pop/online/online.dart';
 import 'package:project_pop/online/studio_mail.dart';
 import 'package:project_pop/progress/power_ups.dart';
 import 'package:project_pop/progress/progress.dart';
+import 'package:project_pop/services/links.dart';
 import 'package:project_pop/services/settings.dart';
 import 'package:project_pop/ui/letter_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -119,6 +122,102 @@ void main() {
     await online.sync(Progress.memory(), Settings.memory());
     expect(api.renamed.last, 'MyChoice');
   });
+
+  test('opened letters stay in the mailbox, also after a restart', () async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _Api()..letters.add(_gift);
+    final online = await Online.load(api: api);
+    await online.setName('Reader');
+    online.open((await online.newLetters(now: now)).single, Progress.memory());
+    expect(online.mail.single.title, 'Thank you!');
+    final again = await Online.load(api: api);
+    expect(again.mail.single.coins, 200);
+    expect(again.mail.single.item, PowerUp.bomb);
+    await again.eraseAll();
+    expect(again.mail, isEmpty);
+    expect((await Online.load(api: api)).mail, isEmpty);
+  });
+
+  test('a sale makes everything in the shop cheaper, then ends', () async {
+    final api = _Api()..settings = GameSettings(sale: 25, saleEnds: DateTime.now().add(const Duration(hours: 1)));
+    final online = Online.memory(api: api);
+    await online.setName('Shopper');
+    final progress = Progress.memory()..earn(1000);
+    online.watch(progress, Settings.memory());
+    expect(progress.priceNow(50), 50);
+    await online.newLetters();
+    expect(progress.priceNow(50), 38, reason: '37.5, rounded up');
+    expect(progress.buyPowerUp(PowerUp.bomb, 2), isTrue);
+    expect(progress.coins, 1000 - 2 * 38);
+    expect(progress.buyBundle(Bundle.all.first), isTrue);
+    expect(progress.coins, 1000 - 2 * 38 - 180);
+    expect(online.sale(DateTime.now().add(const Duration(hours: 2))), isNull);
+    online.dispose();
+  });
+
+  testWidgets('a new version is told only to older ones on that kind of phone', (tester) async {
+    Letter to(int build, String phone) => Letter(id: 1, title: 'New!', build: build, phone: phone);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(to(AppInfo.build + 1, 'android').isForMe, isTrue);
+    expect(to(AppInfo.build + 1, '').isForMe, isTrue);
+    expect(to(AppInfo.build, '').isForMe, isFalse, reason: 'already has it');
+    expect(to(AppInfo.build + 1, 'ios').isForMe, isFalse);
+    expect(const GameSettings(newestAndroid: AppInfo.build + 1).updateReady, isTrue);
+    expect(const GameSettings(newestAndroid: AppInfo.build, newestIos: 99).updateReady, isFalse);
+
+    final opened = <Uri>[];
+    final before = Links.open;
+    Links.open = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      context = c;
+      return const SizedBox();
+    })));
+    showLetter(context, to(AppInfo.build + 1, 'android'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), contains('id=com.bubblop.game'));
+    Links.open = before;
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(to(AppInfo.build + 1, '').isForMe, isFalse);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  for (final full in [false, true]) {
+    testWidgets('the mailbox fits a small phone with large text (${full ? 'full' : 'empty'})', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final online = Online.memory(api: _Api());
+      if (full) {
+        for (var i = 0; i < 40; i++) {
+          online.open(Letter(id: i, title: 'Letter $i ${'W' * 30}', body: 'word ' * 50, coins: 5, sent: now), Progress.memory());
+        }
+        expect(online.mail, hasLength(30), reason: 'the oldest go');
+      }
+      late BuildContext context;
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+        context = c;
+        return const SizedBox();
+      })));
+      showMailbox(context, online: online, onTap: () {});
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (full) {
+        await tester.tap(find.textContaining('Letter 39'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('You already have this gift.'), findsOneWidget);
+        expect(find.text('Collect'), findsNothing);
+      }
+    });
+  }
 
   test('odd answers from the server are made safe', () {
     final l = Letter.fromJson({'id': 1, 'title': 'Hi', 'coins': 999999, 'item': 'dragon', 'count': 3});

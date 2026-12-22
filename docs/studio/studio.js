@@ -38,6 +38,10 @@
     s.append(p);
     return s;
   };
+  /** A closed "How does this work?" with short points. */
+  const help = (title, points) => h('details', { className: 'card help' }, h('summary', {}, title), h('ul', { className: 'checks' }, points.map((t) => h('li', {}, t))));
+  const on = (ends) => Boolean(ends) && new Date(ends) > new Date();
+  const until = (iso) => new Date(iso).toLocaleString('en', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const num = (n) => Number(n).toLocaleString('en');
   const day = (iso) => new Date(iso).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
   const when = (iso) => {
@@ -62,7 +66,8 @@
   const PROBLEMS = {
     no_title: 'Write a title first.', bad_item: 'Choose a booster from the list.', no_player: 'That player is gone.',
     bad_prizes: 'Prizes must be between 0 and 5,000.', bad_boost: 'Choose double or triple.', taken: 'Someone already has that name.',
-    bad_name: 'Names are 3 to 14 letters, numbers or _, with no blocked words.', bad_word: 'Words are 2 to 30 letters.',
+    bad_name: 'Names are 3 to 14 letters, numbers or _, with no blocked words.', bad_word: 'Words are 2 to 30 letters.', nobody: 'Nobody is in that group right now.',
+    bad_build: 'Type the build number of the new version, such as 16.', bad_start: 'Choose a day within the next year.', bad_sale: 'Choose a discount from the list.', bad_group: 'Choose who gets it.',
   };
   class Problem extends Error {}
   class SignedOut extends Error {}
@@ -266,9 +271,13 @@
     const mine = turn;
     const o = await call('studio_overview');
     const stat = (n, text) => h('div', { className: 'card stat' }, h('span', { className: 'soft' }, text), h('b', {}, num(n)));
-    const on = o.settings.boost_ends && new Date(o.settings.boost_ends) > new Date() && o.settings.coin_boost > 1;
+    const boost = on(o.settings.boost_ends) && o.settings.coin_boost > 1;
     const row = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
     show(mine,
+      h('div', { className: 'quick' }, [
+        ['Tell players about an update', () => { kind = 'update'; go('Messages'); }], ['Send everyone a gift', () => { kind = 'gift'; go('Messages'); }],
+        ['Start double coins or a sale', () => go('Game')], ['Find a player', () => go('Players')],
+      ].map(([t, f]) => h('button', { type: 'button', onclick: f }, t))),
       o.hidden > 0 && h('div', { className: 'notice row between' },
         h('span', {}, o.hidden === 1 ? '1 reported name is waiting for you to check.' : `${num(o.hidden)} reported names are waiting for you to check.`),
         h('button', { type: 'button', className: 'main', onclick: () => { filter = 'reported'; search = ''; go('Players'); } }, 'Check names')),
@@ -276,7 +285,8 @@
       h('div', { className: 'two' },
         h('div', { className: 'card' }, h('h2', {}, 'New players per day'), h('p', { className: 'soft small' }, 'Last 14 days'), chart(o.days)),
         h('div', { className: 'card' }, h('h2', {}, 'In the game right now'),
-          h('dl', {}, row('Level coins', on ? `${o.settings.coin_boost === 2 ? 'Double' : 'Triple'} until ${new Date(o.settings.boost_ends).toLocaleString('en', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Normal'),
+          h('dl', {}, row('Level coins', boost ? `${o.settings.coin_boost === 2 ? 'Double' : 'Triple'} until ${new Date(o.settings.boost_ends).toLocaleString('en', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Normal'),
+            row('Shop', on(o.settings.sale_ends) && o.settings.sale ? `${o.settings.sale}% off` : 'Normal prices'),
             row('Bots on Ranks', o.settings.crew ? 'On' : 'Off'), row('Weekly prizes', o.settings.prizes.map(num).join(' / '))),
           h('button', { type: 'button', onclick: () => go('Game') }, 'Change the game'))),
       h('p', { className: 'soft small' }, 'Looks, sounds and levels are part of the app, so changing those still needs a new version.'));
@@ -296,7 +306,7 @@
   };
 
   // Players
-  let filter = 'all', search = '';
+  let filter = 'all', search = '', sort = 'seen';
   async function people() {
     const mine = turn;
     const list = h('ul', { className: 'list' }), count = h('p', { className: 'soft small' }), more = h('button', { type: 'button', hidden: true }, 'Show more');
@@ -304,15 +314,15 @@
     const load = async (again) => {
       const id = ++asked;
       if (again) from = 0;
-      const r = await call('studio_players', { p_search: search, p_show: filter, p_from: from });
+      const r = await call('studio_players', { p_search: search, p_show: filter, p_from: from, p_sort: sort });
       if (id !== asked) return; // A newer search was typed.
       if (again) list.replaceChildren();
       from += r.players.length;
       count.textContent = r.total ? `${num(r.total)} ${r.total === 1 ? 'player' : 'players'}` : 'No players found.';
       more.hidden = from >= r.total;
       list.append(...r.players.map((p) => h('li', {}, h('button', { type: 'button', className: 'person', onclick: () => person(p, () => run(null, () => load(true))) },
-        h('span', {}, h('b', {}, p.name), tags(p), h('br'), h('span', { className: 'soft small' }, `${num(p.levels)} levels · ${num(p.stars)} stars`)),
-        h('span', { className: 'soft small' }, when(p.seen))))));
+        h('span', {}, h('b', {}, p.name), tags(p), h('br'), h('span', { className: 'soft small' }, `${num(p.levels)} levels · ${num(p.stars)} stars${sort === 'best' ? ` · best ${num(p.best)}` : sort === 'week' ? ` · ${num(p.week_points)} points this week` : ''}`)),
+        h('span', { className: 'soft small' }, sort === 'joined' ? `joined ${when(p.joined)}` : `played ${when(p.seen)}`)))));
     };
     more.addEventListener('click', () => run(more, () => load(false)));
     let typing;
@@ -322,9 +332,15 @@
       typing = setTimeout(() => run(null, () => load(true)), 300);
     } });
     const pick = h('select', { onchange: () => { filter = pick.value; run(null, () => load(true)); } },
-      [['all', 'Everyone'], ['new', 'New this week'], ['reported', 'Reported or hidden']].map(([v, t]) => h('option', { value: v, selected: v === filter }, t)));
+      [['all', 'Everyone'], ['new', 'New this week'], ['away', 'Not played for a week'], ['reported', 'Reported or hidden']].map(([v, t]) => h('option', { value: v, selected: v === filter }, t)));
+    const order = h('select', { onchange: () => { sort = order.value; run(null, () => load(true)); } },
+      [['seen', 'Last played'], ['joined', 'Newest'], ['stars', 'Most stars'], ['week', 'Most points this week'], ['best', 'Best Classic score']].map(([v, t]) => h('option', { value: v, selected: v === sort }, t)));
     await load(true);
-    show(mine, h('div', { className: 'card' }, h('div', { className: 'grid' }, h('label', {}, 'Search', box), h('label', {}, 'Show', pick)), count, list, more));
+    show(mine, h('div', { className: 'card' }, h('div', { className: 'grid three' }, h('label', {}, 'Search', box), h('label', {}, 'Show', pick), h('label', {}, 'Order', order)),
+      count, h('p', { className: 'soft small' }, 'Press a player to see more and to change things.'), list, more),
+    help('What do the labels mean?', ['1 or 2 reports: some players think the name is not OK. It still shows on Ranks.',
+      'Check name: 3 players reported it, so it is off Ranks until you decide.', 'Hidden by you: you took them off Ranks. They can still play.',
+      'A name is not OK if it is rude, mean, about private things (a phone number, a full name) or pretends to be the studio.']));
   }
   const tags = (p) => [
     p.blocked ? h('span', { className: 'tag bad' }, 'Hidden by you') : p.hidden ? h('span', { className: 'tag bad' }, 'Check name') : null,
@@ -347,9 +363,12 @@
       h('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); run(e.submitter, act('rename', 'Name changed.', name.value.trim()), error); } },
         h('label', { className: 'grow' }, 'Name', name), h('button', {}, 'Change name')),
       error,
-      h('div', { className: 'row' },
-        p.hidden && h('button', { type: 'button', onclick: (e) => run(e.currentTarget, act('show', 'Back on Ranks.'), error) }, p.blocked ? 'Show on Ranks again' : 'Name is fine'),
+      h('div', { className: 'acts' },
+        (p.hidden || p.reports > 0) && h('p', { className: 'soft' }, p.blocked ? 'Everyone can see them on Ranks again.' : 'Nothing wrong with the name: clears the reports and keeps them on Ranks.'),
+        (p.hidden || p.reports > 0) && h('button', { type: 'button', onclick: (e) => run(e.currentTarget, act('show', 'Done. They are on Ranks.'), error) }, p.blocked ? 'Show on Ranks' : 'Name is fine'),
+        !p.blocked && h('p', { className: 'soft' }, 'Nobody sees them on Ranks. They can still play.'),
         !p.blocked && h('button', { type: 'button', className: 'bad', onclick: (e) => run(e.currentTarget, act('hide', 'Hidden from Ranks.'), error) }, 'Hide from Ranks'),
+        h('p', { className: 'soft' }, 'Removes their name and scores for good.'),
         h('button', { type: 'button', className: 'bad', onclick: () => confirmFirst(`Delete ${p.name}?`,
           "This removes their name and scores from the server and can't be undone. If they still play, the game signs them up again. To keep someone off Ranks, use Hide instead.",
           'Delete', act('delete', 'Player deleted.')) }, 'Delete')),
@@ -357,53 +376,85 @@
   };
 
   // Messages
-  let compose = null;
+  let compose = null, kind = 'message';
+  const KINDS = { message: 'Message', gift: 'Gift', update: 'New version' };
+  const IDEAS = {
+    message: [['Thank you', 'Thank you!', 'Thank you for playing Bubblop. You are the best!'], ['Sorry', 'Sorry about the bug', 'Something went wrong and we fixed it. Thank you for waiting!'], ['Holidays', 'Happy holidays!', 'Have a wonderful holiday, from all of us.']],
+    gift: [['Thank you', 'Thank you!', 'Here is a little gift for playing Bubblop.'], ['Sorry', 'Sorry about the bug', 'We fixed it. Here is a gift for waiting.'], ['Come back', 'We missed you!', 'Welcome back! Here is something to start with.']],
+    update: [['Update', 'New version is ready!', 'Update Bubblop to get the newest levels and fixes.']],
+  };
+  const PEOPLE = { all: 'Everyone', future: 'Everyone, and new players later', new: 'New this week', away: 'Not played for a week', top: "This week's top 10" };
   async function messages() {
     const mine = turn, to = compose;
     compose = null;
     const [letters, o] = await Promise.all([call('studio_letters'), call('studio_overview')]);
+    const type = kind;
+    kind = 'message';
     const title = h('input', { maxLength: 40, required: true, placeholder: 'Thank you!' });
     const body = h('textarea', { maxLength: 300, placeholder: 'Write something nice' });
     const coins = h('input', { type: 'number', min: 0, max: 10000, step: 1, value: 0 });
     const item = h('select', {}, h('option', { value: '' }, 'None'), Object.entries(ITEMS).map(([v, t]) => h('option', { value: v }, t)));
     const count = h('input', { type: 'number', min: 1, max: 20, step: 1, value: 1 });
     const days = h('select', {}, [[7, '1 week'], [30, '1 month'], [90, '3 months']].map(([v, t]) => h('option', { value: v, selected: v === 30 }, t)));
+    const sizes = { all: o.players, future: o.players, new: o.new_week, away: o.away, top: o.top };
+    const people = h('select', {}, Object.entries(PEOPLE).map(([v, t]) => h('option', { value: v }, `${t} (${num(sizes[v])})`)));
+    const build = h('input', { type: 'number', min: 1, max: 100000, step: 1, required: true, placeholder: '16' });
+    const phone = h('select', {}, [['android', 'Android phones'], ['ios', 'iPhones'], ['', 'All phones']].map(([v, t]) => h('option', { value: v }, t)));
+    const start = h('input', { type: 'datetime-local' });
     const error = h('p', { className: 'error', role: 'alert' });
     const button = h('button', { className: 'main' }, 'Send');
-    const letter = () => ({ title: title.value.trim(), body: body.value.trim(), coins: +coins.value || 0, item: item.value, count: item.value ? +count.value || 0 : 0 });
+    const gifts = type === 'gift';
+    const letter = () => ({ title: title.value.trim(), body: body.value.trim(), coins: gifts ? +coins.value || 0 : 0, item: gifts ? item.value : '', count: gifts && item.value ? +count.value || 0 : 0 });
+    const later = () => (start.value && new Date(start.value) > new Date() ? new Date(start.value) : null);
     const preview = h('div', { className: 'preview' });
     const draw = () => {
       const l = letter(), g = gift(l);
-      preview.replaceChildren(h('div', { className: 'soft small' }, g ? 'A gift for you' : 'A message for you'), h('h3', {}, l.title || 'Title'),
-        h('div', { className: 'body' }, l.body), g ? h('div', { className: 'gift' }, g) : '', h('div', { className: 'soft small' }, 'from Elishakov Studio'));
+      preview.replaceChildren(h('div', { className: 'soft small' }, type === 'update' ? 'New version' : g ? 'A gift for you' : 'A message for you'), h('h3', {}, l.title || 'Title'),
+        h('div', { className: 'body' }, l.body), type === 'update' ? h('div', { className: 'fake' }, 'Update') : '', g ? h('div', { className: 'gift' }, g) : '', h('div', { className: 'soft small' }, 'from Elishakov Studio'));
+      button.textContent = later() ? 'Plan it' : 'Send';
     };
     const form = h('form', { className: 'card compose', oninput: draw, onsubmit: (e) => {
       e.preventDefault();
       const l = letter();
       const work = async () => {
-        await call('studio_send', { p_player: to && to.id, p_title: l.title, p_body: l.body, p_coins: l.coins, p_item: l.item, p_count: l.count, p_days: +days.value });
-        toast(to ? `Sent to ${to.name}.` : 'Sent to everyone.');
+        await call('studio_send', { p_player: to && to.id, p_title: l.title, p_body: l.body, p_coins: l.coins, p_item: l.item, p_count: l.count, p_days: +days.value,
+          p_group: to || type === 'update' ? 'all' : people.value, p_start: later() && later().toISOString(), p_build: type === 'update' ? +build.value : 0, p_phone: type === 'update' ? phone.value : '' });
+        toast(later() ? `Planned for ${until(later())}.` : to ? `Sent to ${to.name}.` : 'Sent.');
         go('Messages');
       };
       error.textContent = '';
       if (!l.title) { error.textContent = PROBLEMS.no_title; return; }
-      if (to) run(button, work, error);
-      else confirmFirst(`Send to all ${num(o.players)} players?`, gift(l) ? `Everyone gets ${gift(l)}.` : 'Everyone gets this message, with no gift.', 'Send to everyone', work, false);
+      if (gifts && !gift(l)) { error.textContent = 'Add coins or a booster, or choose Message instead.'; return; }
+      if (to) { run(button, work, error); return; }
+      const who = type === 'update' ? 'Everyone with an older version' : PEOPLE[people.value];
+      confirmFirst(later() ? 'Plan this?' : 'Send this?', h('span', {}, h('b', {}, who), ` will see "${l.title}"${gift(l) ? ` and get ${gift(l)}` : ''}${later() ? `, from ${until(later())}` : ' the next time they open the game'}.`),
+        later() ? 'Plan it' : 'Send', work, false);
     } },
-    h('div', { className: 'row between' }, h('h2', {}, to ? `To ${to.name}` : 'To everyone'),
-      to ? h('button', { type: 'button', onclick: () => go('Messages') }, 'Send to everyone instead')
+    h('div', { className: 'row between' }, h('h2', {}, to ? `Send to ${to.name}` : 'Send something new'),
+      to ? h('button', { type: 'button', onclick: () => go('Messages') }, 'Send to more players')
         : h('button', { type: 'button', onclick: () => go('Players') }, 'Choose one player')),
+    h('div', { className: 'whole' }, h('div', { className: 'kinds', role: 'group', 'aria-label': 'What to send' }, Object.entries(KINDS).filter(([v]) => !(to && v === 'update')).map(([v, t]) =>
+      h('button', { type: 'button', 'aria-pressed': String(v === type), onclick: () => { kind = v; compose = to; go('Messages'); } }, t))),
+    h('p', { className: 'soft' }, { message: 'Just words: news, or a thank you.', gift: 'Words with coins or boosters inside.', update: 'Tells players with an older version to update, with a button that opens the store. Send it after the new version is out.' }[type])),
+    h('div', { className: 'row ideas' }, h('span', { className: 'soft small' }, 'Fill in for me:'), IDEAS[type].map(([n, t, b]) => h('button', { type: 'button', onclick: () => { title.value = t; body.value = b; draw(); } }, n))),
     h('label', {}, 'Title', title), h('label', {}, 'Message', body),
-    h('div', { className: 'grid' }, h('label', {}, 'Coins', coins), h('label', {}, 'Booster', item), h('label', {}, 'How many', count), h('label', {}, 'Can be opened for', days)),
+    gifts && h('div', { className: 'grid three' }, h('label', {}, 'Coins', coins), h('label', {}, 'Booster', item), h('label', {}, 'How many', count)),
+    type === 'update' && h('div', { className: 'grid' }, h('label', {}, 'New build number', build), h('label', {}, 'For', phone)),
+    type === 'update' && h('p', { className: 'soft small' }, 'The build number is the one in brackets in the store, such as 16. Players who already have it see nothing.'),
+    !to && type !== 'update' && h('label', {}, 'Who gets it', people),
+    h('div', { className: 'grid' }, h('label', {}, 'Start (empty means now)', start), h('label', {}, 'Keep it for', days)),
     h('div', { className: 'side' }, h('p', { className: 'soft small' }, 'How it looks in the game'), preview), h('div', { className: 'row end' }, button), error);
     draw();
-    show(mine, form, h('div', { className: 'card' }, h('h2', {}, 'Sent'),
+    show(mine, form, help('Where do players see it?', ['It pops up on the home screen the next time they open the game with internet.', 'After that it stays in their Mailbox: the envelope under the Settings button.',
+      'A new version also shows a "New version ready" line on the home screen until they update.', 'It is not a phone notification: players who do not open the game will not see it.', 'Players need a version of the game that has the Mailbox.']),
+    h('div', { className: 'card' }, h('h2', {}, 'Sent and planned'),
       letters.length ? h('ul', { className: 'list' }, letters.map((l) => h('li', {},
         h('div', { className: 'row between' }, h('h3', {}, l.title), h('button', { type: 'button', className: 'bad', onclick: () => confirmFirst('Take it back?',
           'Players who already opened it keep what they got. Everyone else will not see it.', 'Take back',
           async () => { await call('studio_unsend', { p_letter: l.id }); toast('Taken back.'); go('Messages'); }) }, 'Take back')),
         l.body && h('p', { className: 'body' }, l.body), gift(l) && h('div', {}, h('b', {}, gift(l))),
-        h('div', { className: 'soft small' }, `To ${l.to || 'everyone'} · ${when(l.sent)} · opened by ${num(l.opened)} · `, new Date(l.ends) > new Date() ? `ends ${day(l.ends)}` : 'ended'))))
+        h('div', { className: 'soft small' }, `To ${l.to || (l.build ? `players older than build ${l.build}` : PEOPLE[l.group].toLowerCase())}${l.people ? ` (${num(l.people)})` : ''} · `,
+          new Date(l.sent) > new Date() ? `starts ${until(l.sent)}` : `${when(l.sent)} · opened by ${num(l.opened)} · ${new Date(l.ends) > new Date() ? `ends ${day(l.ends)}` : 'ended'}`))))
         : h('p', { className: 'soft' }, 'Nothing sent yet.')));
   }
 
@@ -412,14 +463,17 @@
     const mine = turn;
     const [o, words] = await Promise.all([call('studio_overview'), call('studio_words', { p_add: null, p_remove: null })]);
     const s = o.settings;
-    const on = s.boost_ends && new Date(s.boost_ends) > new Date() && s.coin_boost > 1;
+    const boost = on(s.boost_ends) && s.coin_boost > 1, sale = on(s.sale_ends) && s.sale > 0;
     const set = (args, note) => async () => {
-      await call('studio_set', { p_crew: null, p_boost: null, p_hours: null, p_prizes: null, ...args() });
+      await call('studio_set', { p_crew: null, p_boost: null, p_hours: null, p_prizes: null, p_sale: null, p_sale_hours: null, ...args() });
       toast(note);
       go('Game');
     };
     const times = h('select', {}, h('option', { value: 2 }, 'Double'), h('option', { value: 3 }, 'Triple'));
-    const hours = h('select', {}, [[1, '1 hour'], [6, '6 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']].map(([v, t]) => h('option', { value: v, selected: v === 24 }, t)));
+    const LONG = [[1, '1 hour'], [6, '6 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']];
+    const long = () => h('select', {}, LONG.map(([v, t]) => h('option', { value: v, selected: v === 24 }, t)));
+    const hours = long(), saleHours = long();
+    const off = h('select', {}, [10, 25, 50, 75].map((v) => h('option', { value: v, selected: v === 25 }, `${v}% off`)));
     const crew = h('input', { type: 'checkbox', checked: s.crew, onchange: () => run(crew, set(() => ({ p_crew: crew.checked }), crew.checked ? 'Bots are on.' : 'Bots are off.')) });
     const prizes = s.prizes.map((v) => h('input', { type: 'number', min: 0, max: 5000, step: 1, required: true, value: v }));
     const prizeError = h('p', { className: 'error', role: 'alert' }), wordError = h('p', { className: 'error', role: 'alert' });
@@ -430,17 +484,23 @@
     drawWords(words);
     show(mine,
       h('div', { className: 'card' }, h('h2', {}, 'Double coins'),
-        h('p', { className: 'soft' }, 'Everyone gets more coins the first time they finish a level.'),
-        on ? h('div', { className: 'row between' }, h('b', {}, `${s.coin_boost === 2 ? 'Double' : 'Triple'} coins until ${new Date(s.boost_ends).toLocaleString('en', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`),
+        h('p', { className: 'soft' }, 'Everyone gets more coins the first time they finish a level. A line on the home screen tells them.'),
+        boost ? h('div', { className: 'row between' }, h('b', {}, `${s.coin_boost === 2 ? 'Double' : 'Triple'} coins until ${until(s.boost_ends)}`),
           h('button', { type: 'button', className: 'bad', onclick: (e) => run(e.currentTarget, set(() => ({ p_boost: 1 }), 'Coins are normal again.')) }, 'Stop now'))
           : h('div', {}, h('div', { className: 'grid' }, h('label', {}, 'Coins', times), h('label', {}, 'For', hours)),
-            h('button', { type: 'button', className: 'main', onclick: (e) => run(e.currentTarget, set(() => ({ p_boost: +times.value, p_hours: +hours.value }), 'Started.')) }, 'Start'))),
+            h('button', { type: 'button', className: 'main', onclick: (e) => run(e.currentTarget, set(() => ({ p_boost: +times.value, p_hours: +hours.value }), 'Started.')) }, 'Start double coins'))),
+      h('div', { className: 'card' }, h('h2', {}, 'Shop sale'),
+        h('p', { className: 'soft' }, 'Boosters, packs and level skips cost fewer coins. The shop and the home screen show it.'),
+        sale ? h('div', { className: 'row between' }, h('b', {}, `${s.sale}% off until ${until(s.sale_ends)}`),
+          h('button', { type: 'button', className: 'bad', onclick: (e) => run(e.currentTarget, set(() => ({ p_sale: 0 }), 'Prices are normal again.')) }, 'Stop now'))
+          : h('div', {}, h('div', { className: 'grid' }, h('label', {}, 'Discount', off), h('label', {}, 'For', saleHours)),
+            h('button', { type: 'button', className: 'main', onclick: (e) => run(e.currentTarget, set(() => ({ p_sale: +off.value, p_sale_hours: +saleHours.value }), 'The sale is on.')) }, 'Start the sale'))),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); run(e.submitter, set(() => ({ p_prizes: prizes.map((i) => +i.value) }), 'Prizes saved.'), prizeError); } },
-        h('h2', {}, 'Weekly prizes'), h('p', { className: 'soft' }, 'Coins for the best players each week.'),
+        h('h2', {}, 'Weekly prizes'), h('p', { className: 'soft' }, 'Coins for the best players each week, given on Monday. Type 0 for no prize.'),
         h('div', { className: 'grid4' }, ['1st', '2nd', '3rd', '4th to 10th'].map((t, i) => h('label', {}, t, prizes[i]))), h('button', { className: 'main' }, 'Save prizes'), prizeError),
-      h('div', { className: 'card' }, h('h2', {}, 'Bots'), h('label', { className: 'switch' }, crew, h('span', {}, 'Bots join Ranks while few people play'))),
+      h('div', { className: 'card' }, h('h2', {}, 'Bots'), h('p', { className: 'soft' }, 'Made-up players that keep Ranks from looking empty. They never win prizes, and leave by themselves when 25 real players have joined.'), h('label', { className: 'switch' }, crew, h('span', {}, 'Bots join Ranks while few people play'))),
       h('form', { className: 'card', onsubmit: (e) => { e.preventDefault(); run(e.submitter, async () => { drawWords(await call('studio_words', { p_add: word.value, p_remove: null })); word.value = ''; }, wordError); } },
-        h('h2', {}, 'Blocked words'), h('p', { className: 'soft' }, 'Names with these words are refused.'),
+        h('h2', {}, 'Blocked words'), h('p', { className: 'soft' }, 'New names with these words are refused. Names people already have stay the same.'),
         h('div', { className: 'row' }, h('label', { className: 'grow' }, 'New word', word), h('button', {}, 'Block word')), wordError,
         h('details', {}, h('summary', {}, 'Show the blocked words'), wordList)),
       h('p', { className: 'small' }, 'Phones pick up changes the next time the game is opened with internet.'));

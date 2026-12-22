@@ -77,6 +77,7 @@ class _ShopSheet extends StatelessWidget {
                       shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
                       children: [
+                        if (progress.sale(DateTime.now()) case final off when off > 0) _SaleBanner(off: off),
                         section('SPECIAL OFFERS', Icons.local_offer_rounded),
                         SizedBox(
                           height: 252,
@@ -99,8 +100,8 @@ class _ShopSheet extends StatelessWidget {
                           section('STUCK?', Icons.fast_forward_rounded),
                           _SkipCard(
                             level: level,
-                            price: Progress.skipPrice(level),
-                            affordable: progress.coins >= Progress.skipPrice(level),
+                            price: progress.priceNow(Progress.skipPrice(level)),
+                            affordable: progress.coins >= progress.priceNow(Progress.skipPrice(level)),
                             onSkip: () {
                               final skipped = progress.skipLevel();
                               if (skipped == null) {
@@ -396,7 +397,7 @@ class _ShopItemState extends State<_ShopItem> with TickerProviderStateMixin {
 
   int get _have => widget.progress.stock(widget.item);
   int get _maxMore => PowerUp.maxStock - _have;
-  int get _total => widget.item.price * _count;
+  int get _total => widget.progress.priceNow(widget.item.price) * _count;
 
   void _change(int by) {
     final next = (_count + by).clamp(1, math.max(1, _maxMore)).toInt();
@@ -537,6 +538,26 @@ class _Stepper extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Sale: 25% off everything", while the studio has one on.
+class _SaleBanner extends StatelessWidget {
+  const _SaleBanner({required this.off});
+  final int off;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Palette.buttonStart, Palette.buttonEnd]),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('SALE!  $off% off everything here', style: PopType.of(17, 1000, color: Colors.white)),
+        ),
+      );
 }
 
 /// Skip the level you're stuck on: which one, what happens, and the price.
@@ -903,7 +924,7 @@ class _BundleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final affordable = progress.coins >= bundle.price;
+    final affordable = progress.coins >= progress.priceNow(bundle.price);
     final best = look == _PackLook.chest;
     return SizedBox(
       width: 178,
@@ -962,7 +983,7 @@ class _BundleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 _BuyButton(
-                  total: bundle.price,
+                  total: progress.priceNow(bundle.price),
                   enabled: affordable,
                   light: true,
                   onPressed: affordable

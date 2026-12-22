@@ -148,6 +148,13 @@ class Progress extends ChangeNotifier {
   /// set on the studio's control page).
   int Function(DateTime now) coinBoost = (_) => 1;
 
+  /// Percent off boosters, packs and level skips right now (a sale, set on
+  /// the control page).
+  int Function(DateTime now) sale = (_) => 0;
+
+  /// What something costing [price] costs today.
+  int priceNow(int price) => (price * (100 - sale(DateTime.now())) / 100).ceil();
+
   /// Loads saved progress. If storage is unavailable, the game still runs
   /// (progress lasts until the app closes).
   static Future<Progress> load() async {
@@ -226,8 +233,8 @@ class Progress extends ChangeNotifier {
   /// level skipped, or null (paying nothing) if it can't be.
   int? skipLevel() {
     final level = skippableLevel;
-    if (level == null || _coins < skipPrice(level)) return null;
-    _coins -= skipPrice(level);
+    if (level == null || _coins < priceNow(skipPrice(level))) return null;
+    _coins -= priceNow(skipPrice(level));
     _skipped.add(level);
     _unlocked = math.max(_unlocked, _derivedUnlocked);
     _save();
@@ -588,7 +595,7 @@ class Progress extends ChangeNotifier {
   /// don't cover it or it would go over [PowerUp.maxStock].
   bool buyPowerUp(PowerUp p, int count) {
     if (count <= 0 || stock(p) + count > PowerUp.maxStock) return false;
-    final cost = p.price * count;
+    final cost = priceNow(p.price) * count;
     if (_coins < cost) return false;
     _coins -= cost;
     _stock[p] = stock(p) + count;
@@ -600,8 +607,8 @@ class Progress extends ChangeNotifier {
   /// Buys [b]. Returns false, and pays nothing, if the coins don't cover
   /// it. Items over [PowerUp.maxStock] are capped.
   bool buyBundle(Bundle b) {
-    if (_coins < b.price) return false;
-    _coins -= b.price;
+    if (_coins < priceNow(b.price)) return false;
+    _coins -= priceNow(b.price);
     for (final e in b.items.entries) {
       _stock[e.key] = (stock(e.key) + e.value).clamp(0, PowerUp.maxStock);
     }

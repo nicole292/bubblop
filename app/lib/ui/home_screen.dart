@@ -6,7 +6,9 @@ import '../game/faces.dart';
 import '../dev/shot_driver.dart';
 import '../game/palette.dart';
 import '../progress/cosmetics.dart';
+import '../app_info.dart';
 import '../online/online.dart';
+import '../services/links.dart';
 import '../progress/progress.dart';
 import '../render/orb_sprites.dart';
 import '../services/settings.dart';
@@ -89,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _life; // Starts listening.
     // Today's gift pops up once, when the game opens to the home screen.
     // (Not in developer screenshot runs.)
     if (!DevPhone.enabled) {
@@ -109,17 +112,43 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.online.claimPrize(widget.progress, coins);
       widget.onSpinWin();
     }
-    if (!mounted) return;
-    for (final letter in await widget.online.newLetters()) {
-      if (!mounted) return;
-      await showLetter(context, letter);
-      widget.online.open(letter, widget.progress);
-      if (letter.hasGift) widget.onSpinWin();
+    _greeted = true;
+    await _letters();
+  }
+
+  /// How many lines of news are under the logo.
+  int get _newsCount {
+    final now = DateTime.now();
+    return [widget.online.boost(now) != null, widget.online.sale(now) != null, widget.online.updateReady].where((x) => x).length;
+  }
+
+  bool _greeted = false;
+  bool _reading = false;
+
+  /// Shows new letters one by one; they stay in the mailbox afterwards.
+  Future<void> _letters() async {
+    if (_reading || !mounted) return;
+    _reading = true;
+    try {
+      for (final letter in await widget.online.newLetters()) {
+        if (!mounted) return;
+        await showLetter(context, letter);
+        widget.online.open(letter, widget.progress);
+        if (letter.hasGift) widget.onSpinWin();
+      }
+    } finally {
+      _reading = false;
     }
   }
 
+  /// Back from another app: look again, unless something is open on top.
+  late final _life = AppLifecycleListener(onResume: () {
+    if (_greeted && mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _letters();
+  });
+
   @override
   void dispose() {
+    _life.dispose();
     _clock.dispose();
     _drift.dispose();
     super.dispose();
@@ -159,7 +188,9 @@ class _HomeScreenState extends State<HomeScreen> {
           SafeArea(
             child: ListenableBuilder(
               listenable: Listenable.merge([settings, widget.progress, widget.online]),
-              builder: (context, _) => Column(
+              builder: (context, _) => _FitHeight(
+                height: 680.0 + 41 * _newsCount,
+                child: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -202,12 +233,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  // The weekly wheel floats on the left, under the coins.
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
-                      child: SizedBox(
+                  // The weekly wheel floats on the left, under the coins, and
+                  // the mailbox on the right, under Settings.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 16, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                      SizedBox(
                         width: 72,
                         child: _SpinButton(
                           clock: _drift,
@@ -219,6 +253,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
+                      if (widget.online.available || widget.online.mail.isNotEmpty)
+                        GlassIconButton(
+                          icon: Icons.mail_rounded,
+                          tooltip: 'Mailbox',
+                          onPressed: () {
+                            widget.onTap();
+                            showMailbox(context, online: widget.online, onTap: widget.onTap);
+                          },
+                        ),
+                      ],
                     ),
                   ),
                   const Spacer(flex: 2),
@@ -233,7 +277,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       spacing: 2.5,
                     ),
                   ),
-                  if (widget.online.boost(DateTime.now()) case (final times, final ends)?) _BoostPill(times: times, ends: ends),
+                  if (widget.online.boost(DateTime.now()) case (final times, final ends)?) _NewsPill(
+                      picture: const CoinIcon(size: 22),
+                      text: '${times == 2 ? 'Double' : 'Triple'} level coins · ${_left(ends)}',
+                    ),
+                  if (widget.online.sale(DateTime.now()) case (final off, final ends)?)
+                    _NewsPill(
+                      picture: const Icon(Icons.local_offer_rounded, size: 20, color: Palette.buttonEnd),
+                      text: '$off% off in the shop · ${_left(ends)}',
+                      onTap: () {
+                        widget.onTap();
+                        showShop(context, progress: widget.progress);
+                      },
+                    ),
+                  if (widget.online.updateReady)
+                    _NewsPill(
+                      picture: const Icon(Icons.system_update_rounded, size: 20, color: Palette.buttonEnd),
+                      text: 'New version ready · Update',
+                      onTap: () => Links.open(AppInfo.store!),
+                    ),
                   const Spacer(flex: 3),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 44),
@@ -344,6 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _Signature(),
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -871,30 +934,55 @@ class _SpinButton extends StatelessWidget {
   }
 }
 
-/// "Double coins", while the studio has them on.
-class _BoostPill extends StatelessWidget {
-  const _BoostPill({required this.times, required this.ends});
-  final int times;
-  final DateTime ends;
+/// Gives [child] at least [height] to lay out in, and shrinks it to fit a
+/// shorter screen, so no button falls off the bottom.
+class _FitHeight extends StatelessWidget {
+  const _FitHeight({required this.height, required this.child});
+  final double height;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final hours = (ends.difference(DateTime.now()).inMinutes / 60).ceil();
-    final left = hours > 48 ? '${(hours / 24).ceil()} days left' : '$hours h left';
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CoinIcon(size: 22),
-          const SizedBox(width: 6),
-          Text('${times == 2 ? 'Double' : 'Triple'} level coins · $left', style: PopType.of(14, 1000, color: const Color(0xFF26285A))),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxHeight >= height) return child;
+          return FittedBox(
+            child: SizedBox(width: box.maxWidth * height / box.maxHeight, height: height, child: child),
+          );
+        },
+      );
+}
+
+String _left(DateTime ends) {
+  final hours = (ends.difference(DateTime.now()).inMinutes / 60).ceil();
+  return hours > 48 ? '${(hours / 24).ceil()} days left' : '$hours h left';
+}
+
+/// A white line of news under the logo: double coins, a sale, a new version.
+class _NewsPill extends StatelessWidget {
+  const _NewsPill({required this.picture, required this.text, this.onTap});
+  final Widget picture;
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: onTap != null,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(9, 6, 14, 6),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [picture, const SizedBox(width: 6), Text(text, style: PopType.of(14, 1000, color: const Color(0xFF26285A)))],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Last week's leaderboard prize: your place and the coins it won.

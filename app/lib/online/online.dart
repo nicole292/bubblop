@@ -38,6 +38,11 @@ class Online extends ChangeNotifier {
     } catch (e) {
       debugPrint('Saved game settings unreadable: $e');
     }
+    try {
+      _mail.addAll([for (final l in prefs.getStringList(_mailKey) ?? const <String>[]) Letter.fromJson((jsonDecode(l) as Map).cast<String, dynamic>())]);
+    } catch (e) {
+      debugPrint('Saved letters unreadable: $e');
+    }
   }
 
   static const _nameKey = 'online.name';
@@ -47,6 +52,7 @@ class Online extends ChangeNotifier {
   static const _prizeWeekKey = 'online.prizeWeek';
   static const _renameKey = 'online.renameLater';
   static const _openedKey = 'online.letters';
+  static const _mailKey = 'online.mailbox';
   static const _settingsKey = 'online.settings';
 
   final SharedPreferences? _prefs;
@@ -162,6 +168,7 @@ class Online extends ChangeNotifier {
     _progress = progress;
     _settings = settings;
     progress.coinBoost = _boostAt;
+    progress.sale = (now) => _game.saleAt(now);
     void later() {
       _debounce?.cancel();
       _debounce = Timer(const Duration(seconds: 3), () => sync(progress, settings));
@@ -328,6 +335,8 @@ class Online extends ChangeNotifier {
     _prizeWeek = _pendingWeek = null;
     nameTaken = false;
     _opened.clear();
+    _mail.clear();
+    _prefs?.remove(_mailKey);
     _game = const GameSettings();
     _lastLook = null;
     _prefs?.remove(_prizeWeekKey);
@@ -342,6 +351,17 @@ class Online extends ChangeNotifier {
   GameSettings _game = const GameSettings();
   final _opened = <int>{};
   DateTime? _lastLook;
+
+  /// The letters opened so far, newest first, to read again.
+  List<Letter> get mail => List.unmodifiable(_mail);
+  final _mail = <Letter>[];
+  static const _mailKept = 30;
+
+  /// A newer version of the game is in this phone's store.
+  bool get updateReady => _game.updateReady;
+
+  /// Percent off in the shop right now, and until when.
+  (int, DateTime)? sale(DateTime now) => _game.saleAt(now) > 0 ? (_game.sale, _game.saleEnds!) : null;
 
   int _boostAt(DateTime now) => _game.boostAt(now);
 
@@ -375,7 +395,7 @@ class Online extends ChangeNotifier {
       // Opened here, but the server never heard (no internet then).
       if (_opened.contains(letter.id)) {
         unawaited(_tellOpened(letter.id));
-      } else {
+      } else if (letter.isForMe) {
         letters.add(letter);
       }
     }
@@ -385,7 +405,11 @@ class Online extends ChangeNotifier {
   /// Marks [letter] opened and gives what's in it, once.
   void open(Letter letter, Progress progress) {
     if (!_opened.add(letter.id)) return;
+    _mail.insert(0, letter);
+    if (_mail.length > _mailKept) _mail.removeRange(_mailKept, _mail.length);
+    _prefs?.setStringList(_mailKey, [for (final l in _mail) jsonEncode(l.toJson())]);
     _save();
+    notifyListeners();
     if (letter.hasGift) progress.receive(coins: letter.coins, item: letter.item, count: letter.count);
     unawaited(_tellOpened(letter.id));
   }

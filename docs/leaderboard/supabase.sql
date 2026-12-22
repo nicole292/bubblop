@@ -283,8 +283,10 @@ insert into public.admins (user_id)
 select id from auth.users where lower(email) = 'elishakov.studio@gmail.com' and email_confirmed_at is not null
 on conflict do nothing;
 
--- A letter to one player, or to everyone who has joined by then (player is
--- null), with an optional gift.
+-- A letter to one player (player), to some players (grp 'new', 'away' or 'top',
+-- listed in letters_to), to everyone who has joined by then (grp 'all') or to
+-- everyone and whoever joins later too (grp 'future'), with an optional gift.
+-- An update letter (build > 0) shows only in older versions of the game.
 create table if not exists public.letters (
   id bigserial primary key,
   player uuid references public.players(id) on delete cascade,
@@ -293,8 +295,18 @@ create table if not exists public.letters (
   coins int not null default 0,
   item text not null default '',          -- a PowerUp name in the app
   item_count int not null default 0,
+  grp text not null default 'all',
+  build int not null default 0,           -- the new version's build number
+  phone text not null default '',         -- 'android' or 'ios': only there
   created_at timestamptz not null default now(),
+  starts_at timestamptz not null default now(),
   ends_at timestamptz not null
+);
+
+create table if not exists public.letters_to (
+  letter bigint not null references public.letters(id) on delete cascade,
+  player uuid not null references public.players(id) on delete cascade,
+  primary key (letter, player)
 );
 
 create table if not exists public.letters_opened (
@@ -310,6 +322,8 @@ create table if not exists public.game_settings (
   crew boolean not null default true,     -- the bots on Ranks
   coin_boost int not null default 1 check (coin_boost between 1 and 3),
   boost_ends timestamptz,
+  sale int not null default 0 check (sale between 0 and 75),  -- percent off boosters and level skips
+  sale_ends timestamptz,
   prizes int[] not null default '{500,300,200,100}'  -- weekly: 1st, 2nd, 3rd, 4th-10th
 );
 insert into public.game_settings default values on conflict do nothing;
@@ -324,6 +338,7 @@ create table if not exists public.studio_log (
 alter table public.studio_log enable row level security;
 alter table public.admins enable row level security;
 alter table public.letters enable row level security;
+alter table public.letters_to enable row level security;
 alter table public.letters_opened enable row level security;
 alter table public.game_settings enable row level security;
 create index if not exists letters_player on public.letters (player);
@@ -334,12 +349,27 @@ language sql stable security definer set search_path = public as $$
     'crew', crew,
     'boost', case when boost_ends > now() then coin_boost else 1 end,
     'boost_ends', case when boost_ends > now() and coin_boost > 1 then extract(epoch from boost_ends)::bigint end,
+    'sale', case when sale_ends > now() then sale else 0 end,
+    'sale_ends', case when sale_ends > now() and sale > 0 then extract(epoch from sale_ends)::bigint end,
+    'newest_android', (select coalesce(max(build), 0) from public.letters
+      where player is null and phone in ('', 'android') and now() between starts_at and ends_at),
+    'newest_ios', (select coalesce(max(build), 0) from public.letters
+      where player is null and phone in ('', 'ios') and now() between starts_at and ends_at),
     'prizes', prizes)
   from public.game_settings;
 $$;
 
 -- The app: letters not opened yet, the settings, and the player's name (it
 -- may have been changed on the control page).
+create or replace function public._is_for(l public.letters, p public.players) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when l.player is not null then l.player = p.id
+    when l.grp = 'future' then true
+    when l.grp = 'all' then p.created_at <= l.starts_at
+    else exists (select 1 from public.letters_to t where t.letter = l.id and t.player = p.id) end;
+$$;
+
 create or replace function public.inbox(p_id uuid, p_secret text) returns json
 language plpgsql stable security definer set search_path = public, extensions as $$
 begin
@@ -350,10 +380,11 @@ begin
     'letters', (
       select coalesce(json_agg(json_build_object(
           'id', l.id, 'title', l.title, 'body', l.body,
-          'coins', l.coins, 'item', l.item, 'count', l.item_count) order by l.id), '[]'::json)
+          'coins', l.coins, 'item', l.item, 'count', l.item_count, 'build', l.build, 'phone', l.phone,
+          'sent', extract(epoch from l.starts_at)::bigint) order by l.id), '[]'::json)
         from public.letters l join public.players p on p.id = p_id
-       where l.ends_at > now()
-         and (l.player = p_id or (l.player is null and l.created_at >= p.created_at))
+       where now() between l.starts_at and l.ends_at
+         and public._is_for(l, p)
          and not exists (select 1 from public.letters_opened o where o.letter = l.id and o.player = p_id)));
 end $$;
 
@@ -362,7 +393,8 @@ language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public._auth(p_id, p_secret) then return json_build_object('error', 'unknown'); end if;
   insert into public.letters_opened (letter, player)
-  select l.id, p_id from public.letters l where l.id = p_letter and (l.player is null or l.player = p_id)
+  select l.id, p_id from public.letters l join public.players p on p.id = p_id
+   where l.id = p_letter and l.starts_at <= now() and public._is_for(l, p)
   on conflict do nothing;
   return json_build_object('ok', true);
 end $$;
@@ -400,6 +432,18 @@ begin
       from (select * from public.studio_log order by id desc limit 50) l));
 end $$;
 
+-- The players in a group right now: 'new' (joined this week), 'away' (not
+-- played for a week) or 'top' (this week's first 10).
+create or replace function public._group(p_group text) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select id from public.players where p_group = 'new' and created_at > now() - interval '7 days'
+  union all
+  select id from public.players where p_group = 'away' and updated_at < now() - interval '7 days'
+  union all
+  (select id from public.players where p_group = 'top' and not hidden and week = public._week_now() and week_points > 0
+    order by week_points desc, updated_at limit 10);
+$$;
+
 create or replace function public.studio_overview() returns json
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -413,6 +457,8 @@ begin
     'days', (select json_agg(json_build_object('day', d::date, 'new',
           (select count(*) from public.players p where (p.created_at at time zone 'utc')::date = d::date)) order by d)
         from generate_series((now() at time zone 'utc')::date - 13, (now() at time zone 'utc')::date, interval '1 day') d),
+    'away', (select count(*) from public._group('away')),
+    'top', (select count(*) from public._group('top')),
     'settings', (select row_to_json(g) from public.game_settings g));
 end $$;
 
@@ -426,8 +472,10 @@ language sql stable security definer set search_path = public as $$
     'joined', p.created_at, 'seen', p.updated_at);
 $$;
 
--- p_show: 'all', 'reported' (or taken off the boards) or 'new' (this week).
-create or replace function public.studio_players(p_search text default '', p_show text default 'all', p_from int default 0) returns json
+-- p_show: 'all', 'reported' (or taken off the boards), 'new' (this week) or
+-- 'away' (not played for a week). p_sort: 'seen', 'joined', 'stars', 'best'
+-- or 'week'.
+create or replace function public.studio_players(p_search text default '', p_show text default 'all', p_from int default 0, p_sort text default 'seen') returns json
 language plpgsql stable security definer set search_path = public as $$
 declare
   q text := lower(trim(coalesce(p_search, '')));
@@ -439,11 +487,16 @@ begin
        where (q = '' or position(q in p.name_key) > 0)
          and (p_show <> 'reported' or p.hidden or exists (select 1 from public.reports r where r.target = p.id))
          and (p_show <> 'new' or p.created_at > now() - interval '7 days')
+         and (p_show <> 'away' or p.updated_at < now() - interval '7 days')
     )
     select json_build_object(
       'total', (select count(*) from found),
       'players', (select coalesce(json_agg(public._player_row(x.p)), '[]'::json)
-                    from (select p from found order by (p).updated_at desc, (p).id
+                    from (select p from found order by
+                            case p_sort when 'stars' then (p).stars when 'best' then (p).best
+                              when 'week' then case when (p).week = public._week_now() then (p).week_points else 0 end
+                              when 'joined' then extract(epoch from (p).created_at) else 0 end desc,
+                            (p).updated_at desc, (p).id
                           limit 50 offset greatest(coalesce(p_from, 0), 0)) x)));
 end $$;
 
@@ -483,29 +536,47 @@ end $$;
 
 create or replace function public.studio_send(
   p_player uuid, p_title text, p_body text default '', p_coins int default 0,
-  p_item text default '', p_count int default 0, p_days int default 30
+  p_item text default '', p_count int default 0, p_days int default 30,
+  p_group text default 'all', p_start timestamptz default null, p_build int default 0, p_phone text default ''
 ) returns json
 language plpgsql security definer set search_path = public as $$
 declare
   title text := left(trim(coalesce(p_title, '')), 40);
   item text := coalesce(p_item, '');
   cnt int := least(greatest(coalesce(p_count, 0), 0), 20);
+  starts timestamptz := greatest(coalesce(p_start, now()), now());
+  grp text := coalesce(p_group, 'all');
   new_id bigint;
+  many int;
 begin
   perform public._admin_only();
   if title = '' then return json_build_object('error', 'no_title'); end if;
   if item not in ('', 'bomb', 'rainbow', 'freeze', 'drops', 'lightning', 'swap', 'fever') then
     return json_build_object('error', 'bad_item');
   end if;
+  if grp not in ('all', 'future', 'new', 'away', 'top') then return json_build_object('error', 'bad_group'); end if;
+  if coalesce(p_phone, '') not in ('', 'android', 'ios') or coalesce(p_build, 0) not between 0 and 100000 then
+    return json_build_object('error', 'bad_build');
+  end if;
+  if starts > now() + interval '1 year' then return json_build_object('error', 'bad_start'); end if;
+  if p_player is null and grp in ('new', 'away', 'top') and not exists (select 1 from public._group(grp)) then
+    return json_build_object('error', 'nobody');
+  end if;
   if item = '' or cnt = 0 then item := ''; cnt := 0; end if;
   if p_player is not null and not exists (select 1 from public.players where id = p_player) then
     return json_build_object('error', 'no_player');
   end if;
-  insert into public.letters (player, title, body, coins, item, item_count, ends_at)
+  insert into public.letters (player, title, body, coins, item, item_count, grp, build, phone, starts_at, ends_at)
   values (p_player, title, left(trim(coalesce(p_body, '')), 300), least(greatest(coalesce(p_coins, 0), 0), 10000),
-          item, cnt, now() + make_interval(days => least(greatest(coalesce(p_days, 30), 1), 90)))
+          item, cnt, grp, coalesce(p_build, 0), coalesce(p_phone, ''), starts, starts + make_interval(days => least(greatest(coalesce(p_days, 30), 1), 90)))
   returning id into new_id;
-  perform public._note('Sent "' || title || '" to ' || coalesce((select name from public.players where id = p_player), 'everyone'));
+  if p_player is null and grp in ('new', 'away', 'top') then
+    insert into public.letters_to (letter, player) select new_id, g from public._group(grp) g;
+  end if;
+  perform public._note(case when starts > now() then 'Planned "' else 'Sent "' end || title || '" to ' ||
+    coalesce((select name from public.players where id = p_player),
+      case grp when 'new' then 'new players' when 'away' then 'players who stopped playing' when 'top' then 'this week''s top 10'
+        when 'future' then 'everyone and new players' else 'everyone' end));
   return json_build_object('ok', true, 'id', new_id);
 end $$;
 
@@ -515,7 +586,9 @@ begin
   perform public._admin_only();
   return (select coalesce(json_agg(json_build_object(
       'id', l.id, 'to', p.name, 'title', l.title, 'body', l.body, 'coins', l.coins,
-      'item', l.item, 'count', l.item_count, 'sent', l.created_at, 'ends', l.ends_at,
+      'item', l.item, 'count', l.item_count, 'sent', l.starts_at, 'ends', l.ends_at,
+      'group', l.grp, 'build', l.build, 'phone', l.phone,
+      'people', (select count(*) from public.letters_to t where t.letter = l.id),
       'opened', (select count(*) from public.letters_opened o where o.letter = l.id)) order by l.id desc), '[]'::json)
     from (select * from public.letters order by id desc limit 100) l
     left join public.players p on p.id = l.player);
@@ -533,12 +606,14 @@ end $$;
 
 -- Each setting left null stays as it is. p_hours is how long a boost runs.
 create or replace function public.studio_set(
-  p_crew boolean default null, p_boost int default null, p_hours int default null, p_prizes int[] default null
+  p_crew boolean default null, p_boost int default null, p_hours int default null, p_prizes int[] default null,
+  p_sale int default null, p_sale_hours int default null
 ) returns json
 language plpgsql security definer set search_path = public as $$
 begin
   perform public._admin_only();
   if p_boost is not null and p_boost not between 1 and 3 then return json_build_object('error', 'bad_boost'); end if;
+  if p_sale is not null and p_sale not between 0 and 75 then return json_build_object('error', 'bad_sale'); end if;
   if p_prizes is not null and (coalesce(array_length(p_prizes, 1), 0) <> 4 or exists (
       select 1 from unnest(p_prizes) v where v is null or v < 0 or v > 5000)) then
     return json_build_object('error', 'bad_prizes');
@@ -547,11 +622,15 @@ begin
     crew = coalesce(p_crew, crew),
     prizes = coalesce(p_prizes, prizes),
     coin_boost = coalesce(p_boost, coin_boost),
+    sale = coalesce(p_sale, sale),
+    sale_ends = case when p_sale is null then sale_ends when p_sale = 0 then null
+                     else now() + make_interval(hours => least(greatest(coalesce(p_sale_hours, 24), 1), 168)) end,
     boost_ends = case when p_boost is null then boost_ends when p_boost = 1 then null
                       else now() + make_interval(hours => least(greatest(coalesce(p_hours, 24), 1), 168)) end;
   if p_crew is not null then perform public._note(case when p_crew then 'Turned bots on' else 'Turned bots off' end); end if;
   if p_prizes is not null then perform public._note('Set weekly prizes to ' || array_to_string(p_prizes, ', ')); end if;
   if p_boost is not null then perform public._note(case p_boost when 1 then 'Set coins back to normal' when 2 then 'Started double coins' else 'Started triple coins' end); end if;
+  if p_sale is not null then perform public._note(case p_sale when 0 then 'Ended the shop sale' else 'Started a sale: ' || p_sale || '% off' end); end if;
   return (select row_to_json(g) from public.game_settings g);
 end $$;
 
@@ -574,7 +653,7 @@ begin
   return (select coalesce(json_agg(w.word order by w.word), '[]'::json) from public.banned_words w);
 end $$;
 
-revoke all on function public._settings, public._admin_only, public._note, public._player_row from public, anon, authenticated;
+revoke all on function public._settings, public._is_for, public._group, public._admin_only, public._note, public._player_row from public, anon, authenticated;
 revoke all on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,
   public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words, public.studio_security from public, anon;
 grant execute on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,

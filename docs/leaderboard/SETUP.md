@@ -64,8 +64,12 @@ and from then on only that phone can make the codes.
 
 - **Overview**: how many people play, and reported names to check.
 - **Players**: find a player; send a gift, change the name, hide or delete them.
-- **Messages**: a message or gift for one player or everyone; take it back.
-- **Game**: double coins, weekly prizes, bots, blocked words.
+- **Messages**: a message, a gift or "new version is ready" for one player, a
+  group or everyone, now or planned for later; take it back. Players see it as a
+  card on the home screen, and later in their Mailbox (the envelope). It is not
+  a phone notification. For iPhones, the Update button needs the number from the
+  App Store link in `app/lib/app_info.dart` (`appStoreId`) once the game is there.
+- **Game**: double coins, shop sales, weekly prizes, bots, blocked words.
 - **Security**: which devices are signed in, sign the others out, and a list of
   everything that was changed.
 
