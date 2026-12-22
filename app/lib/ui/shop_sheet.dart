@@ -654,13 +654,16 @@ class _BuyButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(21),
               ),
               alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const CoinIcon(size: 20),
                   const SizedBox(width: 5),
                   Text('$total', style: PopType.of(17, 1000, color: text, numbers: true)),
                 ],
+              )),
               ),
             ),
           ),
