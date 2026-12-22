@@ -3,10 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../app_info.dart';
 import '../progress/power_ups.dart';
 
-/// The name the control page knows this phone by ('' for anything else).
+/// The name the control page knows this phone by ('' for anything else). The
+/// Windows test copy counts as Android, so update messages can be tried there.
 String get _phone => switch (defaultTargetPlatform) {
       _ when kIsWeb => '',
-      TargetPlatform.android => 'android',
+      TargetPlatform.android || TargetPlatform.windows => 'android',
       TargetPlatform.iOS => 'ios',
       _ => '',
     };

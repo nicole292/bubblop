@@ -12,7 +12,7 @@ import 'characters.dart';
 import 'gift_box.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
-import 'lucky_spin.dart' show StarRow;
+import 'star_row.dart';
 import 'type.dart';
 import 'end_card.dart';
 

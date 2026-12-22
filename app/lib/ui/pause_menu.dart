@@ -80,7 +80,7 @@ class PauseMenu extends StatelessWidget {
                     onChanged: (v) => settings.faces = v,
                   ),
                   ThemeRow(value: settings.theme, onChanged: (v) => settings.theme = v),
-                  LightLine(settings: settings),
+                  LightLine(settings: settings, words: false),
                   const SizedBox(height: 10),
                   SoftButton(label: 'Restart', icon: Icons.refresh_rounded, onPressed: onRestart),
                   const SizedBox(height: 10),

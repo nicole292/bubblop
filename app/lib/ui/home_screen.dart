@@ -17,7 +17,6 @@ import 'glass.dart';
 import 'letter_sheet.dart';
 import 'avatar.dart';
 import 'daily_gift_sheet.dart';
-import 'lucky_spin.dart';
 import 'settings_sheet.dart';
 import 'shop_sheet.dart';
 import 'orb_icon.dart';
@@ -41,10 +40,9 @@ class HomeScreen extends StatefulWidget {
     required this.onClassic,
     required this.online,
     required this.onRanks,
-    required this.onSpinWin,
+    required this.onPrize,
     required this.onStyle,
     required this.onHowToPlay,
-    required this.onErased,
     required this.onTap,
   });
 
@@ -62,13 +60,11 @@ class HomeScreen extends StatefulWidget {
   /// Opens the leaderboards.
   final VoidCallback onRanks;
 
-  /// The weekly wheel gave a prize.
-  final VoidCallback onSpinWin;
+  /// A prize or gift was opened.
+  final VoidCallback onPrize;
   final VoidCallback onStyle;
   final VoidCallback onHowToPlay;
 
-  /// The player deleted all their data (Settings).
-  final VoidCallback onErased;
   final VoidCallback onTap;
 
   @override
@@ -110,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final (rank, coins) = prize;
       await showWeeklyPrize(context, rank: rank, coins: coins);
       widget.online.claimPrize(widget.progress, coins);
-      widget.onSpinWin();
+      widget.onPrize();
     }
     _greeted = true;
     await _letters();
@@ -134,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
         await showLetter(context, letter);
         widget.online.open(letter, widget.progress);
-        if (letter.hasGift) widget.onSpinWin();
+        if (letter.hasGift) widget.onPrize();
       }
     } finally {
       _reading = false;
@@ -189,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ListenableBuilder(
               listenable: Listenable.merge([settings, widget.progress, widget.online]),
               builder: (context, _) => _FitHeight(
-                height: 680.0 + 41 * _newsCount,
+                height: 650.0 + 41 * _newsCount,
                 child: Column(
                 children: [
                   Padding(
@@ -226,35 +222,19 @@ class _HomeScreenState extends State<HomeScreen> {
                               progress: widget.progress,
                               onTap: widget.onTap,
                               onHowToPlay: widget.onHowToPlay,
-                              onErased: widget.onErased,
                             );
                           },
                         ),
                       ],
                     ),
                   ),
-                  // The weekly wheel floats on the left, under the coins, and
-                  // the mailbox on the right, under Settings.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 16, 0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                      SizedBox(
-                        width: 72,
-                        child: _SpinButton(
-                          clock: _drift,
-                          ready: widget.progress.canSpin(DateTime.now()),
-                          daysLeft: widget.progress.daysToNextSpin(DateTime.now()),
-                          onPressed: () {
-                            widget.onTap();
-                            showLuckySpin(context, progress: widget.progress, onWin: widget.onSpinWin);
-                          },
-                        ),
-                      ),
-                      if (widget.online.available || widget.online.mail.isNotEmpty)
-                        GlassIconButton(
+                  // The mailbox, under Settings.
+                  if (widget.online.available || widget.online.mail.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 12, 16, 0),
+                        child: GlassIconButton(
                           icon: Icons.mail_rounded,
                           tooltip: 'Mailbox',
                           onPressed: () {
@@ -262,9 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             showMailbox(context, online: widget.online, onTap: widget.onTap);
                           },
                         ),
-                      ],
+                      ),
                     ),
-                  ),
                   const Spacer(flex: 2),
                   BubblopLogo(clock: _clock, sprites: widget.sprites),
                   const SizedBox(height: 14),
@@ -837,97 +816,6 @@ class _RanksButton extends StatelessWidget {
               Text('Ranks', style: PopType.of(15, 1000, color: Colors.white)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The weekly lucky wheel on the home screen: it turns slowly and shines
-/// while a spin is ready, and says how many days are left when it isn't.
-class _SpinButton extends StatelessWidget {
-  const _SpinButton({required this.clock, required this.ready, required this.daysLeft, required this.onPressed});
-  final Animation<double> clock;
-  final bool ready;
-  final int daysLeft;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: ready ? 'Lucky spin, ready' : 'Lucky spin in $daysLeft days',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox.square(
-              dimension: 52,
-              child: AnimatedBuilder(
-                animation: clock,
-                builder: (context, _) {
-                  final t = clock.value * 60; // seconds
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      if (ready)
-                        OverflowBox(
-                          maxWidth: 76,
-                          maxHeight: 76,
-                          child: Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            // A gradient: far cheaper than a blur drawn again every frame.
-                            gradient: RadialGradient(
-                              colors: [
-                                const Color(0xFFFFD45C).withValues(alpha: 0.7 + 0.3 * math.sin(t * 4)),
-                                const Color(0x00FFD45C),
-                              ],
-                              stops: const [0.68, 1],
-                            ),
-                        ),
-                          ),
-                        ),
-                      Transform.rotate(
-                        angle: ready ? t * 0.9 : 0,
-                        child: CustomPaint(size: const Size.square(52), painter: WheelPainter(lights: t, small: true)),
-                      ),
-                      // The pointer.
-                      Positioned(top: -5, child: CustomPaint(size: const Size(14, 14), painter: PointerPainter())),
-                      if (ready)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: Palette.danger,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 5),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                ready ? 'Spin!' : (daysLeft == 1 ? '1 day' : '$daysLeft days'),
-                maxLines: 1,
-                style: PopType.of(13, 800, color: Colors.white),
-              ),
-            ),
-          ],
         ),
       ),
     );

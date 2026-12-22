@@ -23,10 +23,9 @@ The leaderboard runs on Supabase (supabase.com), which stores it for us and does
 anything else. Data is sent over an encrypted connection.
 
 ## Deleting your data
-In the game, open **Settings** and choose **Delete my data**. This removes your name, picture and
-scores from the server straight away, and everything the game saved on your device. To take only
-your name off the leaderboards and keep playing, open **Ranks**, tap your picture and choose
-**Delete my name**. You can also email us.
+In the game, open **Ranks**, tap your picture and choose **Delete my name**. This removes your
+name, picture and scores from the server straight away. You can also email us. What the game saved
+on your device is deleted when you uninstall it.
 
 ## Keeping names kind
 Names with rude words are refused. Players can report a name; a reported name is hidden until we

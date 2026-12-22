@@ -226,8 +226,6 @@ unchanged (101 moves, against 103).
 - **Special balls** earned in a round: a Г—3 chain gives a rainbow ball (pops every ball of
   the next colour), popping 6+ at once gives a lightning ball (`Game.lightning`: pops the
   bottom row). Used from the power-up bar; undo gives them back.
-- **Lucky spin:** once a week (weeks start on Monday) from the wheel at the left of the home
-  screen: coins, power-ups and, sometimes, a shape not owned yet.
 - **Winter** in December: snow on the board, buttons and home screen, festive ball colours
   and an icy sky, snowflake pops for plain balls (`app/lib/game/season.dart`).
 - **More awards**, counted from lifetime stats (stars, balls popped, Г—3 chains, Fever, gift

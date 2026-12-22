@@ -328,14 +328,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onClassic: () => _play(),
                   online: widget.online,
                   onRanks: () => _show(_Mode.ranks),
-                  onSpinWin: () {
+                  onPrize: () {
                     widget.sfx.newBest();
                     widget.haptics.big();
                   },
                   onStyle: () => _show(_Mode.style),
                   onHowToPlay: () => _play(tutorial: true),
-                  // Everything is forgotten: start again from the first screen.
-                  onErased: () => setState(() => _mode = _Mode.welcome),
                   onTap: _tap,
                 ),
               ),

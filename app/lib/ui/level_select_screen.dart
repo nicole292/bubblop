@@ -10,8 +10,8 @@ import 'buttons.dart';
 import 'glass.dart';
 import 'goal_icon.dart';
 import 'avatar.dart';
-import 'lucky_spin.dart' show StarRow;
 import 'slow_clock.dart';
+import 'star_row.dart';
 import 'type.dart';
 
 /// The level map: one candy road winding up the screen through lands

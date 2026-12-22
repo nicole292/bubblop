@@ -1,10 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
 import 'package:project_pop/game/pop_game.dart';
 import 'package:project_pop/progress/achievements.dart';
-import 'package:project_pop/progress/daily.dart';
 import 'package:project_pop/progress/power_ups.dart';
 import 'package:project_pop/progress/cosmetics.dart';
 import 'package:project_pop/progress/progress.dart';
@@ -78,32 +75,6 @@ void main() {
         if (d == 2) expect(p.stock(PowerUp.bomb), 1);
       }
       expect(p.hasAchievement(AchievementId.giftStreak7), isTrue);
-    });
-  });
-
-  group('lucky spin', () {
-    final monday = DateTime(2026, 12, 7, 10);
-    test('one spin a week, which pays once', () {
-      final p = Progress.memory();
-      expect(p.canSpin(monday), isTrue);
-      final coins = p.coins;
-      final stock = PowerUp.values.fold(0, (n, x) => n + p.stock(x));
-      final result = p.spin(monday, math.Random(1));
-      expect(result, isNotNull);
-      final changed = p.coins != coins || PowerUp.values.fold(0, (n, x) => n + p.stock(x)) != stock;
-      expect(changed || result!.$2.startsWith('New shape'), isTrue, reason: 'something was given');
-      expect(p.spin(monday.add(const Duration(days: 6)), math.Random(2)), isNull, reason: 'same week (Sunday)');
-      expect(p.daysToNextSpin(monday), 7);
-      expect(p.canSpin(monday.add(const Duration(days: 7))), isTrue, reason: 'next Monday');
-    });
-
-    test('every prize on the wheel can come up', () {
-      final seen = <int>{};
-      final random = math.Random(3);
-      for (var i = 0; i < 2000; i++) {
-        seen.add(SpinPrize.pick(random));
-      }
-      expect(seen.length, SpinPrize.wheel.length);
     });
   });
 

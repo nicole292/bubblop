@@ -327,25 +327,6 @@ class Online extends ChangeNotifier {
     return true;
   }
 
-  /// [deleteMe], and forgets the picture and prizes too (Delete my data).
-  /// Returns false, changing nothing, when the server can't be reached.
-  Future<bool> eraseAll() async {
-    if (!await deleteMe()) return false;
-    _avatar = 'cat';
-    _prizeWeek = _pendingWeek = null;
-    nameTaken = false;
-    _opened.clear();
-    _mail.clear();
-    _prefs?.remove(_mailKey);
-    _game = const GameSettings();
-    _lastLook = null;
-    _prefs?.remove(_prizeWeekKey);
-    _prefs?.remove(_settingsKey);
-    _save();
-    notifyListeners();
-    return true;
-  }
-
   // --- Letters and settings from the studio -----------------------------------------
 
   GameSettings _game = const GameSettings();

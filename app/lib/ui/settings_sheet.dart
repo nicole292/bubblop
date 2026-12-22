@@ -18,7 +18,6 @@ import 'type.dart';
 /// Settings, opened from the gear on the home screen: your profile, sound,
 /// look, help and contact, privacy, and deleting everything.
 ///
-/// [onErased] is called once the player's data is deleted.
 Future<void> showSettingsSheet(
   BuildContext context, {
   required Settings settings,
@@ -26,7 +25,6 @@ Future<void> showSettingsSheet(
   required Progress progress,
   required VoidCallback onTap,
   required VoidCallback onHowToPlay,
-  required VoidCallback onErased,
 }) =>
     showDialog<void>(
       context: context,
@@ -37,7 +35,6 @@ Future<void> showSettingsSheet(
         progress: progress,
         onTap: onTap,
         onHowToPlay: onHowToPlay,
-        onErased: onErased,
       ),
     );
 
@@ -48,14 +45,12 @@ class _SettingsSheet extends StatelessWidget {
     required this.progress,
     required this.onTap,
     required this.onHowToPlay,
-    required this.onErased,
   });
   final Settings settings;
   final Online online;
   final Progress progress;
   final VoidCallback onTap;
   final VoidCallback onHowToPlay;
-  final VoidCallback onErased;
 
   /// Opens the player's email app, or shows the address when there is none.
   Future<void> _email(BuildContext context, Uri uri) async {
@@ -69,25 +64,6 @@ class _SettingsSheet extends StatelessWidget {
     onTap();
     if (await Links.open(AppInfo.privacyPolicy) || !context.mounted) return;
     await _notice(context, title: 'PRIVACY POLICY', text: 'You can read it at\n${AppInfo.privacyPolicy}');
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    onTap();
-    final yes = await _confirmDelete(context);
-    if (yes != true || !context.mounted) return;
-    if (!await online.eraseAll()) {
-      if (!context.mounted) return;
-      await _notice(
-        context,
-        title: 'NO INTERNET',
-        text: 'Nothing was deleted. Your name is also on Ranks, so please try again when you are online.',
-      );
-      return;
-    }
-    progress.eraseAll();
-    settings.eraseAll();
-    if (context.mounted) Navigator.pop(context);
-    onErased();
   }
 
   @override
@@ -199,12 +175,6 @@ class _SettingsSheet extends StatelessWidget {
               );
             },
           ),
-          _LinkRow(
-            icon: Icons.delete_forever_rounded,
-            label: 'Delete my data',
-            color: Palette.danger,
-            onPressed: () => _delete(context),
-          ),
         ]),
         const SizedBox(height: 14),
         Text(
@@ -301,13 +271,12 @@ class _Section extends StatelessWidget {
 
 /// A row that opens something, in line with [ToggleRow].
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.icon, required this.label, this.note, this.color, required this.onPressed});
+  const _LinkRow({required this.icon, required this.label, this.note, required this.onPressed});
   final IconData icon;
   final String label;
 
   /// A smaller second line.
   final String? note;
-  final Color? color;
   final VoidCallback onPressed;
 
   @override
@@ -322,19 +291,19 @@ class _LinkRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Row(
                 children: [
-                  Icon(icon, color: color ?? Palette.ink),
+                  Icon(icon, color: Palette.ink),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label, style: PopType.of(17, 800, color: color ?? Palette.ink)),
+                        Text(label, style: PopType.of(17, 800, color: Palette.ink)),
                         if (note case final note?)
                           FittedBox(fit: BoxFit.scaleDown, child: Text(note, style: PopType.of(13, 800, color: Palette.inkSoft))),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: color ?? Palette.inkSoft),
+                  Icon(Icons.chevron_right_rounded, color: Palette.inkSoft),
                 ],
               ),
             ),
@@ -381,19 +350,4 @@ Future<void> _notice(BuildContext context, {required String title, required Stri
       title: title,
       text: text,
       buttons: (context) => [BigButton(label: 'OK', onPressed: () => Navigator.pop(context))],
-    );
-
-/// Asks before deleting: keeping everything is the big button.
-Future<bool?> _confirmDelete(BuildContext context) => _card<bool>(
-      context,
-      title: 'DELETE MY DATA?',
-      text: 'Your name, avatar, levels, stars, coins and everything you unlocked will be gone, here and on Ranks.\n\nThis can\'t be undone.',
-      buttons: (context) => [
-        BigButton(label: 'Keep playing', onPressed: () => Navigator.pop(context, false)),
-        const SizedBox(height: 10),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text('Delete everything', style: PopType.of(16, 1000, color: Palette.danger)),
-        ),
-      ],
     );

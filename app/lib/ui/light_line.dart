@@ -7,12 +7,15 @@ import 'swatches.dart';
 import 'type.dart';
 
 /// One line from Shiny (strong, pure colours) to Light (paler ones) for the
-/// ball colours, with a red ball sliding
+/// ball colours, with a blue ball sliding
 /// along it that shows the result. A new player starts on standard, the tall
 /// mark in the middle. In Settings, the pause menu and Shapes.
 class LightLine extends StatefulWidget {
-  const LightLine({super.key, required this.settings});
+  const LightLine({super.key, required this.settings, this.words = true});
   final Settings settings;
+
+  /// "Shiny" and "Light" at the ends; without them the line is longer.
+  final bool words;
 
   @override
   State<LightLine> createState() => _LightLineState();
@@ -41,10 +44,10 @@ class _LightLineState extends State<LightLine> {
   Widget build(BuildContext context) {
     final style = PopType.of(14, 900, color: Palette.inkSoft);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: widget.words ? 8 : 0, vertical: 4),
       child: Row(
         children: [
-          Text('Shiny', style: style),
+          if (widget.words) Text('Shiny', style: style),
           Expanded(
             child: SizedBox(
               height: 44,
@@ -52,7 +55,7 @@ class _LightLineState extends State<LightLine> {
                 data: SliderThemeData(
                   trackHeight: 10,
                   trackShape: _MeasureTrack(),
-                  thumbShape: _BallThumb(Palette.tone(Cosmetics.classic.colors.first)),
+                  thumbShape: _BallThumb(Palette.tone(Cosmetics.classic.colors[3])),
                   overlayShape: SliderComponentShape.noOverlay,
                 ),
                 child: Slider(
@@ -64,7 +67,7 @@ class _LightLineState extends State<LightLine> {
               ),
             ),
           ),
-          Text('Light', style: style),
+          if (widget.words) Text('Light', style: style),
         ],
       ),
     );
@@ -91,7 +94,7 @@ class _MeasureTrack extends SliderTrackShape with BaseSliderTrackShape {
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.inflate(1), const Radius.circular(8)),
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFFEB1227), Color(0xFFFF4757), Color(0xFFFF9AA3)]).createShader(rect),
+        ..shader = const LinearGradient(colors: [Color(0xFF0070E0), Color(0xFF1E90FF), Color(0xFF8CC6FF)]).createShader(rect),
     );
     for (var i = 0; i <= 10; i++) {
       final x = rect.left + rect.width * i / 10;

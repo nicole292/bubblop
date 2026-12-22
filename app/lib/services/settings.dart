@@ -130,20 +130,4 @@ class Settings extends ChangeNotifier {
     notifyListeners();
     return isBest;
   }
-
-  /// Forgets everything saved here, as on a new install (Delete my data).
-  void eraseAll() {
-    for (final key in const [
-      _soundKey, _musicKey, _hapticsKey, _bestKey, _bestLevelKey, _tutorialKey, //
-      _gamesKey, _themeKey, _facesKey, _lightKey,
-    ]) {
-      _prefs?.remove(key);
-    }
-    _sound = _music = _haptics = true;
-    _best = _bestLevel = _gamesPlayed = 0;
-    _tutorialDone = _faces = false;
-    _theme = ThemeChoice.light;
-    _light = 0.5;
-    notifyListeners();
-  }
 }

@@ -440,7 +440,7 @@
     h('label', {}, 'Title', title), h('label', {}, 'Message', body),
     gifts && h('div', { className: 'grid three' }, h('label', {}, 'Coins', coins), h('label', {}, 'Booster', item), h('label', {}, 'How many', count)),
     type === 'update' && h('div', { className: 'grid' }, h('label', {}, 'New build number', build), h('label', {}, 'For', phone)),
-    type === 'update' && h('p', { className: 'soft small' }, 'The build number is the one in brackets in the store, such as 16. Players who already have it see nothing.'),
+    type === 'update' && h('p', { className: 'soft small' }, 'The build number is the one in brackets in the store, such as 16. It must be higher than the one players have now: anyone who already has it sees nothing. Your version is at the bottom of Settings in the game.'),
     !to && type !== 'update' && h('label', {}, 'Who gets it', people),
     h('div', { className: 'grid' }, h('label', {}, 'Start (empty means now)', start), h('label', {}, 'Keep it for', days)),
     h('div', { className: 'side' }, h('p', { className: 'soft small' }, 'How it looks in the game'), preview), h('div', { className: 'row end' }, button), error);

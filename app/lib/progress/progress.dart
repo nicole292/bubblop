@@ -99,7 +99,6 @@ class Progress extends ChangeNotifier {
     }
     _giftDay = prefs.getInt(_giftDayKey);
     _giftStreak = prefs.getInt(_giftStreakKey) ?? 0;
-    _spinWeek = prefs.getInt(_spinWeekKey);
     _week = prefs.getInt(_weekKey) ?? 0;
     _weekPoints = prefs.getInt(_weekPointsKey) ?? 0;
     _streak = prefs.getInt(_streakKey) ?? 0;
@@ -132,7 +131,6 @@ class Progress extends ChangeNotifier {
   static const _statsKey = 'progress.stats';
   static const _giftDayKey = 'daily.giftDay';
   static const _giftStreakKey = 'daily.giftStreak';
-  static const _spinWeekKey = 'spin.week';
   static const _weekKey = 'board.week';
   static const _weekPointsKey = 'board.weekPoints';
   static const _streakKey = 'medals.streak';
@@ -187,7 +185,6 @@ class Progress extends ChangeNotifier {
   final _stats = <Metric, int>{};
   int? _giftDay;
   int _giftStreak = 0;
-  int? _spinWeek;
   int _week = 0;
   int _weekPoints = 0;
   int _streak = 0;
@@ -458,40 +455,6 @@ class Progress extends ChangeNotifier {
     _weekPoints += math.max(0, points);
   }
 
-  // --- Lucky spin -------------------------------------------------------------
-
-  /// The wheel can be spun once a week (weeks start on Monday).
-  bool canSpin(DateTime now) => _spinWeek != weekNumber(now);
-
-  /// Days until next week's spin (1–7).
-  int daysToNextSpin(DateTime now) => 7 - (dayNumber(now) + 3) % 7;
-
-  /// Spins this week's wheel: returns the slot it lands on and what was
-  /// given (already added), or null if this week's spin was used.
-  (int, String)? spin(DateTime now, math.Random random) {
-    if (!canSpin(now)) return null;
-    _spinWeek = weekNumber(now);
-    final slot = SpinPrize.pick(random);
-    final prize = SpinPrize.wheel[slot];
-    var given = prize.label;
-    if (prize.shape) {
-      final shape = unownedShape(owns, random);
-      if (shape != null) {
-        _owned.add(shape.id);
-        given = 'New shape: ${shape.name}!';
-      } else {
-        _coins += SpinPrize.allShapesCoins;
-        given = '${SpinPrize.allShapesCoins} coins';
-      }
-    }
-    _coins += prize.coins;
-    final p = prize.powerUp;
-    if (p != null) _stock[p] = (stock(p) + prize.count).clamp(0, PowerUp.maxStock);
-    _save();
-    notifyListeners();
-    return (slot, given);
-  }
-
   // --- Coins and achievements ----------------------------------------------
 
   int get coins => _coins;
@@ -696,37 +659,6 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  /// Forgets everything, as on a new install (Delete my data).
-  void eraseAll() {
-    _best.clear();
-    _rewarded.clear();
-    _skipped.clear();
-    _unlocked = 1;
-    _coins = 0;
-    _stock.clear();
-    _achievements.clear();
-    _stars.clear();
-    _stats.clear();
-    _giftDay = _spinWeek = null;
-    _giftStreak = _week = _weekPoints = _streak = 0;
-    _medals.clear();
-    medalUps.value = null;
-    _owned.clear();
-    _balls = Cosmetics.defaultBalls;
-    _shape = Cosmetics.defaultShape;
-    _sky = Cosmetics.defaultSky;
-    final prefs = _prefs;
-    if (prefs != null) {
-      for (final key in prefs.getKeys().where((k) => _groups.any(k.startsWith)).toList()) {
-        prefs.remove(key);
-      }
-    }
-    notifyListeners();
-  }
-
-  /// What every key saved here starts with.
-  static const _groups = ['progress.', 'daily.', 'spin.', 'board.', 'medals.', 'style.'];
-
   void _save() {
     final prefs = _prefs;
     if (prefs == null) return;
@@ -742,7 +674,6 @@ class Progress extends ChangeNotifier {
     prefs.setStringList(_statsKey, [for (final e in _stats.entries) '${e.key.name}:${e.value}']);
     if (_giftDay case final d?) prefs.setInt(_giftDayKey, d);
     prefs.setInt(_giftStreakKey, _giftStreak);
-    if (_spinWeek case final w?) prefs.setInt(_spinWeekKey, w);
     prefs.setInt(_weekKey, _week);
     prefs.setInt(_weekPointsKey, _weekPoints);
     prefs.setInt(_streakKey, _streak);

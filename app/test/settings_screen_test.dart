@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_pop/app_info.dart';
 import 'package:project_pop/game/palette.dart';
-import 'package:project_pop/online/leaderboard_api.dart';
 import 'package:project_pop/online/online.dart';
 import 'package:project_pop/progress/cosmetics.dart';
 import 'package:project_pop/progress/progress.dart';
@@ -19,12 +18,6 @@ import 'package:project_pop/ui/style_screen.dart';
 import 'package:project_pop/ui/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A server that can't be reached when deleting.
-class _Unreachable extends DemoApi {
-  @override
-  Future<void> delete(String id, String secret) async => throw const OnlineFailure(OnlineError.offline);
-}
-
 void main() {
   tearDown(() => Palette.setLight(Palette.standardLight));
 
@@ -35,7 +28,7 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester,
-      {Settings? settings, required Online online, Progress? progress, VoidCallback? onErased, VoidCallback? onHowToPlay}) async {
+      {Settings? settings, required Online online, Progress? progress, VoidCallback? onHowToPlay}) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
       builder: (context) => TextButton(
         onPressed: () => showSettingsSheet(
@@ -45,7 +38,6 @@ void main() {
           progress: progress ?? Progress.memory(),
           onTap: () {},
           onHowToPlay: onHowToPlay ?? () {},
-          onErased: onErased ?? () {},
         ),
         child: const Text('open'),
       ),
@@ -92,6 +84,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('Shiny'), findsNothing);
       await tester.drag(find.byType(Slider), const Offset(60, 0));
       await tester.pumpAndSettle();
       expect(s.light, greaterThan(0.6));
@@ -172,58 +165,6 @@ void main() {
       await tapRow(tester, 'How to play');
       expect(played, isTrue);
       expect(find.text('SETTINGS'), findsNothing);
-    });
-  });
-
-  group('Delete my data', () {
-    testWidgets('asks first, then forgets everything', (tester) async {
-      phone(tester);
-      SharedPreferences.setMockInitialValues({});
-      final settings = await Settings.load();
-      final progress = await Progress.load();
-      final online = await Online.load(api: DemoApi());
-      await online.setName('Poppy');
-      settings
-        ..music = false
-        ..light = 0.9
-        ..recordRound(500, level: 3);
-      progress
-        ..completeLevel(1, score: 900, stars: 3)
-        ..claimGift(DateTime(2026, 12, 22))
-        ..earn(1000);
-      var erased = false;
-      await openSettings(tester, settings: settings, online: online, progress: progress, onErased: () => erased = true);
-
-      await tapRow(tester, 'Delete my data');
-      await tapRow(tester, 'Keep playing');
-      expect(progress.completedCount, 1);
-      expect(online.name, 'Poppy');
-
-      await tapRow(tester, 'Delete my data');
-      await tapRow(tester, 'Delete everything');
-      expect(erased, isTrue);
-      expect(find.text('SETTINGS'), findsNothing);
-      for (final (p, s, o) in [
-        (progress, settings, online),
-        (await Progress.load(), await Settings.load(), await Online.load()),
-      ]) {
-        expect((p.coins, p.completedCount, p.unlockedLevel, p.totalStars, p.giftStreak), (0, 0, 1, 0, 0));
-        expect((s.music, s.light, s.best, s.bestLevel), (true, 0.5, 0, 0));
-        expect((o.name, o.signedUp), (null, false));
-      }
-      expect(progress.completeLevel(1, score: 10)!.firstTime, isTrue);
-    });
-
-    testWidgets('deletes nothing when the name cannot be taken off Ranks', (tester) async {
-      phone(tester);
-      final online = Online.memory(api: _Unreachable());
-      await online.setName('Poppy');
-      final progress = Progress.memory()..earn(50);
-      await openSettings(tester, online: online, progress: progress);
-      await tapRow(tester, 'Delete my data');
-      await tapRow(tester, 'Delete everything');
-      expect(find.text('NO INTERNET'), findsOneWidget);
-      expect((online.name, progress.coins), ('Poppy', 50));
     });
   });
 }

@@ -20,7 +20,7 @@ abstract final class AppInfo {
   /// The game's page in this phone's store, or null where there is none.
   static Uri? get store => switch (defaultTargetPlatform) {
         _ when kIsWeb => null,
-        TargetPlatform.android => Uri.parse('https://play.google.com/store/apps/details?id=$package'),
+        TargetPlatform.android || TargetPlatform.windows => Uri.parse('https://play.google.com/store/apps/details?id=$package'),
         TargetPlatform.iOS when appStoreId != '' => Uri.parse('https://apps.apple.com/app/id$appStoreId'),
         _ => null,
       };

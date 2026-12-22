@@ -56,7 +56,7 @@ bubble to break it open and free the ball inside, which can set off an even bigg
 ★ Win medals for win streaks, perfect levels, big chains and more, from bronze up to diamond, and compare them with other players
 ★ Fever mode: chain reactions fill it up, then every pop scores double
 ★ Earn rainbow and lightning balls with big moves
-★ A free lucky spin every week, and a daily gift
+★ A gift every day
 ★ Pop balls to charge your bomb, then blast your way out of a tight spot
 ★ A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 ★ Spend your coins on shapes: kitties, bunnies, donuts, cupcakes, planets, gems…
@@ -105,7 +105,7 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Build your own character and win medals to compare with other players
 - Fever mode: chain reactions fill it up, then every pop scores double
 - Earn rainbow and lightning balls with big moves
-- A free lucky spin every week, and a daily gift
+- A gift every day
 - Pop balls to charge your bomb, then blast your way out of a tight spot
 - A shop full of power-ups for your coins: bombs, Rainbow pop, Freeze and extra drops. Pick how many you want and use them whenever you like
 - Unlock shapes with the coins you earn: kitties, bunnies, donuts, cupcakes, planets and more
@@ -130,7 +130,7 @@ Bubbles are your secret weapon. Rows of bubbles rise from below. Pop balls next 
 - Medals for win streaks, perfect levels and more
 - 14 new character shapes, each with its own colours
 - Stars on every level, on a new candy road map
-- Daily gift, and a free lucky spin every week
+- Daily gift
 - Fever mode: chains fill it, then every pop scores double
 - Rainbow and lightning balls for big moves
 ```

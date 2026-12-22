@@ -133,9 +133,6 @@ void main() {
     final again = await Online.load(api: api);
     expect(again.mail.single.coins, 200);
     expect(again.mail.single.item, PowerUp.bomb);
-    await again.eraseAll();
-    expect(again.mail, isEmpty);
-    expect((await Online.load(api: api)).mail, isEmpty);
   });
 
   test('a sale makes everything in the shop cheaper, then ends', () async {
@@ -183,6 +180,8 @@ void main() {
     expect(opened.single.toString(), contains('id=com.bubblop.game'));
     Links.open = before;
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(to(AppInfo.build + 1, 'android').isForMe, isTrue, reason: 'the test copy on the computer');
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     expect(to(AppInfo.build + 1, '').isForMe, isFalse);
     debugDefaultTargetPlatformOverride = null;
   });
