@@ -123,12 +123,12 @@ class _BubbleSkyPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             center: const Alignment(-0.35, -0.4),
-            colors: [Color.lerp(color, Colors.white, 0.45)!, color],
+            colors: [Color.lerp(color, Colors.white, 0.45 * Palette.shine)!, color],
           ).createShader(ball),
       );
       canvas.drawOval(
         Rect.fromCenter(center: c + Offset(-r * 0.32, -r * 0.38), width: r * 0.55, height: r * 0.32),
-        Paint()..color = Colors.white.withValues(alpha: 0.75),
+        Paint()..color = Colors.white.withValues(alpha: 0.75 * Palette.shine),
       );
     }
     // Tiny sparkles that twinkle.

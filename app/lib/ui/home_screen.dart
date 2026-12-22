@@ -394,10 +394,10 @@ class _ShinyButton extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment(x - 0.5, -1),
                         end: Alignment(x + 0.5, 1),
-                        colors: const [
-                          Color(0x00FFFFFF),
-                          Color(0x66FFFFFF),
-                          Color(0x00FFFFFF),
+                        colors: [
+                          const Color(0x00FFFFFF),
+                          Colors.white.withValues(alpha: 0.4 * Palette.shine),
+                          const Color(0x00FFFFFF),
                         ],
                       ),
                     ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../game/palette.dart';
 import '../progress/extras.dart';
 import 'avatar_maker.dart';
 import 'characters.dart';
@@ -118,7 +119,7 @@ class FramePainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
             ..strokeWidth = ww * 0.28
-            ..color = Colors.white.withValues(alpha: 0.6));
+            ..color = Colors.white.withValues(alpha: 0.6 * Palette.shine));
       if (edge != null) {
         for (final rr in [r - ww / 2, r + ww / 2]) {
           canvas.drawCircle(

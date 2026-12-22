@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../game/palette.dart';
 import 'characters.dart';
 
 // Blop: Bubblop's own character, a squishy, glossy bubble creature with a
@@ -625,7 +626,7 @@ abstract final class AvatarArt {
           ).createShader(b));
     // Light bouncing up from below.
     canvas.drawArc(Rect.fromCenter(center: c + Offset(0, g.ry * 0.05), width: g.rx * 1.7, height: g.ry * 1.8), math.pi * 0.2, math.pi * 0.6, false,
-        _stroke(r * 0.07, Colors.white.withValues(alpha: 0.22)));
+        _stroke(r * 0.07, Colors.white.withValues(alpha: 0.22 * Palette.shine)));
     canvas.restore();
     canvas.drawPath(g.path, _stroke(r * 0.045, edge));
 
@@ -633,9 +634,9 @@ abstract final class AvatarArt {
     canvas.save();
     canvas.translate(c.dx - g.rx * 0.5, c.dy - g.ry * 0.56);
     canvas.rotate(-0.62);
-    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 0.5, height: r * 0.2), Paint()..color = Colors.white.withValues(alpha: 0.8));
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 0.5, height: r * 0.2), Paint()..color = Colors.white.withValues(alpha: 0.8 * Palette.shine));
     canvas.restore();
-    canvas.drawCircle(Offset(c.dx - g.rx * 0.78, c.dy - g.ry * 0.16), r * 0.06, Paint()..color = Colors.white.withValues(alpha: 0.75));
+    canvas.drawCircle(Offset(c.dx - g.rx * 0.78, c.dy - g.ry * 0.16), r * 0.06, Paint()..color = Colors.white.withValues(alpha: 0.75 * Palette.shine));
 
     final ex = g.rx * 0.36;
     final ey = c.dy - g.ry * 0.06;

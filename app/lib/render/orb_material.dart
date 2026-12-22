@@ -31,14 +31,14 @@ void paintBall(Canvas canvas, double r, int colorIndex) {
     r,
     Paint()
       ..shader = Gradient.radial(Offset(-r * 0.3, -r * 0.35), r * 1.45,
-          [_shift(base, 0.08), base, _shift(base, -0.10)], const [0.0, 0.55, 1.0]),
+          [_shift(base, 0.08 * Palette.shine), base, _shift(base, -0.10)], const [0.0, 0.55, 1.0]),
   );
   canvas.save();
   canvas.translate(-r * 0.3, -r * 0.42);
   canvas.rotate(-0.6);
   canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 0.62, height: r * 0.34),
       Paint()
-        ..color = const Color(0x99FFFFFF)
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.6 * Palette.shine)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.05));
   canvas.restore();
 }

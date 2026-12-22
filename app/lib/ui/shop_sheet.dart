@@ -299,7 +299,7 @@ class _HeaderPainter extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.white.withValues(alpha: 0.2), Colors.white.withValues(alpha: 0.04)],
+            colors: [Colors.white.withValues(alpha: 0.2 * Palette.shine), Colors.white.withValues(alpha: 0.04 * Palette.shine)],
           ).createShader(Rect.fromLTWH(0, 0, w, size.height * 0.48)));
     final glow = Offset(w / 2, size.height * 0.45);
     canvas.drawCircle(
@@ -608,7 +608,7 @@ class PowerUpBadge extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     center: const Alignment(-0.35, -0.45),
-                    colors: [Color.lerp(color, Colors.white, 0.5)!, color, Color.lerp(color, Colors.black, 0.28)!],
+                    colors: [Color.lerp(color, Colors.white, 0.5 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.28)!],
                     stops: const [0, 0.58, 1],
                   ),
                   border: Border.all(color: Colors.white, width: size * 0.05),
@@ -627,7 +627,7 @@ class PowerUpBadge extends StatelessWidget {
                           width: size * 0.34,
                           height: size * 0.17,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.4),
+                            color: Colors.white.withValues(alpha: 0.4 * Palette.shine),
                             borderRadius: BorderRadius.all(Radius.elliptical(size * 0.34, size * 0.17)),
                           ),
                         ),

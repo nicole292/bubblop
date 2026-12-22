@@ -396,7 +396,7 @@ class _BoxPainter extends CustomPainter {
     canvas.skew(-0.5, 0);
     canvas.drawRect(
       Rect.fromLTWH(0, 0, 14, size.height),
-      Paint()..color = Colors.white.withValues(alpha: 0.28),
+      Paint()..color = Colors.white.withValues(alpha: 0.28 * Palette.shine),
     );
     canvas.restore();
   }

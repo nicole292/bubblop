@@ -434,7 +434,7 @@ class _Glossy extends StatelessWidget {
                 radius: 1.0,
                 colors: white
                     ? [Colors.white, const Color(0xFFF2F3FF), base]
-                    : [Color.lerp(color, Colors.white, 0.5)!, color, base],
+                    : [Color.lerp(color, Colors.white, 0.5 * Palette.shine)!, color, base],
                 stops: const [0, 0.6, 1],
               ),
               border: Border.all(color: rim, width: size * rimWidth),
@@ -451,7 +451,7 @@ class _Glossy extends StatelessWidget {
             angle: -0.5,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: white ? 0.9 : 0.55),
+                color: Colors.white.withValues(alpha: (white ? 0.9 : 0.55) * Palette.shine),
                 borderRadius: BorderRadius.all(Radius.elliptical(size * 0.36, size * 0.2)),
               ),
             ),

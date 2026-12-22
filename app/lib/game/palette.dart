@@ -60,6 +60,10 @@ abstract final class Palette {
   /// The outline of every piece, from the chosen shape set ([apply]).
   static PieceShape shape = PieceShape.ball;
 
+  /// How strong every shiny highlight is, 1 being the original look. Turned
+  /// down 10% at the player's request. shaders/ball.frag has its own copy.
+  static const shine = 0.9;
+
   /// The surface of the chosen ball set ([apply]).
   static Finish finish = Finish.gloss;
 

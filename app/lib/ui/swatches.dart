@@ -86,7 +86,7 @@ class GlossyBall extends StatelessWidget {
         ..shader = RadialGradient(
           center: const Alignment(-0.35, -0.45),
           radius: 0.95,
-          colors: [Color.lerp(color, Colors.white, 0.35)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
           stops: const [0, 0.6, 1],
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
@@ -95,7 +95,7 @@ class GlossyBall extends StatelessWidget {
         Rect.fromCenter(center: c.translate(-r * 0.35, -r * 0.45), width: r * 0.48, height: r * 0.32),
         Radius.circular(r),
       ),
-      Paint()..color = Colors.white.withValues(alpha: 0.75),
+      Paint()..color = Colors.white.withValues(alpha: 0.75 * Palette.shine),
     );
   }
 
@@ -116,7 +116,7 @@ class GlossyBall extends StatelessWidget {
         gradient: RadialGradient(
           center: const Alignment(-0.35, -0.45),
           radius: 0.95,
-          colors: [Color.lerp(color, Colors.white, 0.35)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
           stops: const [0, 0.6, 1],
         ),
       ),
@@ -125,7 +125,7 @@ class GlossyBall extends StatelessWidget {
         width: size * 0.24,
         height: size * 0.16,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.75),
+          color: Colors.white.withValues(alpha: 0.75 * Palette.shine),
           borderRadius: BorderRadius.circular(size),
         ),
       ),
@@ -153,7 +153,7 @@ class _ShapePainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-0.3, -0.4),
           radius: 0.85,
-          colors: [Color.lerp(color, Colors.white, 0.35)!, color, Color.lerp(color, Colors.black, 0.12)!],
+          colors: [Color.lerp(color, Colors.white, 0.35 * Palette.shine)!, color, Color.lerp(color, Colors.black, 0.12)!],
           stops: const [0, 0.6, 1],
         ).createShader(cover),
     );
@@ -162,7 +162,7 @@ class _ShapePainter extends CustomPainter {
         Rect.fromCenter(center: Offset(r * 0.65, r * 0.55), width: r * 0.48, height: r * 0.32),
         Radius.circular(r),
       ),
-      Paint()..color = Colors.white.withValues(alpha: 0.75),
+      Paint()..color = Colors.white.withValues(alpha: 0.75 * Palette.shine),
     );
     canvas.restore();
   }

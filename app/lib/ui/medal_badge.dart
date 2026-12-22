@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../game/palette.dart';
 import '../progress/medals.dart';
 import 'type.dart';
 
@@ -224,7 +225,7 @@ class MedalPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(inner);
     canvas.drawOval(Rect.fromCenter(center: c + Offset(-r * 0.2, -r * 0.62), width: r * 1.5, height: r * 0.7),
-        Paint()..color = Colors.white.withValues(alpha: locked ? 0.3 : 0.2));
+        Paint()..color = Colors.white.withValues(alpha: (locked ? 0.3 : 0.2) * Palette.shine));
     canvas.restore();
 
     if (locked) {

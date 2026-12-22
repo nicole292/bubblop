@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../game/palette.dart';
 import '../progress/cosmetics.dart';
 
 /// One 3D piece rendered in Blender (tools/blender/make_pieces.py): the
@@ -65,7 +66,10 @@ abstract final class PieceArt {
     final plain = Paint()
       ..filterQuality = FilterQuality.medium
       ..color = Color.fromRGBO(255, 255, 255, a);
-    canvas.drawImageRect(layers.gloss, src, dst, plain);
+    final gloss = Paint()
+      ..filterQuality = FilterQuality.medium
+      ..color = Color.fromRGBO(255, 255, 255, a * Palette.shine);
+    canvas.drawImageRect(layers.gloss, src, dst, gloss);
     final detail = layers.detail;
     if (detail != null) canvas.drawImageRect(detail, src, dst, plain);
   }

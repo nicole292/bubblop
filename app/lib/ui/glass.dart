@@ -193,7 +193,7 @@ class _CoinsPainter extends CustomPainter {
     // Glint.
     canvas.drawOval(
       Rect.fromCenter(center: c.translate(-r * 0.32, -r * 0.4), width: r * 0.5, height: r * 0.26),
-      Paint()..color = const Color(0xD9FFFFFF),
+      Paint()..color = Colors.white.withValues(alpha: 0.85 * Palette.shine),
     );
   }
 
