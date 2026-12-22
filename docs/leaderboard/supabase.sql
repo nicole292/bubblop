@@ -269,8 +269,8 @@ grant execute on function public.register, public.rename, public.submit, public.
 -- ---------------------------------------------------------------------------
 -- The control page (docs/studio): letters and gifts for players, game
 -- settings, and looking after names. Only the people in public.admins can use
--- it, signed in with a password; the check is made here, in the database, for
--- every single call, so the page itself holds no secrets.
+-- it, signed in with a password AND a code from their phone; the check is made
+-- here, in the database, for every single call, so the page holds no secrets.
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.admins (
@@ -314,6 +314,14 @@ create table if not exists public.game_settings (
 );
 insert into public.game_settings default values on conflict do nothing;
 
+-- What was done on the control page, and when.
+create table if not exists public.studio_log (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  what text not null
+);
+
+alter table public.studio_log enable row level security;
 alter table public.admins enable row level security;
 alter table public.letters enable row level security;
 alter table public.letters_opened enable row level security;
@@ -359,13 +367,37 @@ begin
   return json_build_object('ok', true);
 end $$;
 
--- Stops anyone who isn't an admin. Every studio_ function starts with it.
+-- Stops anyone who isn't an admin, who hasn't given the code from their phone
+-- (aal2), or whose sign-in was ended. Every studio_ function starts with it.
 create or replace function public._admin_only() returns void
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if auth.uid() is null or not exists (select 1 from public.admins where user_id = auth.uid()) then
+  if auth.uid() is null
+     or not exists (select 1 from public.admins where user_id = auth.uid())
+     or coalesce(auth.jwt() ->> 'aal', '') <> 'aal2'
+     or not exists (select 1 from auth.sessions s
+                     where s.id::text = auth.jwt() ->> 'session_id' and s.user_id = auth.uid()) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
+end $$;
+
+create or replace function public._note(p_what text) returns void
+language sql security definer set search_path = public as $$
+  insert into public.studio_log (what) values (p_what);
+$$;
+
+-- Where the studio account is signed in, and what was done lately.
+create or replace function public.studio_security() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._admin_only();
+  return json_build_object(
+    'devices', (select coalesce(json_agg(json_build_object(
+        'since', s.created_at, 'agent', coalesce(s.user_agent, ''), 'full', s.aal::text = 'aal2',
+        'this', s.id::text = auth.jwt() ->> 'session_id') order by s.created_at desc), '[]'::json)
+      from auth.sessions s where s.user_id = auth.uid()),
+    'log', (select coalesce(json_agg(json_build_object('at', l.at, 'what', l.what) order by l.id desc), '[]'::json)
+      from (select * from public.studio_log order by id desc limit 50) l));
 end $$;
 
 create or replace function public.studio_overview() returns json
@@ -378,6 +410,9 @@ begin
     'week', (select count(*) from public.players where updated_at > now() - interval '7 days'),
     'new_week', (select count(*) from public.players where created_at > now() - interval '7 days'),
     'hidden', (select count(*) from public.players where hidden and not blocked),
+    'days', (select json_agg(json_build_object('day', d::date, 'new',
+          (select count(*) from public.players p where (p.created_at at time zone 'utc')::date = d::date)) order by d)
+        from generate_series((now() at time zone 'utc')::date - 13, (now() at time zone 'utc')::date, interval '1 day') d),
     'settings', (select row_to_json(g) from public.game_settings g));
 end $$;
 
@@ -418,8 +453,11 @@ create or replace function public.studio_player(p_player uuid, p_do text, p_name
 language plpgsql security definer set search_path = public, extensions as $$
 declare
   problem text;
+  who text;
 begin
   perform public._admin_only();
+  select name into who from public.players where id = p_player;
+  if who is null then return json_build_object('error', 'no_player'); end if;
   if p_do = 'hide' then
     update public.players set hidden = true, blocked = true where id = p_player;
   elsif p_do = 'show' then
@@ -438,6 +476,8 @@ begin
   else
     return json_build_object('error', 'unknown_action');
   end if;
+  perform public._note(case p_do when 'hide' then 'Hid ' || who || ' from Ranks' when 'show' then 'Put ' || who || ' back on Ranks'
+    when 'rename' then 'Renamed ' || who || ' to ' || p_name else 'Deleted ' || who end);
   return json_build_object('ok', true);
 end $$;
 
@@ -465,6 +505,7 @@ begin
   values (p_player, title, left(trim(coalesce(p_body, '')), 300), least(greatest(coalesce(p_coins, 0), 0), 10000),
           item, cnt, now() + make_interval(days => least(greatest(coalesce(p_days, 30), 1), 90)))
   returning id into new_id;
+  perform public._note('Sent "' || title || '" to ' || coalesce((select name from public.players where id = p_player), 'everyone'));
   return json_build_object('ok', true, 'id', new_id);
 end $$;
 
@@ -485,6 +526,7 @@ create or replace function public.studio_unsend(p_letter bigint) returns json
 language plpgsql security definer set search_path = public as $$
 begin
   perform public._admin_only();
+  perform public._note('Took back "' || title || '"') from public.letters where id = p_letter;
   delete from public.letters where id = p_letter;
   return json_build_object('ok', true);
 end $$;
@@ -507,6 +549,9 @@ begin
     coin_boost = coalesce(p_boost, coin_boost),
     boost_ends = case when p_boost is null then boost_ends when p_boost = 1 then null
                       else now() + make_interval(hours => least(greatest(coalesce(p_hours, 24), 1), 168)) end;
+  if p_crew is not null then perform public._note(case when p_crew then 'Turned bots on' else 'Turned bots off' end); end if;
+  if p_prizes is not null then perform public._note('Set weekly prizes to ' || array_to_string(p_prizes, ', ')); end if;
+  if p_boost is not null then perform public._note(case p_boost when 1 then 'Set coins back to normal' when 2 then 'Started double coins' else 'Started triple coins' end); end if;
   return (select row_to_json(g) from public.game_settings g);
 end $$;
 
@@ -520,14 +565,18 @@ begin
   if word <> '' then
     if char_length(word) not between 2 and 30 then return json_build_object('error', 'bad_word'); end if;
     insert into public.banned_words values (word) on conflict do nothing;
+    perform public._note('Blocked the word "' || word || '"');
   end if;
-  if p_remove is not null then delete from public.banned_words w where w.word = p_remove; end if;
+  if p_remove is not null then
+    delete from public.banned_words w where w.word = p_remove;
+    perform public._note('Allowed the word "' || p_remove || '"');
+  end if;
   return (select coalesce(json_agg(w.word order by w.word), '[]'::json) from public.banned_words w);
 end $$;
 
-revoke all on function public._settings, public._admin_only, public._player_row from public, anon, authenticated;
+revoke all on function public._settings, public._admin_only, public._note, public._player_row from public, anon, authenticated;
 revoke all on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,
-  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words from public, anon;
+  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words, public.studio_security from public, anon;
 grant execute on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,
-  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words to authenticated;
+  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words, public.studio_security to authenticated;
 grant execute on function public.inbox, public.open_letter to anon;

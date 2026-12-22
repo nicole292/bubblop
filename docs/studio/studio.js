@@ -1,11 +1,14 @@
 // The Bubblop control page. It holds no secrets: the server checks on every
-// call that the person signed in is the studio (see docs/leaderboard/supabase.sql).
+// call that the person signed in is the studio, with a password and a code from
+// their phone (see docs/leaderboard/supabase.sql).
 (() => {
   'use strict';
   if (window.top !== window.self) return; // Never inside another page.
 
   const { url, key } = window.STUDIO;
-  const practice = !url || !key;
+  const ready = Boolean(url && key);
+  // Made-up players, only from the folder on a computer: never on the web.
+  const practice = !ready && location.protocol === 'file:';
   const app = document.getElementById('app');
   const ITEMS = { bomb: 'Bomb', rainbow: 'Rainbow pop', freeze: 'Freeze', drops: '+5 drops', lightning: 'Lightning', swap: 'Swap', fever: 'Fever boost' };
 
@@ -21,6 +24,19 @@
     }
     el.append(...kids.flat().filter((x) => x != null && x !== false));
     return el;
+  };
+  const PATHS = {
+    Overview: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z', Players: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 0 1 0 7M18 14c2.5.7 4 3.3 4 7',
+    Messages: 'M3 5h18v14H3zM3 6l9 7 9-7', Game: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', Security: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const icon = (name) => {
+    const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', PATHS[name]);
+    s.append(p);
+    return s;
   };
   const num = (n) => Number(n).toLocaleString('en');
   const day = (iso) => new Date(iso).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -58,13 +74,13 @@
   };
   let session = practice ? null : saved.get();
 
-  const send = async (path, body, token) => {
+  const send = async (path, body, token, method = 'POST') => {
     let res;
     try {
       res = await fetch(url.replace(/\/+$/, '') + path, {
-        method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer',
+        method, cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json', apikey: key, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify(body),
+        ...(body ? { body: JSON.stringify(body) } : {}),
       });
     } catch { throw new Problem("Can't reach the server. Check your internet and try again."); }
     return { status: res.status, data: await res.json().catch(() => null) };
@@ -74,12 +90,24 @@
     if (status === 429) throw new Problem('Too many tries. Wait a few minutes.');
     if (status >= 500) throw new Problem('The server has a problem right now. Try again soon.');
     if (status !== 200 || !data || !data.access_token) return false;
-    session = { access: data.access_token, refresh: data.refresh_token };
-    saved.set(session);
+    keep(data);
     return true;
   };
+  const keep = (data) => { session = { access: data.access_token, refresh: data.refresh_token }; saved.set(session); };
+  /** Whether this sign-in has given the phone code (only decides what to show; the server checks for itself). */
+  const full = () => {
+    try { return JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal === 'aal2'; } catch { return false; }
+  };
+  /** Calls the sign-in server as the person signed in. */
+  const auth = async (path, body, method) => {
+    const { status, data } = await send(`/auth/v1${path}`, body, session.access, method);
+    if (status === 429) throw new Problem('Too many tries. Wait a few minutes.');
+    if (status === 401 || status === 403) { signOut(); throw new SignedOut('Sign in again.'); }
+    if (status >= 500) throw new Problem('The server has a problem right now. Try again soon.');
+    return status < 300 ? data : null;
+  };
   const signOut = (tell) => {
-    if (tell && session) send('/auth/v1/logout', {}, session.access).catch(() => {});
+    if (tell && session) send('/auth/v1/logout?scope=local', {}, session.access).catch(() => {});
     session = null;
     saved.set(null);
   };
@@ -136,8 +164,12 @@
 
   // --- Pages ---------------------------------------------------------------------
 
-  const TABS = { Overview: overview, Players: people, Messages: messages, Game: game };
-  let tab = 'Overview', page, turn = 0;
+  const TABS = { Overview: overview, Players: people, Messages: messages, Game: game, Security: security };
+  const ABOUT = {
+    Overview: 'How Bubblop is doing', Players: 'Find a player, send a gift or fix a name', Messages: 'Send news and gifts into the game',
+    Game: 'Change the game for everyone', Security: 'Who is signed in, and what was changed',
+  };
+  let tab = 'Overview', page, heading, about, turn = 0;
 
   const showLogin = (note = '') => {
     const error = h('p', { className: 'error', role: 'alert' }, note);
@@ -151,25 +183,78 @@
         password.value = '';
         if (!ok) throw new Problem('Wrong email or password.');
         tab = 'Overview';
-        shell();
+        await twoStep();
       }, error);
-    } }, h('h1', {}, 'Bubblop control page'), h('p', { className: 'soft' }, 'Only for Elishakov Studio.'),
+    } }, brand(), h('h1', {}, 'Sign in'), h('p', { className: 'soft' }, 'For Elishakov Studio only.'),
     h('label', {}, 'Email', email), h('label', {}, 'Password', password), button, error));
   };
 
+  const brand = () => h('div', { className: 'brand' }, h('img', { src: 'icon.png', alt: '', width: 36, height: 36 }), h('span', {}, h('b', {}, 'Bubblop'), h('small', {}, 'Studio')));
+
+  /** The second lock: a 6-number code from an authenticator app. The first time, it is set up here. */
+  const twoStep = async () => {
+    if (full()) return shell();
+    const user = await auth('/user', null, 'GET');
+    const factors = ((user && user.factors) || []).filter((f) => f.factor_type === 'totp');
+    let factor = factors.find((f) => f.status === 'verified'), setup = null;
+    if (!factor) {
+      for (const f of factors) await auth(`/factors/${f.id}`, null, 'DELETE'); // Ones never finished.
+      setup = factor = await auth('/factors', { factor_type: 'totp', friendly_name: `Phone ${Date.now()}` });
+      if (!factor) throw new Problem("Two-step sign-in couldn't be set up. Try again.");
+    }
+    const error = h('p', { className: 'error', role: 'alert' });
+    const code = h('input', { inputMode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxLength: 6, required: true, className: 'code' });
+    const button = h('button', { className: 'main' }, 'Continue');
+    const qr = setup && setup.totp.qr_code;
+    app.replaceChildren(h('form', { className: 'card login', onsubmit: (e) => {
+      e.preventDefault();
+      run(button, async () => {
+        const c = await auth(`/factors/${factor.id}/challenge`, {});
+        const data = c && await auth(`/factors/${factor.id}/verify`, { challenge_id: c.id, code: code.value });
+        code.value = '';
+        if (!data || !data.access_token) throw new Problem("That code didn't work. Wait for the next one and try again.");
+        keep(data);
+        shell();
+      }, error);
+    } }, brand(), h('h1', {}, setup ? 'Protect this page' : 'Enter your code'),
+    setup ? [h('p', { className: 'soft' }, 'From now on, signing in also needs a code from your phone. Scan this with an authenticator app, such as Google Authenticator.'),
+      h('img', { className: 'qr', alt: 'QR code for your authenticator app', src: qr.startsWith('data:') ? qr : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}` }),
+      h('details', {}, h('summary', {}, "Can't scan it?"), h('p', { className: 'soft small' }, 'Type this key into the app:'), h('p', { className: 'secret' }, setup.totp.secret))]
+      : h('p', { className: 'soft' }, 'Open your authenticator app and type the 6 numbers for Bubblop.'),
+    h('label', {}, '6-number code', code), h('div', { className: 'row' }, button, h('button', { type: 'button', onclick: () => { signOut(true); showLogin(); } }, 'Cancel')), error));
+    code.focus();
+  };
+
+  // Signed out after 15 minutes without a click or a key.
+  let lastUse = Date.now();
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, () => { lastUse = Date.now(); }, true);
+  const checkIdle = () => {
+    if (!session || Date.now() - lastUse < 15 * 60e3) return;
+    signOut(true);
+    closeDialogs();
+    showLogin('Signed out because the page was not used for 15 minutes.');
+  };
+  setInterval(checkIdle, 20e3);
+  document.addEventListener('visibilitychange', checkIdle);
+
   const shell = () => {
     page = h('div');
-    app.replaceChildren(
-      h('header', {}, h('h1', {}, 'Bubblop control page'),
-        !practice && h('button', { type: 'button', className: 'plain', onclick: () => { signOut(true); showLogin(); } }, 'Sign out')),
-      practice ? h('div', { className: 'practice' }, h('strong', {}, 'Practice mode'), 'These players are made up. Try anything: nothing here changes the real game.') : '',
-      h('nav', { 'aria-label': 'Pages' }, Object.keys(TABS).map((name) => h('button', { type: 'button', onclick: () => go(name) }, name))),
-      page);
+    heading = h('h1');
+    about = h('p', { className: 'soft' });
+    app.replaceChildren(h('div', { className: 'layout' },
+      h('aside', {}, brand(),
+        h('nav', { 'aria-label': 'Pages' }, Object.keys(TABS).map((name) => h('button', { type: 'button', onclick: () => go(name) }, icon(name), h('span', {}, name)))),
+        !practice && h('button', { type: 'button', className: 'out', onclick: () => { signOut(true); showLogin(); } }, 'Sign out')),
+      h('main', {}, practice && h('div', { className: 'practice' }, h('strong', {}, 'Practice mode. '), 'These players are made up. Nothing here changes the real game.'),
+        h('header', {}, heading, about), page)));
     go(tab);
   };
   const go = (name) => {
     tab = name;
     turn++;
+    lastUse = Date.now();
+    heading.textContent = name;
+    about.textContent = ABOUT[name];
     for (const b of app.querySelectorAll('nav button')) b.textContent === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     page.replaceChildren(h('div', { className: 'card soft' }, 'Loading…'));
     run(null, () => TABS[name]());
@@ -180,19 +265,35 @@
   async function overview() {
     const mine = turn;
     const o = await call('studio_overview');
-    const stat = (n, text) => h('div', {}, h('b', {}, num(n)), h('span', { className: 'soft' }, text));
+    const stat = (n, text) => h('div', { className: 'card stat' }, h('span', { className: 'soft' }, text), h('b', {}, num(n)));
     const on = o.settings.boost_ends && new Date(o.settings.boost_ends) > new Date() && o.settings.coin_boost > 1;
+    const row = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
     show(mine,
-      h('div', { className: 'card stats' }, stat(o.players, 'players in all'), stat(o.today, 'played today'), stat(o.week, 'played this week'), stat(o.new_week, 'new this week')),
-      o.hidden > 0 && h('div', { className: 'card row between' },
+      o.hidden > 0 && h('div', { className: 'notice row between' },
         h('span', {}, o.hidden === 1 ? '1 reported name is waiting for you to check.' : `${num(o.hidden)} reported names are waiting for you to check.`),
         h('button', { type: 'button', className: 'main', onclick: () => { filter = 'reported'; search = ''; go('Players'); } }, 'Check names')),
-      h('div', { className: 'card' }, h('h2', {}, 'In the game right now'),
-        h('p', { className: 'soft' }, on ? `Coins are ${o.settings.coin_boost === 2 ? 'doubled' : 'tripled'} until ${new Date(o.settings.boost_ends).toLocaleString('en', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.` : 'Coins are normal.',
-          ' ', o.settings.crew ? 'Bots join Ranks while few people play.' : 'Bots are off.'),
-        h('div', { className: 'row' }, h('button', { type: 'button', onclick: () => go('Messages') }, 'Send a message or gift'), h('button', { type: 'button', onclick: () => go('Game') }, 'Change the game'))),
-      h('p', { className: 'small' }, 'Looks, sounds and levels are part of the app, so changing those still needs a new version.'));
+      h('div', { className: 'stats' }, stat(o.players, 'All players'), stat(o.today, 'Played today'), stat(o.week, 'Played this week'), stat(o.new_week, 'New this week')),
+      h('div', { className: 'two' },
+        h('div', { className: 'card' }, h('h2', {}, 'New players per day'), h('p', { className: 'soft small' }, 'Last 14 days'), chart(o.days)),
+        h('div', { className: 'card' }, h('h2', {}, 'In the game right now'),
+          h('dl', {}, row('Level coins', on ? `${o.settings.coin_boost === 2 ? 'Double' : 'Triple'} until ${new Date(o.settings.boost_ends).toLocaleString('en', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Normal'),
+            row('Bots on Ranks', o.settings.crew ? 'On' : 'Off'), row('Weekly prizes', o.settings.prizes.map(num).join(' / '))),
+          h('button', { type: 'button', onclick: () => go('Game') }, 'Change the game'))),
+      h('p', { className: 'soft small' }, 'Looks, sounds and levels are part of the app, so changing those still needs a new version.'));
   }
+
+  /** One bar a day. Point at, tap or tab to a day to read it. */
+  const chart = (days) => {
+    const top = Math.max(1, ...days.map((d) => d.new));
+    const short = (d) => new Date(`${d}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+    const all = `${num(days.reduce((n, d) => n + d.new, 0))} new players in 14 days`;
+    const says = h('p', { className: 'small says' }, all);
+    // Heights are classes in twentieths: the page allows no inline styles.
+    return h('div', {}, says, h('div', { className: 'bars', onpointerleave: () => { says.textContent = all; } }, days.map((d) => {
+      const tell = () => { says.textContent = `${short(d.day)}: ${d.new === 1 ? '1 new player' : `${num(d.new)} new players`}`; };
+      return h('div', { className: 'bar', tabIndex: 0, role: 'img', 'aria-label': `${short(d.day)}: ${d.new}`, onpointerenter: tell, onfocus: tell }, h('i', { className: `h${d.new ? Math.max(1, Math.round(d.new / top * 20)) : 0}` }));
+    })), h('div', { className: 'row between soft small' }, h('span', {}, short(days[0].day)), h('span', {}, 'Today')));
+  };
 
   // Players
   let filter = 'all', search = '';
@@ -210,7 +311,7 @@
       count.textContent = r.total ? `${num(r.total)} ${r.total === 1 ? 'player' : 'players'}` : 'No players found.';
       more.hidden = from >= r.total;
       list.append(...r.players.map((p) => h('li', {}, h('button', { type: 'button', className: 'person', onclick: () => person(p, () => run(null, () => load(true))) },
-        h('span', {}, h('b', {}, p.name), tags(p), h('br'), h('span', { className: 'soft small' }, `Level ${num(p.levels)} · ${num(p.stars)} stars`)),
+        h('span', {}, h('b', {}, p.name), tags(p), h('br'), h('span', { className: 'soft small' }, `${num(p.levels)} levels · ${num(p.stars)} stars`)),
         h('span', { className: 'soft small' }, when(p.seen))))));
     };
     more.addEventListener('click', () => run(more, () => load(false)));
@@ -276,7 +377,7 @@
       preview.replaceChildren(h('div', { className: 'soft small' }, g ? 'A gift for you' : 'A message for you'), h('h3', {}, l.title || 'Title'),
         h('div', { className: 'body' }, l.body), g ? h('div', { className: 'gift' }, g) : '', h('div', { className: 'soft small' }, 'from Elishakov Studio'));
     };
-    const form = h('form', { className: 'card', oninput: draw, onsubmit: (e) => {
+    const form = h('form', { className: 'card compose', oninput: draw, onsubmit: (e) => {
       e.preventDefault();
       const l = letter();
       const work = async () => {
@@ -294,7 +395,7 @@
         : h('button', { type: 'button', onclick: () => go('Players') }, 'Choose one player')),
     h('label', {}, 'Title', title), h('label', {}, 'Message', body),
     h('div', { className: 'grid' }, h('label', {}, 'Coins', coins), h('label', {}, 'Booster', item), h('label', {}, 'How many', count), h('label', {}, 'Can be opened for', days)),
-    h('p', { className: 'soft small' }, 'How it looks in the game:'), preview, h('div', { className: 'row end' }, button), error);
+    h('div', { className: 'side' }, h('p', { className: 'soft small' }, 'How it looks in the game'), preview), h('div', { className: 'row end' }, button), error);
     draw();
     show(mine, form, h('div', { className: 'card' }, h('h2', {}, 'Sent'),
       letters.length ? h('ul', { className: 'list' }, letters.map((l) => h('li', {},
@@ -345,5 +446,34 @@
       h('p', { className: 'small' }, 'Phones pick up changes the next time the game is opened with internet.'));
   }
 
-  practice || session ? shell() : showLogin();
+  // Security
+  async function security() {
+    const mine = turn;
+    const r = await call('studio_security');
+    const name = (a) => {
+      const system = /iPhone|iPad/.test(a) ? 'iPhone or iPad' : /Android/.test(a) ? 'Android' : /Windows/.test(a) ? 'Windows' : /Mac OS/.test(a) ? 'Mac' : 'Unknown device';
+      const browser = /Edg/.test(a) ? 'Edge' : /Firefox/.test(a) ? 'Firefox' : /Chrome|CriOS/.test(a) ? 'Chrome' : /Safari/.test(a) ? 'Safari' : '';
+      return browser ? `${system}, ${browser}` : system;
+    };
+    show(mine,
+      h('div', { className: 'card' }, h('h2', {}, 'How this page is locked'), h('ul', { className: 'checks' },
+        ['Only the studio account can open it.', 'Signing in needs your password and a code from your phone.', 'It signs out after 15 minutes without use.', 'The server checks all of this on every click.'].map((t) => h('li', {}, t)))),
+      h('div', { className: 'card' }, h('div', { className: 'row between' }, h('h2', {}, 'Signed in now'),
+        r.devices.length > 1 && h('button', { type: 'button', className: 'bad', onclick: () => confirmFirst('Sign out everywhere else?', 'Only this device stays signed in.', 'Sign out others', async () => {
+          if (await auth('/logout?scope=others', {}) === null) throw new Problem('That did not work. Try again.');
+          toast('Signed out everywhere else.');
+          go('Security');
+        }) }, 'Sign out everywhere else')),
+      h('ul', { className: 'list' }, r.devices.map((d) => h('li', {}, h('b', {}, name(d.agent)), d.this && h('span', { className: 'tag' }, 'This device'),
+        !d.full && h('span', { className: 'tag bad' }, 'No phone code yet'), h('div', { className: 'soft small' }, `Since ${when(d.since)}`)))),
+      h('p', { className: 'soft small' }, "See one you don't know? Sign it out, then change your password in Supabase.")),
+      h('div', { className: 'card' }, h('h2', {}, 'What was changed'), r.log.length
+        ? h('ul', { className: 'list' }, r.log.map((l) => h('li', { className: 'row between' }, h('span', { className: 'body' }, l.what), h('span', { className: 'soft small' }, when(l.at)))))
+        : h('p', { className: 'soft' }, 'Nothing yet.')));
+  }
+
+  if (practice) shell();
+  else if (!ready) app.replaceChildren(h('main', { className: 'card login' }, brand(), h('h1', {}, 'Locked'), h('p', { className: 'soft' }, 'This page is not open yet.')));
+  else if (session) run(null, twoStep);
+  else showLogin();
 })();

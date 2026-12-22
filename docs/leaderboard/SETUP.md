@@ -53,17 +53,27 @@ the *service_role* key in the app.
 
 `docs/studio/` is the studio's own page. Once pushed it is at
 https://nicole292.github.io/bubblop/studio/. Anyone can open the address, but
-only the account from step 2 can sign in; the server checks this on every
-click. Until step 4 is done it opens in practice mode, with made-up players.
+only the account from step 2 can sign in, with its password and a code from
+your phone. The server checks this on every click. Until step 4 is done the
+address shows "Locked"; opened from the folder on the computer, it shows a
+practice version with made-up players.
+
+**Sign in yourself as soon as it is connected.** The first sign-in shows a
+square code to scan with an authenticator app (such as Google Authenticator),
+and from then on only that phone can make the codes.
 
 - **Overview**: how many people play, and reported names to check.
 - **Players**: find a player; send a gift, change the name, hide or delete them.
 - **Messages**: a message or gift for one player or everyone; take it back.
 - **Game**: double coins, weekly prizes, bots, blocked words.
+- **Security**: which devices are signed in, sign the others out, and a list of
+  everything that was changed.
 
 It can't change looks, sounds or levels: those are inside the app and need a
 new version. It works only with app versions made after step 4.
 
+- **Lost the phone**: delete the user in Supabase, add it again (step 2) and
+  re-run `supabase.sql`. The next sign-in sets up the new phone.
 - **Forgot the password**: Supabase → Authentication → Users → the account →
   **Send password recovery**, or delete the user, add it again and re-run
   `supabase.sql`.
