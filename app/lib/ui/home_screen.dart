@@ -12,6 +12,7 @@ import '../render/orb_sprites.dart';
 import '../services/settings.dart';
 import 'buttons.dart';
 import 'glass.dart';
+import 'letter_sheet.dart';
 import 'avatar.dart';
 import 'daily_gift_sheet.dart';
 import 'lucky_spin.dart';
@@ -97,15 +98,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Today's gift, then last week's leaderboard prize if there is one.
+  /// Today's gift, then last week's leaderboard prize if there is one, then
+  /// letters from the studio.
   Future<void> _greet() async {
     await showDailyGift(context, progress: widget.progress, onOpen: widget.onTap);
     final prize = await widget.online.pendingPrize();
-    if (prize == null || !mounted) return;
-    final (rank, coins) = prize;
-    await showWeeklyPrize(context, rank: rank, coins: coins);
-    widget.online.claimPrize(widget.progress, coins);
-    widget.onSpinWin();
+    if (prize != null && mounted) {
+      final (rank, coins) = prize;
+      await showWeeklyPrize(context, rank: rank, coins: coins);
+      widget.online.claimPrize(widget.progress, coins);
+      widget.onSpinWin();
+    }
+    if (!mounted) return;
+    for (final letter in await widget.online.newLetters()) {
+      if (!mounted) return;
+      await showLetter(context, letter);
+      widget.online.open(letter, widget.progress);
+      if (letter.hasGift) widget.onSpinWin();
+    }
   }
 
   @override
@@ -223,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       spacing: 2.5,
                     ),
                   ),
+                  if (widget.online.boost(DateTime.now()) case (final times, final ends)?) _BoostPill(times: times, ends: ends),
                   const Spacer(flex: 3),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 44),
@@ -855,6 +866,32 @@ class _SpinButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Double coins", while the studio has them on.
+class _BoostPill extends StatelessWidget {
+  const _BoostPill({required this.times, required this.ends});
+  final int times;
+  final DateTime ends;
+
+  @override
+  Widget build(BuildContext context) {
+    final hours = (ends.difference(DateTime.now()).inMinutes / 60).ceil();
+    final left = hours > 48 ? '${(hours / 24).ceil()} days left' : '$hours h left';
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CoinIcon(size: 22),
+          const SizedBox(width: 6),
+          Text('${times == 2 ? 'Double' : 'Triple'} level coins · $left', style: PopType.of(14, 1000, color: const Color(0xFF26285A))),
+        ],
       ),
     );
   }

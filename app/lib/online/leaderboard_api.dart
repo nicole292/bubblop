@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import 'board_config.dart';
+import 'studio_mail.dart';
 
 /// The leaderboards everyone competes on.
 enum Board {
@@ -164,6 +165,10 @@ abstract class LeaderboardApi {
   Future<void> report(String id, String secret, String name);
   Future<void> delete(String id, String secret);
 
+  /// Letters from the studio not opened yet, and the game's settings.
+  Future<Inbox> inbox(String id, String secret);
+  Future<void> openLetter(String id, String secret, int letter);
+
   /// The real server when it is set up (board_config.dart), else none.
   static LeaderboardApi? fromConfig() =>
       BoardConfig.ready ? SupabaseApi(BoardConfig.url, BoardConfig.key) : null;
@@ -268,6 +273,14 @@ class SupabaseApi implements LeaderboardApi {
 
   @override
   Future<void> delete(String id, String secret) => _call('delete_player', {'p_id': id, 'p_secret': secret});
+
+  @override
+  Future<Inbox> inbox(String id, String secret) async =>
+      Inbox.fromJson((await _call('inbox', {'p_id': id, 'p_secret': secret}) as Map).cast<String, dynamic>());
+
+  @override
+  Future<void> openLetter(String id, String secret, int letter) =>
+      _call('open_letter', {'p_id': id, 'p_secret': secret, 'p_letter': letter});
 }
 
 /// A pretend server with made-up players, kept in memory: tests, developer
@@ -390,6 +403,16 @@ class DemoApi implements LeaderboardApi {
     final name = _ids.remove(id);
     _players.remove(name);
   }
+
+  /// Letters waiting for everyone, and the settings, for trying them.
+  final letters = <Letter>[];
+  GameSettings settings = const GameSettings();
+
+  @override
+  Future<Inbox> inbox(String id, String secret) async => Inbox(name: _me(id).name, settings: settings, letters: [...letters]);
+
+  @override
+  Future<void> openLetter(String id, String secret, int letter) async => letters.removeWhere((l) => l.id == letter);
 }
 
 class _Demo {

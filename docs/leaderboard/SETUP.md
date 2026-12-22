@@ -1,4 +1,4 @@
-# Turning on the leaderboards
+# Turning on the leaderboards and the control page
 
 The game already has the name screen, the Ranks screen and the weekly prizes.
 To make them work for everyone, Bubblop needs a small free server. We use
@@ -18,32 +18,62 @@ coming soon".
    - Region: the one closest to most players (for example *Central EU*).
 3. Wait about a minute while it sets up.
 
-## 2. Add the leaderboard
+## 2. Make the control page's sign-in
+
+Do this before step 3: step 3 gives the control page to this account.
+
+1. Open **Authentication → Users**, press **Add user → Create new user**.
+   - Email: `elishakov.studio@gmail.com` (exactly this one)
+   - Password: a new, long one that is used nowhere else. Keep it to yourself;
+     never send it to anyone, not even Claude.
+   - Tick **Auto Confirm User**.
+2. Open **Authentication → Sign In / Providers** and turn **off** "Allow new
+   users to sign up". Players don't need accounts.
+
+## 3. Add the leaderboard
 
 1. In the project, open **SQL Editor** in the left menu, then press **New query**.
 2. Open `docs/leaderboard/supabase.sql`, copy all of it, paste it in and
    press **Run**. It should say "Success. No rows returned".
 
-## 3. Connect the game
+## 4. Connect the game and the page
 
 1. Open **Project Settings → API** (or **Connect**).
 2. Copy the **Project URL** (it looks like `https://abcdxyz.supabase.co`).
 3. Copy the **publishable** key (starts with `sb_publishable_`), or on older
    dashboards the **anon public** key. **Not** the *secret* / *service_role* key.
-4. Send both to Claude, who puts them in `app/lib/online/board_config.dart`
-   and builds a new version.
+4. Send both to Claude, who puts them in `app/lib/online/board_config.dart` and
+   `docs/studio/config.js`, and builds a new version.
 
 The anon key is safe inside the app: with this setup it can only call the
 leaderboard functions, never read or change the tables directly. **Never** put
 the *service_role* key in the app.
 
+## The control page
+
+`docs/studio/` is the studio's own page. Once pushed it is at
+https://nicole292.github.io/bubblop/studio/. Anyone can open the address, but
+only the account from step 2 can sign in; the server checks this on every
+click. Until step 4 is done it opens in practice mode, with made-up players.
+
+- **Overview**: how many people play, and reported names to check.
+- **Players**: find a player; send a gift, change the name, hide or delete them.
+- **Messages**: a message or gift for one player or everyone; take it back.
+- **Game**: double coins, weekly prizes, bots, blocked words.
+
+It can't change looks, sounds or levels: those are inside the app and need a
+new version. It works only with app versions made after step 4.
+
+- **Forgot the password**: Supabase → Authentication → Users → the account →
+  **Send password recovery**, or delete the user, add it again and re-run
+  `supabase.sql`.
+- **"This account can't open the control page"**: the user was made after
+  `supabase.sql` ran. Run `supabase.sql` again (it is safe to repeat).
+
 ## Looking after it
 
-- **Reported names**: three reports hide a name from the boards. To see them,
-  open **Table Editor → players** and filter on `hidden = true`. If the name is
-  fine, set `hidden` back to false. If it isn't, delete the row.
-- **Blocked words**: add one in the SQL Editor:
-  `insert into public.banned_words values ('word');`
+- **Reported names**: three reports hide a name from the boards until you check
+  it on the control page.
 - **Pausing**: free projects pause after a week with no players at all. Press
   **Restore** on the dashboard if that happens.
 

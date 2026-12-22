@@ -237,7 +237,7 @@ class _NameFormState extends State<NameForm> {
               Padding(
                 padding: EdgeInsets.fromLTRB(4, 8, 4, widget.greeting ? 16 : 10),
                 child: Text(
-                  _error ?? "Everyone will see this name. Don't use your real name!",
+                  _error ?? "Everyone will see this name.",
                   textAlign: TextAlign.center,
                   style: PopType.of(12, 800, color: _error != null ? Palette.danger : Palette.inkSoft),
                 ),

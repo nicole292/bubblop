@@ -60,6 +60,8 @@ create index if not exists players_best on public.players (best desc);
 -- Added with medals: safe to run on an older table.
 alter table public.players add column if not exists medals text not null default '';
 alter table public.players add column if not exists medal_points int not null default 0;
+-- Taken off the boards from the control page: stays off after a new name.
+alter table public.players add column if not exists blocked boolean not null default false;
 create index if not exists players_medals on public.players (medal_points desc);
 
 -- Weeks counted from Monday 29 December 2025, like the app (progress/daily.dart).
@@ -132,7 +134,7 @@ begin
   if exists (select 1 from public.players where name_key = lower(p_name) and id <> p_id) then
     return json_build_object('error', 'taken');
   end if;
-  update public.players set name = p_name, name_key = lower(p_name), hidden = false, updated_at = now() where id = p_id;
+  update public.players set name = p_name, name_key = lower(p_name), hidden = blocked, updated_at = now() where id = p_id;
   delete from public.reports where target = p_id;
   return json_build_object('ok', true);
 exception when unique_violation then
@@ -234,7 +236,7 @@ begin
 end $$;
 
 -- Three different players reporting a name hide it until it is checked
--- (unhide in the Table Editor: players.hidden = false).
+-- (on the control page, or in the Table Editor: players.hidden = false).
 create or replace function public.report(p_id uuid, p_secret text, p_name text) returns json
 language plpgsql security definer set search_path = public, extensions as $$
 declare
@@ -262,3 +264,270 @@ end $$;
 revoke all on function public._week_now, public._hash, public._name_problem, public._auth, public._roll_week from public, anon, authenticated;
 grant execute on function public.register, public.rename, public.submit, public.top, public.my_rank,
   public.last_week, public.report, public.delete_player to anon;
+
+
+-- ---------------------------------------------------------------------------
+-- The control page (docs/studio): letters and gifts for players, game
+-- settings, and looking after names. Only the people in public.admins can use
+-- it, signed in with a password; the check is made here, in the database, for
+-- every single call, so the page itself holds no secrets.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
+-- The studio account, once it has been added under Authentication > Users.
+-- Run this file again if you add it later.
+insert into public.admins (user_id)
+select id from auth.users where lower(email) = 'elishakov.studio@gmail.com' and email_confirmed_at is not null
+on conflict do nothing;
+
+-- A letter to one player, or to everyone who has joined by then (player is
+-- null), with an optional gift.
+create table if not exists public.letters (
+  id bigserial primary key,
+  player uuid references public.players(id) on delete cascade,
+  title text not null,
+  body text not null default '',
+  coins int not null default 0,
+  item text not null default '',          -- a PowerUp name in the app
+  item_count int not null default 0,
+  created_at timestamptz not null default now(),
+  ends_at timestamptz not null
+);
+
+create table if not exists public.letters_opened (
+  letter bigint not null references public.letters(id) on delete cascade,
+  player uuid not null references public.players(id) on delete cascade,
+  opened_at timestamptz not null default now(),
+  primary key (letter, player)
+);
+
+-- One row: what the game asks for when it opens.
+create table if not exists public.game_settings (
+  only_row boolean primary key default true check (only_row),
+  crew boolean not null default true,     -- the bots on Ranks
+  coin_boost int not null default 1 check (coin_boost between 1 and 3),
+  boost_ends timestamptz,
+  prizes int[] not null default '{500,300,200,100}'  -- weekly: 1st, 2nd, 3rd, 4th-10th
+);
+insert into public.game_settings default values on conflict do nothing;
+
+alter table public.admins enable row level security;
+alter table public.letters enable row level security;
+alter table public.letters_opened enable row level security;
+alter table public.game_settings enable row level security;
+create index if not exists letters_player on public.letters (player);
+
+create or replace function public._settings() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'crew', crew,
+    'boost', case when boost_ends > now() then coin_boost else 1 end,
+    'boost_ends', case when boost_ends > now() and coin_boost > 1 then extract(epoch from boost_ends)::bigint end,
+    'prizes', prizes)
+  from public.game_settings;
+$$;
+
+-- The app: letters not opened yet, the settings, and the player's name (it
+-- may have been changed on the control page).
+create or replace function public.inbox(p_id uuid, p_secret text) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public._auth(p_id, p_secret) then return json_build_object('error', 'unknown'); end if;
+  return json_build_object(
+    'name', (select name from public.players where id = p_id),
+    'settings', public._settings(),
+    'letters', (
+      select coalesce(json_agg(json_build_object(
+          'id', l.id, 'title', l.title, 'body', l.body,
+          'coins', l.coins, 'item', l.item, 'count', l.item_count) order by l.id), '[]'::json)
+        from public.letters l join public.players p on p.id = p_id
+       where l.ends_at > now()
+         and (l.player = p_id or (l.player is null and l.created_at >= p.created_at))
+         and not exists (select 1 from public.letters_opened o where o.letter = l.id and o.player = p_id)));
+end $$;
+
+create or replace function public.open_letter(p_id uuid, p_secret text, p_letter bigint) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public._auth(p_id, p_secret) then return json_build_object('error', 'unknown'); end if;
+  insert into public.letters_opened (letter, player)
+  select l.id, p_id from public.letters l where l.id = p_letter and (l.player is null or l.player = p_id)
+  on conflict do nothing;
+  return json_build_object('ok', true);
+end $$;
+
+-- Stops anyone who isn't an admin. Every studio_ function starts with it.
+create or replace function public._admin_only() returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not exists (select 1 from public.admins where user_id = auth.uid()) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+end $$;
+
+create or replace function public.studio_overview() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._admin_only();
+  return json_build_object(
+    'players', (select count(*) from public.players),
+    'today', (select count(*) from public.players where updated_at > now() - interval '1 day'),
+    'week', (select count(*) from public.players where updated_at > now() - interval '7 days'),
+    'new_week', (select count(*) from public.players where created_at > now() - interval '7 days'),
+    'hidden', (select count(*) from public.players where hidden and not blocked),
+    'settings', (select row_to_json(g) from public.game_settings g));
+end $$;
+
+create or replace function public._player_row(p public.players) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'id', p.id, 'name', p.name, 'levels', p.levels, 'stars', p.stars, 'best', p.best,
+    'week_points', case when p.week = public._week_now() then p.week_points else 0 end,
+    'medals', p.medal_points, 'hidden', p.hidden, 'blocked', p.blocked,
+    'reports', (select count(*) from public.reports r where r.target = p.id),
+    'joined', p.created_at, 'seen', p.updated_at);
+$$;
+
+-- p_show: 'all', 'reported' (or taken off the boards) or 'new' (this week).
+create or replace function public.studio_players(p_search text default '', p_show text default 'all', p_from int default 0) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare
+  q text := lower(trim(coalesce(p_search, '')));
+begin
+  perform public._admin_only();
+  return (
+    with found as (
+      select p from public.players p
+       where (q = '' or position(q in p.name_key) > 0)
+         and (p_show <> 'reported' or p.hidden or exists (select 1 from public.reports r where r.target = p.id))
+         and (p_show <> 'new' or p.created_at > now() - interval '7 days')
+    )
+    select json_build_object(
+      'total', (select count(*) from found),
+      'players', (select coalesce(json_agg(public._player_row(x.p)), '[]'::json)
+                    from (select p from found order by (p).updated_at desc, (p).id
+                          limit 50 offset greatest(coalesce(p_from, 0), 0)) x)));
+end $$;
+
+-- p_do: 'hide', 'show', 'rename' (to p_name) or 'delete' (their
+-- phone may sign up again; 'hide' keeps them off the boards).
+create or replace function public.studio_player(p_player uuid, p_do text, p_name text default null) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  problem text;
+begin
+  perform public._admin_only();
+  if p_do = 'hide' then
+    update public.players set hidden = true, blocked = true where id = p_player;
+  elsif p_do = 'show' then
+    update public.players set hidden = false, blocked = false where id = p_player;
+    delete from public.reports where target = p_player;
+  elsif p_do = 'rename' then
+    problem := public._name_problem(p_name);
+    if problem is not null then return json_build_object('error', problem); end if;
+    if exists (select 1 from public.players where name_key = lower(p_name) and id <> p_player) then
+      return json_build_object('error', 'taken');
+    end if;
+    update public.players set name = p_name, name_key = lower(p_name), hidden = blocked where id = p_player;
+    delete from public.reports where target = p_player;
+  elsif p_do = 'delete' then
+    delete from public.players where id = p_player;
+  else
+    return json_build_object('error', 'unknown_action');
+  end if;
+  return json_build_object('ok', true);
+end $$;
+
+create or replace function public.studio_send(
+  p_player uuid, p_title text, p_body text default '', p_coins int default 0,
+  p_item text default '', p_count int default 0, p_days int default 30
+) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  title text := left(trim(coalesce(p_title, '')), 40);
+  item text := coalesce(p_item, '');
+  cnt int := least(greatest(coalesce(p_count, 0), 0), 20);
+  new_id bigint;
+begin
+  perform public._admin_only();
+  if title = '' then return json_build_object('error', 'no_title'); end if;
+  if item not in ('', 'bomb', 'rainbow', 'freeze', 'drops', 'lightning', 'swap', 'fever') then
+    return json_build_object('error', 'bad_item');
+  end if;
+  if item = '' or cnt = 0 then item := ''; cnt := 0; end if;
+  if p_player is not null and not exists (select 1 from public.players where id = p_player) then
+    return json_build_object('error', 'no_player');
+  end if;
+  insert into public.letters (player, title, body, coins, item, item_count, ends_at)
+  values (p_player, title, left(trim(coalesce(p_body, '')), 300), least(greatest(coalesce(p_coins, 0), 0), 10000),
+          item, cnt, now() + make_interval(days => least(greatest(coalesce(p_days, 30), 1), 90)))
+  returning id into new_id;
+  return json_build_object('ok', true, 'id', new_id);
+end $$;
+
+create or replace function public.studio_letters() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._admin_only();
+  return (select coalesce(json_agg(json_build_object(
+      'id', l.id, 'to', p.name, 'title', l.title, 'body', l.body, 'coins', l.coins,
+      'item', l.item, 'count', l.item_count, 'sent', l.created_at, 'ends', l.ends_at,
+      'opened', (select count(*) from public.letters_opened o where o.letter = l.id)) order by l.id desc), '[]'::json)
+    from (select * from public.letters order by id desc limit 100) l
+    left join public.players p on p.id = l.player);
+end $$;
+
+-- Takes a letter back from everyone who hasn't opened it yet.
+create or replace function public.studio_unsend(p_letter bigint) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin_only();
+  delete from public.letters where id = p_letter;
+  return json_build_object('ok', true);
+end $$;
+
+-- Each setting left null stays as it is. p_hours is how long a boost runs.
+create or replace function public.studio_set(
+  p_crew boolean default null, p_boost int default null, p_hours int default null, p_prizes int[] default null
+) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin_only();
+  if p_boost is not null and p_boost not between 1 and 3 then return json_build_object('error', 'bad_boost'); end if;
+  if p_prizes is not null and (coalesce(array_length(p_prizes, 1), 0) <> 4 or exists (
+      select 1 from unnest(p_prizes) v where v is null or v < 0 or v > 5000)) then
+    return json_build_object('error', 'bad_prizes');
+  end if;
+  update public.game_settings set
+    crew = coalesce(p_crew, crew),
+    prizes = coalesce(p_prizes, prizes),
+    coin_boost = coalesce(p_boost, coin_boost),
+    boost_ends = case when p_boost is null then boost_ends when p_boost = 1 then null
+                      else now() + make_interval(hours => least(greatest(coalesce(p_hours, 24), 1), 168)) end;
+  return (select row_to_json(g) from public.game_settings g);
+end $$;
+
+-- Words a name may not contain. p_add and p_remove may both be null: just read.
+create or replace function public.studio_words(p_add text default null, p_remove text default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  word text := lower(trim(coalesce(p_add, '')));
+begin
+  perform public._admin_only();
+  if word <> '' then
+    if char_length(word) not between 2 and 30 then return json_build_object('error', 'bad_word'); end if;
+    insert into public.banned_words values (word) on conflict do nothing;
+  end if;
+  if p_remove is not null then delete from public.banned_words w where w.word = p_remove; end if;
+  return (select coalesce(json_agg(w.word order by w.word), '[]'::json) from public.banned_words w);
+end $$;
+
+revoke all on function public._settings, public._admin_only, public._player_row from public, anon, authenticated;
+revoke all on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,
+  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words from public, anon;
+grant execute on function public.studio_overview, public.studio_players, public.studio_player, public.studio_send,
+  public.studio_letters, public.studio_unsend, public.studio_set, public.studio_words to authenticated;
+grant execute on function public.inbox, public.open_letter to anon;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,7 @@ import '../services/settings.dart';
 import 'crew.dart';
 import 'leaderboard_api.dart';
 import 'names.dart';
+import 'studio_mail.dart';
 
 /// The player's name and picture, and everything to do with the
 /// leaderboards: signing up with a name (no email, no password), sending
@@ -28,6 +30,14 @@ class Online extends ChangeNotifier {
     _id = prefs.getString(_idKey);
     _secret = prefs.getString(_secretKey);
     _prizeWeek = prefs.getInt(_prizeWeekKey);
+    _renameLater = prefs.getBool(_renameKey) ?? false;
+    _opened.addAll((prefs.getStringList(_openedKey) ?? const []).map(int.tryParse).whereType<int>());
+    try {
+      final saved = prefs.getString(_settingsKey);
+      if (saved != null) _game = GameSettings.fromJson((jsonDecode(saved) as Map).cast<String, dynamic>());
+    } catch (e) {
+      debugPrint('Saved game settings unreadable: $e');
+    }
   }
 
   static const _nameKey = 'online.name';
@@ -35,6 +45,9 @@ class Online extends ChangeNotifier {
   static const _idKey = 'online.id';
   static const _secretKey = 'online.secret';
   static const _prizeWeekKey = 'online.prizeWeek';
+  static const _renameKey = 'online.renameLater';
+  static const _openedKey = 'online.letters';
+  static const _settingsKey = 'online.settings';
 
   final SharedPreferences? _prefs;
 
@@ -60,6 +73,9 @@ class Online extends ChangeNotifier {
   int? _prizeWeek;
   int? _pendingWeek;
 
+  /// The name was changed without internet; the server still has the old one.
+  bool _renameLater = false;
+
   /// The server said the name is taken (found when signing up later, after
   /// it was chosen offline): ask for another.
   bool nameTaken = false;
@@ -78,12 +94,15 @@ class Online extends ChangeNotifier {
     _id == null ? prefs.remove(_idKey) : prefs.setString(_idKey, _id!);
     _secret == null ? prefs.remove(_secretKey) : prefs.setString(_secretKey, _secret!);
     if (_prizeWeek case final w?) prefs.setInt(_prizeWeekKey, w);
+    prefs.setBool(_renameKey, _renameLater);
+    prefs.setStringList(_openedKey, [for (final l in _opened) '$l']);
   }
 
   /// Chooses (or changes) the player's name. Returns what went wrong, or
   /// null when it is set. Offline, the name is kept and sent later.
   Future<OnlineError?> setName(String name) async {
     name = name.trim();
+    var later = false;
     if (PlayerNames.problem(name) != null) return OnlineError.badName;
     final api = this.api;
     if (api != null) {
@@ -102,9 +121,11 @@ class Online extends ChangeNotifier {
           return setName(name);
         }
         if (f.error != OnlineError.offline) return f.error;
+        later = _id != null;
       }
     }
     _name = name;
+    _renameLater = later;
     nameTaken = false;
     _lastSent = null;
     _save();
@@ -140,6 +161,7 @@ class Online extends ChangeNotifier {
   void watch(Progress progress, Settings settings) {
     _progress = progress;
     _settings = settings;
+    progress.coinBoost = _boostAt;
     void later() {
       _debounce?.cancel();
       _debounce = Timer(const Duration(seconds: 3), () => sync(progress, settings));
@@ -177,6 +199,23 @@ class Online extends ChangeNotifier {
           if (f.error == OnlineError.taken || f.error == OnlineError.badName) {
             nameTaken = true;
             notifyListeners();
+          }
+          return;
+        }
+      }
+      if (_renameLater) {
+        try {
+          await api.rename(_id!, _secret!, name);
+          _renameLater = false;
+          _save();
+        } on OnlineFailure catch (f) {
+          if (f.error == OnlineError.taken || f.error == OnlineError.badName) {
+            nameTaken = true;
+            notifyListeners();
+          }
+          if (f.error == OnlineError.unknown) {
+            _id = _secret = null;
+            _save();
           }
           return;
         }
@@ -222,7 +261,7 @@ class Online extends ChangeNotifier {
       final me = _myEntry(board, time);
       real = [?me];
     }
-    final all = Crew.join(real, board, time);
+    final all = _game.crew ? Crew.join(real, board, time) : real;
     final i = all.indexWhere((e) => !e.bot && e.name == _name);
     if (i < 0) return (all, mine);
     final ahead = i > 0 ? all[i - 1] : null;
@@ -274,6 +313,7 @@ class Online extends ChangeNotifier {
       }
     }
     _id = _secret = _name = null;
+    _renameLater = false;
     _lastSent = null;
     _save();
     notifyListeners();
@@ -287,22 +327,91 @@ class Online extends ChangeNotifier {
     _avatar = 'cat';
     _prizeWeek = _pendingWeek = null;
     nameTaken = false;
+    _opened.clear();
+    _game = const GameSettings();
+    _lastLook = null;
     _prefs?.remove(_prizeWeekKey);
+    _prefs?.remove(_settingsKey);
     _save();
     notifyListeners();
     return true;
   }
 
+  // --- Letters and settings from the studio -----------------------------------------
+
+  GameSettings _game = const GameSettings();
+  final _opened = <int>{};
+  DateTime? _lastLook;
+
+  int _boostAt(DateTime now) => _game.boostAt(now);
+
+  /// How many times the usual level coins right now, and until when.
+  (int, DateTime)? boost(DateTime now) => _boostAt(now) > 1 ? (_game.boost, _game.boostEnds!) : null;
+
+  /// New letters from the studio, looked for at most every few minutes; also
+  /// brings in the game's settings. Nothing without internet.
+  Future<List<Letter>> newLetters({DateTime? now}) async {
+    final api = this.api, id = _id, secret = _secret, time = now ?? DateTime.now();
+    if (api == null || id == null || secret == null) return const [];
+    if (_lastLook != null && time.difference(_lastLook!).inMinutes.abs() < 3) return const [];
+    final before = _name;
+    final Inbox inbox;
+    try {
+      inbox = await api.inbox(id, secret);
+    } on OnlineFailure {
+      return const [];
+    }
+    if (id != _id) return const []; // Deleted meanwhile.
+    _lastLook = time;
+    _game = inbox.settings;
+    _prefs?.setString(_settingsKey, jsonEncode(_game.toJson()));
+    final name = inbox.name;
+    // Not when the player changed it themselves just now.
+    if (name != null && !_renameLater && _name == before) _name = name;
+    _save();
+    notifyListeners();
+    final letters = <Letter>[];
+    for (final letter in inbox.letters) {
+      // Opened here, but the server never heard (no internet then).
+      if (_opened.contains(letter.id)) {
+        unawaited(_tellOpened(letter.id));
+      } else {
+        letters.add(letter);
+      }
+    }
+    return letters;
+  }
+
+  /// Marks [letter] opened and gives what's in it, once.
+  void open(Letter letter, Progress progress) {
+    if (!_opened.add(letter.id)) return;
+    _save();
+    if (letter.hasGift) progress.receive(coins: letter.coins, item: letter.item, count: letter.count);
+    unawaited(_tellOpened(letter.id));
+  }
+
+  Future<void> _tellOpened(int letter) async {
+    final id = _id, secret = _secret;
+    if (api == null || id == null || secret == null) return;
+    try {
+      await api!.openLetter(id, secret, letter);
+    } on OnlineFailure catch (f) {
+      debugPrint('Letter $letter: $f');
+    }
+  }
+
   // --- Weekly prize ------------------------------------------------------------------
 
   /// Coins for finishing last week in [rank] place (top 10 only).
-  static int prizeFor(int rank) => switch (rank) {
-        1 => 500,
-        2 => 300,
-        3 => 200,
-        <= 10 => 100,
+  int prizeFor(int rank) => switch (rank) {
+        < 1 => 0,
+        <= 3 => _game.prizes[rank - 1],
+        <= 10 => _game.prizes[3],
         _ => 0,
       };
+
+  /// The prizes for 1st, 2nd, 3rd and 4th–10th place.
+  List<int> get prizes => _game.prizes;
 
   /// Last week's place, when it won a prize not yet given: (rank, coins).
   Future<(int, int)?> pendingPrize() async {

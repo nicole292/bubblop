@@ -144,6 +144,10 @@ class Progress extends ChangeNotifier {
 
   final SharedPreferences? _prefs;
 
+  /// How many times the usual coins a level pays right now (double coins,
+  /// set on the studio's control page).
+  int Function(DateTime now) coinBoost = (_) => 1;
+
   /// Loads saved progress. If storage is unavailable, the game still runs
   /// (progress lasts until the app closes).
   static Future<Progress> load() async {
@@ -266,7 +270,7 @@ class Progress extends ChangeNotifier {
     if (firstTime) {
       _rewarded.add(level);
       final rewards = LevelRewards.forLevel(level);
-      coins = rewards.coins;
+      coins = rewards.coins * coinBoost(DateTime.now());
       gift = rewards.gift;
       contents = rewards.contents;
       _coins += coins;
@@ -552,6 +556,14 @@ class Progress extends ChangeNotifier {
   void earn(int amount) {
     if (amount <= 0) return;
     _coins += amount;
+    _save();
+    notifyListeners();
+  }
+
+  /// Adds a gift from the studio: coins, and [count] of [item].
+  void receive({int coins = 0, PowerUp? item, int count = 0}) {
+    _coins += math.max(0, coins);
+    if (item != null) _stock[item] = math.min(PowerUp.maxStock, stock(item) + math.max(0, count));
     _save();
     notifyListeners();
   }

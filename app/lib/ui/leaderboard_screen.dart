@@ -176,7 +176,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
                   _me(),
-                  if (_board == Board.week && widget.online.available) const _PrizeBanner(),
+                  if (_board == Board.week && widget.online.available) _PrizeBanner(prizes: widget.online.prizes),
                   if (entries.any((e) => e.bot)) const _CrewNote(),
                   if (entries.isEmpty)
                     _Card(
@@ -517,7 +517,10 @@ class _Tabs extends StatelessWidget {
 
 /// "Top 10 win coins every Monday", with the prizes and days left.
 class _PrizeBanner extends StatelessWidget {
-  const _PrizeBanner();
+  const _PrizeBanner({required this.prizes});
+
+  /// Coins for 1st, 2nd, 3rd and 4th–10th place.
+  final List<int> prizes;
 
   @override
   Widget build(BuildContext context) {
@@ -570,11 +573,11 @@ class _PrizeBanner extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final (place, coins) in const [('1st', 500), ('2nd', 300), ('3rd', 200), ('4–10', 100)]) ...[
+                      for (final (i, place) in const ['1st', '2nd', '3rd', '4–10'].indexed) ...[
                         Text(place, style: PopType.of(12, 900, color: brown)),
                         const SizedBox(width: 2),
                         const CoinIcon(size: 14),
-                        Text('$coins', style: PopType.of(12, 1000, color: brown, numbers: true)),
+                        Text('${prizes[i]}', style: PopType.of(12, 1000, color: brown, numbers: true)),
                         const SizedBox(width: 8),
                       ],
                     ],

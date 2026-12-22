@@ -6,7 +6,7 @@ Bubblop is a puzzle game. It asks for as little as possible: a made-up player na
 leaderboards, and nothing else about you.
 
 ## What we collect
-When you start the game you pick a **player name** (letters and numbers, no real names please)
+When you start the game you pick a **player name** (letters and numbers)
 and a picture made from the game's own shapes. To show the leaderboards, the game sends these to
 our leaderboard server, with:
 - your number of stars and completed levels
@@ -32,13 +32,17 @@ your name off the leaderboards and keep playing, open **Ranks**, tap your pictur
 Names with rude words are refused. Players can report a name; a reported name is hidden until we
 check it, and unkind names are removed.
 
+## Messages and gifts from us
+We can send players a message or a gift (coins or boosters) inside the game. The server remembers
+which ones you have opened, so each comes only once. Players can't write messages to each other.
+
 ## What stays on your device
 The game saves your level progress, coins, achievements, styles, settings and whether you finished
 the tutorial **only on your device**. Uninstalling the game deletes it.
 
 ## Children
 The game is made for everyone. It does not ask for personal information from anyone, including
-children under 13, and asks players not to use their real name.
+children under 13.
 
 ## Changes
 If a future version handles data differently, this policy will be updated before that version is
