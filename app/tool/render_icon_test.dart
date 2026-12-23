@@ -16,9 +16,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/game/palette.dart';
-import 'package:project_pop/render/orb_sprites.dart';
-import 'package:project_pop/ui/avatar_maker.dart';
+import 'package:bubblop/game/palette.dart';
+import 'package:bubblop/render/orb_sprites.dart';
+import 'package:bubblop/ui/avatar_maker.dart';
 import 'dart:ui' as ui;
 
 const size = 1024.0;

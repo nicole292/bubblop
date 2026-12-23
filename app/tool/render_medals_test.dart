@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/progress/medals.dart';
-import 'package:project_pop/ui/medal_badge.dart';
+import 'package:bubblop/progress/medals.dart';
+import 'package:bubblop/ui/medal_badge.dart';
 
 void main() {
   testWidgets('render medal sheet', (tester) async {

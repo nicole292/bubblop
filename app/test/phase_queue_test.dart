@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/game/phase_queue.dart';
+import 'package:bubblop/game/phase_queue.dart';
 
 void main() {
   test('phases run in order and report progress', () {

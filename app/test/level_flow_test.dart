@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/game/pop_game.dart';
-import 'package:project_pop/game/tutorial.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/services/haptics.dart';
-import 'package:project_pop/services/settings.dart';
-import 'package:project_pop/services/sfx.dart';
+import 'package:bubblop/game/pop_game.dart';
+import 'package:bubblop/game/tutorial.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/services/haptics.dart';
+import 'package:bubblop/services/settings.dart';
+import 'package:bubblop/services/sfx.dart';
 
 import '../../packages/pop_core/test/level_solutions.dart';
 

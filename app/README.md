@@ -1,3 +1,3 @@
-# project_pop
+# Bubblop
 
 A new Flutter project.

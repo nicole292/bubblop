@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/ui/level_select_screen.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/ui/level_select_screen.dart';
 
 void main() {
   testWidgets('shows completed, current and locked levels; locked ones refuse taps', (tester) async {

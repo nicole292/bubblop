@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/game/pop_game.dart';
-import 'package:project_pop/progress/power_ups.dart';
-import 'package:project_pop/progress/progress.dart';
+import 'package:bubblop/game/pop_game.dart';
+import 'package:bubblop/progress/power_ups.dart';
+import 'package:bubblop/progress/progress.dart';
 
 import '../../packages/pop_core/test/level_solutions.dart';
 import 'level_flow_test.dart' show makeGame, finishAnimations;

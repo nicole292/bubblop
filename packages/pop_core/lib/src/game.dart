@@ -25,7 +25,7 @@ class MoveResult {
   final int points;
 }
 
-/// One round of Project POP. All gameplay state lives here; the app reads it
+/// One round of Bubblop. All gameplay state lives here; the app reads it
 /// and animates the events returned by [drop]. To restart, create a new Game.
 class Game {
   Game({

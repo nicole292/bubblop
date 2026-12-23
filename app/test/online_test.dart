@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/online/leaderboard_api.dart';
-import 'package:project_pop/online/names.dart';
-import 'package:project_pop/online/online.dart';
-import 'package:project_pop/progress/medals.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/services/settings.dart';
+import 'package:bubblop/online/leaderboard_api.dart';
+import 'package:bubblop/online/names.dart';
+import 'package:bubblop/online/online.dart';
+import 'package:bubblop/progress/medals.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/services/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

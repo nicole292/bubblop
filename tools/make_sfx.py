@@ -1,4 +1,4 @@
-"""Generates every Project POP sound effect from scratch (pure Python, no
+"""Generates every Bubblop sound effect from scratch (pure Python, no
 samples), so the effects are fully original and need no licence. The music
 is a recorded track instead (see README.md).
 

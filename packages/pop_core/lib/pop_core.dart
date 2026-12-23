@@ -1,4 +1,4 @@
-/// Project POP gameplay rules. Pure Dart: no Flutter, no rendering.
+/// Bubblop gameplay rules. Pure Dart: no Flutter, no rendering.
 library;
 
 export 'src/board.dart';

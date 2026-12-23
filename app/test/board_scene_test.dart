@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/game/board_scene.dart';
-import 'package:project_pop/game/phase_queue.dart';
+import 'package:bubblop/game/board_scene.dart';
+import 'package:bubblop/game/phase_queue.dart';
 
 /// Event types seen across all games, to prove the tests exercise them.
 final seen = <String, int>{};

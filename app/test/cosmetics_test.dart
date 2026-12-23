@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/game/palette.dart';
-import 'package:project_pop/progress/cosmetics.dart';
-import 'package:project_pop/render/piece_shapes.dart';
+import 'package:bubblop/game/palette.dart';
+import 'package:bubblop/progress/cosmetics.dart';
+import 'package:bubblop/render/piece_shapes.dart';
 
 /// CIELAB colour (perceived lightness and hue), for measuring how different
 /// two colours look.

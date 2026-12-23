@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/ui/avatar_maker.dart';
+import 'package:bubblop/ui/avatar_maker.dart';
 
 void main() {
   testWidgets('render avatar sheet', (tester) async {

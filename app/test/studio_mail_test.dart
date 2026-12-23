@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/app_info.dart';
-import 'package:project_pop/online/leaderboard_api.dart';
-import 'package:project_pop/online/online.dart';
-import 'package:project_pop/online/studio_mail.dart';
-import 'package:project_pop/progress/power_ups.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/services/links.dart';
-import 'package:project_pop/services/settings.dart';
-import 'package:project_pop/ui/letter_sheet.dart';
+import 'package:bubblop/app_info.dart';
+import 'package:bubblop/online/leaderboard_api.dart';
+import 'package:bubblop/online/online.dart';
+import 'package:bubblop/online/studio_mail.dart';
+import 'package:bubblop/progress/power_ups.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/services/links.dart';
+import 'package:bubblop/services/settings.dart';
+import 'package:bubblop/ui/letter_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A server that can lose its connection, and where the studio renames.

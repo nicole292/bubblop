@@ -1,5 +1,5 @@
-name: project_pop
-description: "Project POP: a one-thumb chain-reaction puzzle game."
+name: bubblop
+description: "Bubblop: a one-thumb chain-reaction puzzle game."
 publish_to: 'none'
 version: 1.5.0+15
 

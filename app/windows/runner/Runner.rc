@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "Bubblop" "\0"
             VALUE "FileDescription", "Bubblop" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "project_pop" "\0"
+            VALUE "InternalName", "bubblop" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Bubblop. All rights reserved." "\0"
-            VALUE "OriginalFilename", "project_pop.exe" "\0"
+            VALUE "OriginalFilename", "bubblop.exe" "\0"
             VALUE "ProductName", "Bubblop" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

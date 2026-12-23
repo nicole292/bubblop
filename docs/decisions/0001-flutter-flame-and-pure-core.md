@@ -3,7 +3,7 @@
 Date: 2026-10-15 · Status: accepted
 
 ## Context
-Project POP is a 2D grid puzzle for iOS and Android, built in VS Code with Claude
+Bubblop is a 2D grid puzzle for iOS and Android, built in VS Code with Claude
 by a developer who is learning. The work is mostly deterministic rules, polished UI,
 and timed animation. Development happens on Windows; there is no Mac yet.
 

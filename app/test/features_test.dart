@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/progress/achievements.dart';
-import 'package:project_pop/progress/power_ups.dart';
-import 'package:project_pop/progress/cosmetics.dart';
-import 'package:project_pop/progress/progress.dart';
+import 'package:bubblop/progress/achievements.dart';
+import 'package:bubblop/progress/power_ups.dart';
+import 'package:bubblop/progress/cosmetics.dart';
+import 'package:bubblop/progress/progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../packages/pop_core/test/level_solutions.dart';

@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/game/board_layout.dart';
+import 'package:bubblop/game/board_layout.dart';
 
 void main() {
   for (final size in const [Size(360, 640), Size(430, 760), Size(1024, 700), Size(320, 480)]) {

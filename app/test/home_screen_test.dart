@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/app_info.dart';
-import 'package:project_pop/online/leaderboard_api.dart';
-import 'package:project_pop/online/online.dart';
-import 'package:project_pop/online/studio_mail.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/services/settings.dart';
-import 'package:project_pop/ui/home_screen.dart';
+import 'package:bubblop/app_info.dart';
+import 'package:bubblop/online/leaderboard_api.dart';
+import 'package:bubblop/online/online.dart';
+import 'package:bubblop/online/studio_mail.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/services/settings.dart';
+import 'package:bubblop/ui/home_screen.dart';
 
 void main() {
   for (final size in const [Size(320, 568), Size(375, 667), Size(390, 844), Size(820, 1180)]) {

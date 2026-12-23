@@ -1,6 +1,6 @@
 # Bubblop
 
-A one-thumb chain-reaction puzzle game for iOS and Android (codename during development: Project POP).
+A one-thumb chain-reaction puzzle game for iOS and Android.
 App ID: `com.bubblop.game`.
 
 ## Layout

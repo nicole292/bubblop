@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pop_core/pop_core.dart';
-import 'package:project_pop/game/session_stats.dart';
+import 'package:bubblop/game/session_stats.dart';
 
 void main() {
   test('counts chains and shell-fed chains, reports per mode', () {

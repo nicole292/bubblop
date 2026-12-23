@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/online/crew.dart';
-import 'package:project_pop/online/leaderboard_api.dart';
-import 'package:project_pop/online/names.dart';
-import 'package:project_pop/online/online.dart';
-import 'package:project_pop/progress/progress.dart';
-import 'package:project_pop/services/settings.dart';
-import 'package:project_pop/ui/character_builder.dart';
-import 'package:project_pop/ui/leaderboard_screen.dart';
-import 'package:project_pop/ui/level_select_screen.dart';
-import 'package:project_pop/ui/shop_sheet.dart';
-import 'package:project_pop/ui/welcome_screen.dart';
+import 'package:bubblop/online/crew.dart';
+import 'package:bubblop/online/leaderboard_api.dart';
+import 'package:bubblop/online/names.dart';
+import 'package:bubblop/online/online.dart';
+import 'package:bubblop/progress/progress.dart';
+import 'package:bubblop/services/settings.dart';
+import 'package:bubblop/ui/character_builder.dart';
+import 'package:bubblop/ui/leaderboard_screen.dart';
+import 'package:bubblop/ui/level_select_screen.dart';
+import 'package:bubblop/ui/shop_sheet.dart';
+import 'package:bubblop/ui/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void phone(WidgetTester tester, [Size size = const Size(390, 844)]) {

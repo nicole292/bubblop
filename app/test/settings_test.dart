@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project_pop/services/settings.dart';
-import 'package:project_pop/ui/theme_switch.dart';
+import 'package:bubblop/services/settings.dart';
+import 'package:bubblop/ui/theme_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
