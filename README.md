@@ -23,7 +23,7 @@ Check with `flutter doctor`.
 ## Run (in the VS Code terminal)
 ```powershell
 # Gameplay rule tests
-cd C:\dev\project_pop\packages\pop_core
+cd C:\dev\Bubblop\packages\pop_core
 dart test
 
 # Balance simulator (compares rule settings over many seeded games)
@@ -34,7 +34,7 @@ dart run tool/simulate.dart
 dart run tool/levels.dart
 
 # App tests (layout, animation playback matches rules, stats)
-cd C:\dev\project_pop\app
+cd C:\dev\Bubblop\app
 flutter test
 
 # Run the game on Windows

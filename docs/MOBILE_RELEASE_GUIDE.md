@@ -2,7 +2,7 @@
 
 Written for a first release. Work through it with the checklist in
 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) beside you. All paths are relative to
-`C:\dev\project_pop`. Commands are for the VS Code terminal (PowerShell).
+`C:\dev\Bubblop`. Commands are for the VS Code terminal (PowerShell).
 
 > **Nothing here publishes anything by itself.** Building a file does not upload it, and
 > uploading does not release it. Each store has a final button you press yourself.
@@ -37,7 +37,7 @@ Written for a first release. Work through it with the checklist in
 
 ## 3. Build commands
 
-Run in `C:\dev\project_pop\app`:
+Run in `C:\dev\Bubblop\app`:
 
 ```powershell
 # Checks (run before every release)
@@ -292,7 +292,7 @@ Connect **Users and Access**), and the games can be transferred to your own acco
 1. Capture raw screenshots at 1320×2868 with the developer screenshot driver. Close the
    Windows copy of the game first (a window losing focus pauses the game). Example:
    ```powershell
-   cd C:\dev\project_pop\app
+   cd C:\dev\Bubblop\app
    flutter run -d windows --profile --dart-define=POP_PHONE=440x956+62+34 `
      --dart-define=POP_SHOT_SCALE=3 --dart-define=POP_PROGRESS=11 `
      "--dart-define=POP_SHOT=wait 5; shot home; tap 220 603; wait 1; tap 220 920; wait 0.8; shot map"
