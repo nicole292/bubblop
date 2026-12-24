@@ -1,7 +1,7 @@
 name: bubblop
 description: "Bubblop: a one-thumb chain-reaction puzzle game."
 publish_to: 'none'
-version: 1.5.0+15
+version: 1.6.0+16
 
 environment:
   sdk: ^3.13.5
@@ -70,7 +70,7 @@ flutter_launcher_icons:
 # Launch screen in the game's sky colour: `dart run flutter_native_splash:create`.
 flutter_native_splash:
   color: "#6FB8FF"
-  image: assets/icon/icon_foreground.png
+  image: assets/icon/icon_splash.png
   android_12:
     color: "#6FB8FF"
-    image: assets/icon/icon_foreground.png
+    image: assets/icon/icon_splash.png
